@@ -1,0 +1,72 @@
+---
+/*
+ * Card (Fase 0) — tarjeta editorial base.
+ * Slots: `header` (metadatos/número oficial), por defecto (cuerpo),
+ * `footer` (acciones). Estilo boletín: borde fuerte arriba, sombra mínima.
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className = "" } = Astro.props;
+const hasHeader = Astro.slots.has("header");
+const hasFooter = Astro.slots.has("footer");
+---
+
+<article class:list={["card", className]}>
+  {
+    hasHeader && (
+      <header class="card__header">
+        <slot name="header" />
+      </header>
+    )
+  }
+  <div class="card__body">
+    <slot />
+  </div>
+  {
+    hasFooter && (
+      <footer class="card__footer">
+        <slot name="footer" />
+      </footer>
+    )
+  }
+</article>
+
+<style>
+  .card {
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-line);
+    border-top: var(--border-width-strong) solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: var(--space-5);
+  }
+
+  .card__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: baseline;
+    margin-bottom: var(--space-3);
+    font-size: var(--text-small);
+    color: var(--color-ink-muted);
+  }
+
+  .card__body :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .card__body :global(:last-child) {
+    margin-bottom: 0;
+  }
+
+  .card__footer {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--color-line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+</style>

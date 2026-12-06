@@ -1,0 +1,12 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getDictionary, type Locale } from "../../i18n/ui";
+export function getStaticPaths() { return ["ca", "es", "en"].map((locale) => ({params:{locale}})); }
+const locale = Astro.params.locale as Locale;
+const d = getDictionary(locale);
+---
+<BaseLayout locale={locale} title={`${d["nav.legalFramework"]} | ${d["site.name"]}`} description={d["legal.intro"]}>
+  <main id="main" class="container content-page"><header class="page-heading"><p class="entry-meta">CCV / {d["nav.legalFramework"]}</p><h1>{d["nav.legalFramework"]}</h1><p>{d["legal.intro"]}</p></header>
+    <div class="article-body"><!-- PENDENT: revisión legal del centro y fecha de validación. --><p class="notice-pending" data-pending="true">{d["legal.draft"]}</p><p>{d["legal.guidanceOnly"]}</p><h2>LODE · Art. 8</h2><!-- PENDENT: la paráfrasis legal requiere validación del centro. --><p data-pending="true">{d["legal.law"]}</p><p>{d["legal.notAutomatic"]}</p><p><a href="https://www.boe.es/buscar/act.php?id=BOE-A-1985-12978#aoctavo" rel="noopener noreferrer">{d["legal.source"]} ↗</a></p><!-- PENDENT: text literal del NOFC i data de revisió. --><p data-pending="true">{d["legal.nofc"]}</p><p data-pending="true">{d["legal.review"]}</p></div>
+  </main>
+</BaseLayout>

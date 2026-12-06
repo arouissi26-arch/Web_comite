@@ -1,0 +1,93 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getDictionary, formatDate, type Locale } from "../../i18n/ui";
+import { selectStrike, stateFor } from "../../lib/strike-state";
+export function getStaticPaths() { return ["ca", "es", "en"].map((locale) => ({ params: { locale } })); }
+const locale = Astro.params.locale as Locale;
+const d = getDictionary(locale);
+const members = await getCollection("membres");
+const strikes = (await getCollection("vagues")).map((entry) => entry.data);
+const publicStrikes = strikes.filter((item) => stateFor(item, new Date()) !== "sense_vaga");
+const selected = selectStrike(publicStrikes, locale, new Date());
+const state = stateFor(selected, new Date());
+const translationPending = !selected && strikes.some((item) => item.idioma !== locale && stateFor(item, new Date()) !== "sense_vaga");
+const titles = { sense_vaga: d["hero.noStrike.title"], vaga_proxima: d["hero.upcoming.title"], vaga_avui: d["hero.today.title"], vaga_finalitzada: d["hero.finished.title"], urgent: d["hero.urgent.title"] };
+---
+<BaseLayout locale={locale} title={d["site.name"]} description={d["site.tagline"]}>
+  <main id="main">
+    <section class="hero" id="informacio"><div class="container hero-grid">
+      <div class="hero-main"><p class="eyebrow"><span aria-hidden="true">✳</span> {d["home.kicker"]}</p><div class="commission-stamp"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M3 10v4h4l10 4V6L7 10H3Zm4 4 1.5 5h3L10 15.2M20 9v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{d["site.name"]}</span></div><h1>{d["site.name"]}<span class="period">.</span></h1><p class="intro">{d["home.intro"]}</p><a class="text-link" href="#comissio">{d["nav.about"]} <span aria-hidden="true">↗</span></a></div>
+      <aside class="status-card" data-strikes={selected ? JSON.stringify(publicStrikes) : undefined} data-locale={locale} data-titles={JSON.stringify(titles)} data-units={JSON.stringify([d["hero.countdown.days"],d["hero.countdown.hours"],d["hero.countdown.minutes"]])}>
+        <div class="card-top"><span>{d["home.statusLabel"]}</span><span aria-hidden="true">◉</span></div>
+        <div class="state-icon" data-state-icon aria-hidden="true">{state === "sense_vaga" ? "—" : state === "urgent" ? "!" : "↗"}</div>
+        <h2 data-state-title>{translationPending ? d["hero.pendingLanguage"] : titles[state]}</h2>
+        {selected ? <><p data-strike-name>{selected.titol}</p><p><strong>{d["hero.date"]}</strong><br /><time data-start datetime={selected.dataInici}>{formatDate(locale, selected.dataInici!, { dateStyle: "long", timeStyle: "short" })}</time></p><p class="verified">{d["hero.verified"]} <time data-verified datetime={selected.verificatEl}>{selected.verificatEl}</time></p><p data-countdown aria-label={d["hero.upcoming.countdownLabel"]}></p></> : <p>{translationPending ? d["home.noSource"] : d["home.checkBack"]}</p>}<noscript><p>{d["hero.stale"]}</p></noscript>
+        <div class="card-bottom"><span>CCV / {d["home.statusLabel"]}</span><span aria-hidden="true">↗</span></div>
+      </aside>
+    </div></section>
+    <section class="about container" id="comissio">
+      <div class="section-head"><p class="section-number">{d["home.sectionLabel"]}</p><h2>{d["home.purposeTitle"]}<span class="period">.</span></h2></div>
+      <div class="about-copy">
+        <!-- PENDENT: validar amb la comissió les traduccions ES/EN dels textos originals. -->
+        <p class="large-copy" data-source={locale === "ca" ? "verbatim" : undefined} data-pending={locale !== "ca" ? "true" : undefined}>{d["home.purpose"]}</p>
+        <h3>{d["home.processTitle"]}</h3>
+        <p data-source={locale === "ca" ? "verbatim" : undefined} data-pending={locale !== "ca" ? "true" : undefined}>{d["home.process"]}</p>
+        {locale !== "ca" && <p class="pending" data-pending="true">{d["home.translationPending"]}</p>}
+        <div class="future"><span aria-hidden="true">↗</span><div><strong>{d["home.upNext"]}</strong><p>{d["home.future"]}</p></div></div>
+      </div>
+    </section>
+    <section class="team"><div class="container"><div class="team-head"><div><p class="section-number">{d["home.teamLabel"]}</p><h2>{d["home.members"]}<span class="period">.</span></h2></div><p>{d["home.membersNote"]}</p></div><ul class="members">{members.map((member) => <li><span class="avatar" aria-hidden="true">{member.data.nomPublic.charAt(0)}</span><!-- PENDENT: autorització familiar; només nom i inicial provisionals. --><span data-pending="true">{member.data.nomPublic}</span><span class="member-arrow" aria-hidden="true">↗</span></li>)}</ul></div></section>
+  </main>
+</BaseLayout>
+<script>
+  import { stateFor, selectStrike, type Strike } from "../../lib/strike-state";
+  const card = document.querySelector<HTMLElement>("[data-strikes]");
+  if (card?.dataset.strikes && card.dataset.titles && card.dataset.units && card.dataset.locale) {
+    const strikes = JSON.parse(card.dataset.strikes) as (Strike & { titol: string })[];
+    const locale = card.dataset.locale;
+    const titles = JSON.parse(card.dataset.titles) as Record<string, string>;
+    const units = JSON.parse(card.dataset.units) as string[];
+    const title = card.querySelector<HTMLElement>("[data-state-title]");
+    const countdown = card.querySelector<HTMLElement>("[data-countdown]");
+    const update = () => {
+      const now = new Date(); const strike = selectStrike(strikes, locale, now); const state = stateFor(strike, now);
+      const icon = card.querySelector<HTMLElement>("[data-state-icon]");
+      if (icon) icon.textContent = state === "sense_vaga" ? "—" : state === "urgent" ? "!" : "↗";
+      const name = card.querySelector<HTMLElement>("[data-strike-name]");
+      const start = card.querySelector<HTMLTimeElement>("[data-start]");
+      const verified = card.querySelector<HTMLTimeElement>("[data-verified]");
+      if (strike && name && start && verified && strike.dataInici && strike.verificatEl) {
+        name.textContent = strike.titol;
+        start.dateTime = strike.dataInici;
+        start.textContent = new Intl.DateTimeFormat(locale === "ca" ? "ca-ES" : locale === "es" ? "es-ES" : "en-GB", { timeZone: "Europe/Madrid", dateStyle: "long", timeStyle: "short" }).format(new Date(strike.dataInici));
+        verified.dateTime = strike.verificatEl;
+        verified.textContent = strike.verificatEl;
+      }
+      if (title) title.textContent = titles[state] ?? "";
+      if (countdown && strike?.dataInici && Date.parse(strike.dataInici) > now.getTime()) {
+        const minutes = Math.max(0, Math.ceil((Date.parse(strike.dataInici) - now.getTime()) / 60000));
+        countdown.textContent = `${Math.floor(minutes / 1440)} ${units[0]} · ${Math.floor(minutes % 1440 / 60)} ${units[1]} · ${minutes % 60} ${units[2]}`;
+      } else if (countdown) countdown.textContent = "";
+    };
+    update(); setInterval(update, 60000);
+  }
+</script>
+<style>
+.hero { border-bottom:1px solid var(--color-line-strong); }
+.hero-grid { display:grid; gap:var(--space-10); padding-block:var(--space-12) var(--space-16); }
+.eyebrow,.section-number { font-size:var(--text-small); font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--color-primary); }
+.eyebrow span { margin-right:var(--space-2); }
+.commission-stamp { display:inline-flex; align-items:center; gap:var(--space-2); border:1px solid var(--color-line-strong); padding:var(--space-2) var(--space-3); margin-top:var(--space-3); font-size:var(--text-small); font-weight:700; }.commission-stamp svg { color:var(--color-primary); flex:none; }
+h1 { max-width:12ch; margin:var(--space-8) 0 var(--space-6); font-size:clamp(3rem,7vw,6.3rem); line-height:1.03; letter-spacing:-.045em; }
+.period { color:var(--color-primary); }.intro { font-size:var(--text-lead); color:var(--color-ink-muted); max-width:34ch; }
+.text-link { display:inline-flex; align-items:center; gap:var(--space-4); min-height:44px; color:var(--color-ink); font-weight:700; margin-top:var(--space-4); }
+.text-link span { color:var(--color-primary); font-size:1.4rem; }
+.status-card { background:var(--color-surface); border:1px solid var(--color-line-strong); padding:var(--space-6); display:flex; flex-direction:column; align-self:center; }
+.card-top,.card-bottom { display:flex; justify-content:space-between; gap:var(--space-3); font-size:var(--text-small); text-transform:uppercase; letter-spacing:.08em; font-weight:700; }.card-top { border-bottom:1px solid var(--color-line); padding-bottom:var(--space-4); }.card-top span:last-child { color:var(--color-primary); }
+.state-icon { display:grid; place-items:center; border:1px solid var(--color-line-strong); border-radius:50%; width:3.25rem; height:3.25rem; font-size:1.5rem; margin-top:var(--space-8); }.status-card h2 { font-size:var(--text-h3); max-width:18ch; margin:var(--space-6) 0 0; }.status-card p { color:var(--color-ink-muted); font-size:var(--text-small); }.card-bottom { margin-top:auto; padding-top:var(--space-6); border-top:1px solid var(--color-line); color:var(--color-ink-muted); }
+.about { display:grid; gap:var(--space-6); padding-block:var(--space-16); }.section-head h2,.team h2 { margin:var(--space-4) 0; }.large-copy { font-size:var(--text-lead); }.pending { color:var(--color-ink-muted); font-size:var(--text-small); }.future { border-top:1px solid var(--color-line-strong); display:flex; gap:var(--space-4); margin-top:var(--space-8); padding-top:var(--space-6); }.future>span { color:var(--color-primary); font-size:1.5rem; }.future p { color:var(--color-ink-muted); font-size:var(--text-small); margin-top:var(--space-1); }
+.team { border-top:1px solid var(--color-line-strong); padding-block:var(--space-16); }.team-head { display:flex; justify-content:space-between; gap:var(--space-6); flex-wrap:wrap; align-items:end; }.team-head>p { color:var(--color-ink-muted); font-size:var(--text-small); max-width:30ch; }.members { list-style:none; padding:0; margin:var(--space-8) 0 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--color-line-strong); }.members li { display:flex; align-items:center; gap:var(--space-3); border-bottom:1px solid var(--color-line); padding:var(--space-4) var(--space-2); font-weight:700; }.avatar { width:44px; height:44px; flex:none; display:grid; place-items:center; background:var(--color-surface); border:1px solid var(--color-line); border-radius:50%; font-family:var(--font-display); }.member-arrow { margin-left:auto; color:var(--color-primary); }
+@media(min-width: 48rem) { .hero-grid { grid-template-columns:1.35fr .65fr; gap:var(--space-16); padding-block:var(--space-20); }.about { grid-template-columns:1fr 1fr; gap:var(--space-16); }.members { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:22rem) { .members { grid-template-columns:1fr; } }
+</style>

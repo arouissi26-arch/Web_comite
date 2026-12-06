@@ -1,0 +1,55 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getDictionary, formatDate, type Locale } from "../../i18n/ui";
+import "leaflet/dist/leaflet.css";
+export function getStaticPaths() { return ["ca", "es", "en"].map((locale) => ({params:{locale}})); }
+const locale = Astro.params.locale as Locale;
+const d = getDictionary(locale);
+const points = (await getCollection("punts")).map(({data}) => data).filter((data) => data.idioma === locale && data.status === "published" && data.source === "client" && data.verificatEl && data.fontOficialUrl);
+const mappable = points.filter((point) => point.lat !== undefined && point.lng !== undefined).map(({lat, lng, nom}) => ({lat, lng, nom}));
+---
+<BaseLayout locale={locale} title={`${d["map.title"]} | ${d["site.name"]}`} description={d["map.intro"]}>
+  <main id="main" class="container content-page">
+    <header class="page-heading"><p class="entry-meta">CCV / {d["nav.map"]}</p><h1>{d["map.title"]}</h1><p>{d["map.intro"]}</p></header>
+    {mappable.length > 0 && <div class="map-panel" data-points={JSON.stringify(mappable)} data-error={d["map.error"]}><p>{d["map.privacy"]}</p><button class="map-button" type="button" hidden>{d["map.show"]}</button><p role="status" class="map-status"></p><div id="meeting-map" role="region" aria-label={d["map.mapLabel"]} hidden></div></div>}
+    {points.length === 0 ? <p>{d["map.empty"]}</p> : <ul class="entry-list">{points.map((point) => <li class="entry-card" data-source="verbatim"><h2>{point.nom}</h2><p>{point.descripcio}</p>{point.adreca && <p><strong>{d["map.location"]}:</strong> {point.adreca}</p>}{point.hora && <p><strong>{d["map.time"]}:</strong> {point.hora}</p>}{point.lat !== undefined && point.lng !== undefined ? <p><strong>{d["map.coords"]}:</strong> {point.lat}, {point.lng}</p> : <p data-pending="true">{d["map.noCoordinates"]}</p>}<p class="entry-meta">{d["hero.verified"]} <time datetime={point.verificatEl}>{formatDate(locale, `${point.verificatEl}T12:00:00Z`, {dateStyle:"long"})}</time></p><a href={point.fontOficialUrl} rel="noopener noreferrer">{d["calendar.source"]} ↗</a></li>)}</ul>}
+  </main>
+</BaseLayout>
+<script>
+  const panel = document.querySelector<HTMLElement>("[data-points]");
+  const button = panel?.querySelector<HTMLButtonElement>(".map-button");
+  const mapElement = document.querySelector<HTMLElement>("#meeting-map");
+  if (panel && button && mapElement) {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const L = await import("leaflet");
+        const points = JSON.parse(panel.dataset.points ?? "[]") as {lat:number;lng:number;nom:string}[];
+        mapElement.hidden = false;
+        const map = L.map(mapElement, {scrollWheelZoom:false});
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+        const bounds: [number,number][] = [];
+        for (const point of points) {
+          const position: [number,number] = [point.lat, point.lng];
+          bounds.push(position);
+          const label = document.createElement("span");
+          label.textContent = point.nom;
+          L.circleMarker(position, {radius:9, color:getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim()}).addTo(map).bindPopup(label);
+        }
+        map.fitBounds(bounds, {maxZoom:15, padding:[24,24]});
+        button.hidden = true;
+      } catch {
+        mapElement.hidden = true; button.disabled = false;
+        const status = panel.querySelector<HTMLElement>(".map-status");
+        if (status) status.textContent = panel.dataset.error ?? "";
+      }
+    }, {once:false});
+  }
+</script>
+<style>
+.map-panel { border:1px solid var(--color-line-strong); padding:var(--space-4); margin-block:var(--space-8); }
+.map-button { min-height:44px; background:var(--color-primary); color:var(--color-on-primary); border:0; padding:var(--space-3) var(--space-5); font:inherit; font-weight:700; cursor:pointer; }
+#meeting-map { height:24rem; max-width:100%; margin-top:var(--space-4); z-index:0; }
+</style>

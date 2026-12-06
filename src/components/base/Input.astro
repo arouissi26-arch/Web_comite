@@ -1,0 +1,136 @@
+---
+/*
+ * Input (Fase 0) — campo de formulario accesible.
+ * Etiqueta siempre visible, ayuda y error conectados con
+ * aria-describedby, error con role="alert" al aparecer (Fase 4/5).
+ * Ningún dato personal se guarda en URL ni localStorage (sección 8).
+ */
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  type?: "text" | "email" | "textarea";
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  autocomplete?: string;
+  placeholder?: string;
+  requiredText?: string;
+}
+
+const {
+  id,
+  name,
+  label,
+  type = "text",
+  required = false,
+  hint,
+  error,
+  autocomplete,
+  placeholder,
+} = Astro.props;
+
+const describedBy = [hint ? `${id}-hint` : "", error ? `${id}-error` : ""]
+  .filter(Boolean)
+  .join(" ");
+---
+
+<div class="field">
+  <label class="field__label" for={id}>
+    {label}
+    {required && <span aria-hidden="true"> *</span>}
+    {required && <span class="field__required">({Astro.props.requiredText ?? ""})</span>}
+  </label>
+
+  {
+    type === "textarea" ? (
+      <textarea
+        class="field__control"
+        id={id}
+        name={name}
+        required={required}
+        aria-describedby={describedBy || undefined}
+        aria-invalid={error ? "true" : undefined}
+        placeholder={placeholder}
+      />
+    ) : (
+      <input
+        class="field__control"
+        id={id}
+        name={name}
+        type={type}
+        required={required}
+        autocomplete={autocomplete}
+        aria-describedby={describedBy || undefined}
+        aria-invalid={error ? "true" : undefined}
+        placeholder={placeholder}
+      />
+    )
+  }
+
+  {hint && (
+    <p class="field__hint" id={`${id}-hint`}>
+      {hint}
+    </p>
+  )}
+  {
+    error && (
+      <p class="field__error" id={`${id}-error`} role="alert">
+        {error}
+      </p>
+    )
+  }
+</div>
+
+<style>
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+  }
+
+  .field__label {
+    font-weight: 700;
+    font-size: var(--text-body);
+  }
+
+  .field__required {
+    font-weight: 400;
+    font-size: var(--text-small);
+    color: var(--color-ink-muted);
+  }
+
+  .field__control {
+    width: 100%;
+    min-height: var(--touch-target-min);
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width-strong) solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .field__control::placeholder {
+    color: var(--color-ink-muted);
+  }
+
+  .field__hint {
+    margin: 0;
+    font-size: var(--text-small);
+    color: var(--color-ink-muted);
+  }
+
+  .field__error {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-error-bg);
+    color: var(--color-error-text);
+    font-size: var(--text-small);
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+  }
+</style>

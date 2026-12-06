@@ -1,0 +1,42 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+test("isolated build renders verified content, RSS and map fallback without leaking draft entries", {timeout:120000}, () => {
+  mkdirSync(".cache", {recursive:true});
+  const dir = mkdtempSync(join(process.cwd(), ".cache", "integration-"));
+  try {
+    for (const name of ["src", "scripts", "public", "package.json", "package-lock.json", "astro.config.mjs", "tsconfig.json"]) cpSync(name, join(dir,name), {recursive:true});
+    symlinkSync(join(process.cwd(), "node_modules"), join(dir,"node_modules"), "dir");
+    writeFileSync(join(dir,"src/content/vagues/test-fixture-ca.md"), `---\nslug: "test-fixture-ca"\nidioma: "ca"\ntitol: "[EXEMPLE] TEST fixture vaga"\ndataInici: "2030-03-15T09:00:00+01:00"\ndataFi: "2030-03-15T14:00:00+01:00"\nestat: "convocada"\nmotius: "[EXEMPLE] TEST fixture no real"\nfontOficialUrl: "https://example.org/"\nverificatEl: "2030-03-01"\nstatus: "published"\nsource: "client"\n---\n[EXEMPLE] TEST fixture no real.\n`);
+    writeFileSync(join(dir,"src/content/comunicats/test-fixture-ca.md"), `---\nnumero: "98/2030"\nslug: "test-fixture-ca"\nidioma: "ca"\ndataPublicacio: "2030-03-01"\ndarreraActualitzacio: "2030-03-02"\nresum: "[EXEMPLE] TEST fixture comunicat"\ncanvis:\n  - data: "2030-03-02"\n    descripcio: "[EXEMPLE] TEST correcció"\nestat: "cancel·lat"\nstatus: "published"\nsource: "client"\n---\n[EXEMPLE] TEST cos del comunicat.\n`);
+    writeFileSync(join(dir,"src/content/punts/test-fixture-ca.md"), `---\nslug: "test-fixture-ca"\nidioma: "ca"\nnom: "[EXEMPLE] TEST punt"\nlat: 41.4\nlng: 2.1\ndescripcio: "[EXEMPLE] TEST punt no real"\nfontOficialUrl: "https://example.org/"\nverificatEl: "2030-03-01"\nstatus: "published"\nsource: "client"\n---\n[EXEMPLE] TEST punt no real.\n`);
+    execFileSync(process.execPath, [join(dir,"node_modules/astro/bin/astro.mjs"), "build"], {cwd:dir, env:{...process.env,SITE_URL:"https://example.org",SITE_PUBLIC:"false"}, stdio:"pipe"});
+    const read = (p) => readFileSync(join(dir,"dist",p),"utf8");
+    const calendar = read("ca/calendari/index.html");
+    const listing = read("ca/comunicats/index.html");
+    const detail = read("ca/comunicats/test-fixture-ca/index.html");
+    const map = read("ca/mapa/index.html");
+    const feed = read("ca/rss.xml");
+    const home = read("ca/index.html");
+    assert.match(calendar, /TEST fixture vaga/);
+    assert.match(listing, /TEST fixture comunicat/);
+    assert.match(detail, /TEST correcció/);
+    assert.match(detail, /TEST cos del comunicat/);
+    assert.match(detail, /print-button/);
+    assert.match(map, /TEST punt/);
+    assert.match(map, /data-points=/);
+    assert.match(feed, /https:\/\/example\.org\/ca\/comunicats\/test-fixture-ca\//);
+    assert.match(feed, /<rss version="2.0">/);
+    assert.match(home, /rel="canonical" href="https:\/\/example\.org\/ca\/"/);
+    assert.doesNotMatch(home, /Vaga climàtica/);
+    assert.match(home, /og:image/);
+    const png = readFileSync(join(dir,"dist/ca/og.png"));
+    assert.equal(png.subarray(1,4).toString(), "PNG");
+    execFileSync(process.execPath, [join(dir,"node_modules/astro/bin/astro.mjs"), "build"], {cwd:dir, env:{...process.env,SITE_URL:"https://example.org",SITE_PUBLIC:"true"}, stdio:"pipe"});
+    const sitemap = read("sitemap.xml");
+    assert.match(sitemap, /https:\/\/example\.org\/ca\/calendari\//);
+    assert.doesNotMatch(sitemap, /404/);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});

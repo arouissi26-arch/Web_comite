@@ -1,0 +1,5 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { ca } from "../i18n/ca";
+---
+<BaseLayout locale="ca" title={`404 | ${ca["site.name"]}`}><main id="main" class="container content-page"><p class="entry-meta">404</p><h1>{ca["error.title"]}</h1><p>{ca["error.body"]}</p><ul><li><a href="/ca/404/" hreflang="ca" lang="ca">Català</a></li><li><a href="/es/404/" hreflang="es" lang="es">Castellano</a></li><li><a href="/en/404/" hreflang="en" lang="en">English</a></li></ul></main></BaseLayout>

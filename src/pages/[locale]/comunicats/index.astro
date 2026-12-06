@@ -1,0 +1,15 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { getDictionary, formatDate, type Locale } from "../../../i18n/ui";
+export function getStaticPaths() { return ["ca", "es", "en"].map((locale) => ({ params: { locale } })); }
+const locale = Astro.params.locale as Locale;
+const d = getDictionary(locale);
+const reports = (await getCollection("comunicats")).filter(({data}) => data.idioma === locale && data.status === "published" && data.source === "client").sort((a,b) => b.data.dataPublicacio.localeCompare(a.data.dataPublicacio) || b.data.numero.localeCompare(a.data.numero));
+const status = { actiu:d["reports.status.active"], "cancel·lat":d["reports.status.cancelled"], desactualitzat:d["reports.status.outdated"] };
+---
+<BaseLayout locale={locale} title={`${d["reports.title"]} | ${d["site.name"]}`} description={d["reports.intro"]}>
+  <main class="container content-page" id="main"><header class="page-heading"><p class="entry-meta">CCV / {d["nav.reports"]}</p><h1>{d["reports.title"]}</h1><p>{d["reports.intro"]}</p></header>
+    {reports.length === 0 ? <p>{d["reports.empty"]}</p> : <ul class="entry-list">{reports.map(({data}) => <li class="entry-card"><span class="entry-meta">{d["reports.number"]} {data.numero} · {status[data.estat]}</span><h2 data-source="verbatim">{data.resum}</h2><p class="entry-meta">{d["reports.date"]}: <time datetime={data.dataPublicacio}>{formatDate(locale, `${data.dataPublicacio}T12:00:00Z`, {dateStyle:"long"})}</time> · {d["reports.updated"]}: <time datetime={data.darreraActualitzacio}>{formatDate(locale, `${data.darreraActualitzacio}T12:00:00Z`, {dateStyle:"long"})}</time></p><a href={`/${locale}/comunicats/${data.slug}/`}>{d["reports.read"]} ↗</a></li>)}</ul>}
+  </main>
+</BaseLayout>
