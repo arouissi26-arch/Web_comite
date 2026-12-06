@@ -1,0 +1,8 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getDictionary, type Locale } from "../../i18n/ui";
+export function getStaticPaths() { return ["ca", "es", "en"].map((locale) => ({params:{locale}})); }
+const locale = Astro.params.locale as Locale;
+const d = getDictionary(locale);
+---
+<BaseLayout locale={locale} title={`${d["contact.title"]} | ${d["site.name"]}`}><main id="main" class="container content-page"><header class="page-heading"><p class="entry-meta">CCV / {d["nav.contact"]}</p><h1>{d["contact.title"]}</h1></header><!-- PENDENT: buzón genérico, responsable y backend de contacto. --><p data-pending="true" class="notice-pending">{d["contact.pending"]}</p></main></BaseLayout>

@@ -1,0 +1,17 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import StatusBadge from "../../components/base/StatusBadge.astro";
+import { getDictionary, formatDate, type Locale } from "../../i18n/ui";
+export function getStaticPaths() { return ["ca", "es", "en"].map((locale) => ({ params: { locale } })); }
+const locale = Astro.params.locale as Locale;
+const d = getDictionary(locale);
+const strikes = (await getCollection("vagues")).filter(({data}) => data.idioma === locale && data.status === "published" && data.source === "client" && data.dataInici && data.verificatEl && data.fontOficialUrl).sort((a,b) => Date.parse(b.data.dataInici!) - Date.parse(a.data.dataInici!));
+const labels = { convocada: d["status.convocada"], confirmada: d["status.confirmada"], "cancel·lada": d["status.cancelada"], finalitzada: d["status.finalitzada"] };
+---
+<BaseLayout locale={locale} title={`${d["calendar.title"]} | ${d["site.name"]}`} description={d["calendar.intro"]}>
+  <main class="container content-page" id="main">
+    <header class="page-heading"><p class="entry-meta">CCV / {d["nav.calendar"]}</p><h1>{d["calendar.title"]}</h1><p>{d["calendar.intro"]}</p></header>
+    {strikes.length === 0 ? <p>{d["calendar.empty"]}</p> : <ul class="entry-list">{strikes.map(({data}) => <li class="entry-card" id={data.slug} data-source="verbatim"><div><StatusBadge status={data.estat} label={labels[data.estat]} /></div><h2>{data.titol}</h2><p><strong>{d["hero.date"]}:</strong> <time datetime={data.dataInici}>{formatDate(locale, data.dataInici!, {dateStyle:"long",timeStyle:"short"})}</time></p>{data.dataFi && <p><strong>{d["calendar.ends"]}:</strong> <time datetime={data.dataFi}>{formatDate(locale, data.dataFi, {dateStyle:"long",timeStyle:"short"})}</time></p>}{data.convocant && <p><strong>{d["calendar.organiser"]}:</strong> {data.convocant}</p>}<p><strong>{d["calendar.reason"]}:</strong> {data.motius}</p><p class="entry-meta">{d["hero.verified"]} <time datetime={data.verificatEl}>{formatDate(locale, `${data.verificatEl}T12:00:00Z`, {dateStyle:"long"})}</time></p><a href={data.fontOficialUrl} rel="noopener noreferrer">{d["calendar.source"]} ↗</a></li>)}</ul>}
+  </main>
+</BaseLayout>

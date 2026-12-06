@@ -1,0 +1,48 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getDictionary, formatDate, type Locale } from "../../i18n/ui";
+import { selectStrike, stateFor } from "../../lib/strike-state";
+export function getStaticPaths() { return ["ca", "es", "en"].map((locale) => ({params:{locale}})); }
+const locale = Astro.params.locale as Locale;
+const d = getDictionary(locale);
+const strikes = (await getCollection("vagues")).map(({data}) => data);
+const selected = selectStrike(strikes, locale, new Date());
+const state = stateFor(selected, new Date());
+const titles = {sense_vaga:d["hero.noStrike.title"],vaga_proxima:d["hero.upcoming.title"],vaga_avui:d["hero.today.title"],vaga_finalitzada:d["hero.finished.title"],urgent:d["hero.urgent.title"]};
+const translationPending = !selected && strikes.some((s) => s.idioma !== locale && stateFor(s, new Date()) !== "sense_vaga");
+const strikeAnswer = selected?.dataInici ? `${titles[state]}: ${selected.titol}. ${d["hero.date"]}: ${formatDate(locale, selected.dataInici, {dateStyle:"long",timeStyle:"short"})}. ${d["hero.verified"]} ${selected.verificatEl}.` : translationPending ? d["hero.pendingLanguage"] : d["hero.noStrike.title"];
+const answers = {default:d["chat.default"], private:d["chat.private"], refuse:d["chat.refuse"], legal:d["chat.legal"], purpose:d["home.purpose"], process:d["home.process"], strike:strikeAnswer};
+---
+<BaseLayout locale={locale} title={`${d["chat.title"]} | ${d["site.name"]}`} description={d["chat.description"]}>
+  <main id="main" class="container content-page"><header class="page-heading"><p class="entry-meta">CCV / {d["nav.chat"]}</p><h1>{d["chat.title"]}</h1><p>{d["chat.description"]}</p></header>
+    <p class="notice-pending">{d["chat.notice"]}</p>
+    <div class="chat-demo" data-answers={JSON.stringify(answers)}>
+      <form class="chat-form" autocomplete="off"><label for="question">{d["chat.question"]}</label><textarea id="question" name="question" maxlength="500" rows="4" required disabled></textarea><button type="submit" disabled>{d["chat.send"]}</button></form>
+      <div class="chat-answer"><strong>{d["chat.answer"]}</strong><p role="status" aria-live="polite"></p></div>
+      <noscript><p>{d["chat.javascript"]}</p></noscript>
+    </div>
+  </main>
+</BaseLayout>
+<script>
+import { answerCategory } from "../../lib/chat";
+const root = document.querySelector<HTMLElement>(".chat-demo");
+const form = root?.querySelector<HTMLFormElement>("form");
+const input = root?.querySelector<HTMLTextAreaElement>("textarea");
+const button = root?.querySelector<HTMLButtonElement>("button");
+const answer = root?.querySelector<HTMLElement>("[role=status]");
+if (root && form && input && button && answer) {
+  const answers = JSON.parse(root.dataset.answers ?? "{}") as Record<string,string>;
+  input.disabled = false; button.disabled = false;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const key = answerCategory(input.value);
+    answer.textContent = answers[key] ?? answers.default ?? "";
+    input.value = "";
+  });
+}
+</script>
+<style>
+.chat-demo { max-width:48rem; padding:var(--space-6); margin-top:var(--space-8); border:1px solid var(--color-line-strong); background:var(--color-surface); }
+.chat-form { display:grid; gap:var(--space-3); }.chat-form label { font-weight:700; }.chat-form textarea { width:100%; font:inherit; color:var(--color-ink); background:var(--color-surface); border:1px solid var(--color-line-strong); padding:var(--space-3); }.chat-form button { justify-self:start; min-height:44px; background:var(--color-primary); color:var(--color-on-primary); padding:var(--space-3) var(--space-5); border:0; font:inherit; font-weight:700; cursor:pointer; }.chat-answer { margin-top:var(--space-8); border-top:1px solid var(--color-line); padding-top:var(--space-4); }
+</style>

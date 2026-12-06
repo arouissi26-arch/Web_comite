@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["src", "astro.config.mjs", "scripts/**/*.mjs"],
+  "exclude": ["dist", "node_modules", ".astro"]
+}

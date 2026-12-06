@@ -1,0 +1,189 @@
+/*
+ * TOKENS DE DISEÑO — única fuente de verdad (Fase 0, sección 6.1)
+ * ------------------------------------------------------------------
+ * Cambiar un color o la tipografía = editar SOLO este archivo.
+ * Tabla completa con ratios calculados: docs/design-tokens.md
+ *
+ * Identidad: editorial tipográfica tipo boletín oficial.
+ *  - Primario combativo: rojo boletín #B42318 (un solo acento fuerte)
+ *  - Institucional serio: azul marino #1B2A4A
+ *  - Papel cálido + tinta casi negra (neutros)
+ *  - Estados de vaga SIEMPRE con icono + texto (nunca solo color, WCAG 1.4.1)
+ *
+ * Modo oscuro: tokens duplicados verificados AA en ambos temas.
+ * El cliente (P14) pidió claro+oscuro "si queda bien": queda bien
+ * (ratios en docs/design-tokens.md), por lo que se mantienen ambos.
+ * Activación: respeta prefers-color-scheme y se puede forzar con
+ * [data-theme="dark"] / [data-theme="light"] en <html> (toggle en Fase 1).
+ */
+
+:root {
+  /* --- Color: marca --- */
+  --color-primary: #b42318;
+  --color-primary-hover: #912018;
+  --color-primary-active: #7a1a12;
+  --color-on-primary: #ffffff;
+  --color-institutional: #1b2a4a;
+  --color-institutional-hover: #24365e;
+  --color-on-institutional: #ffffff;
+
+  /* --- Color: neutros (tema claro) --- */
+  --color-paper: #faf6ef;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-ink: #1a1714;
+  --color-ink-muted: #57534e;
+  --color-line: #d8d0c2;
+  --color-line-strong: #1a1714;
+
+  /* --- Color: estados de vaga (texto sobre fondo, AA verificado) --- */
+  --color-state-convocada-text: #7a3e00;
+  --color-state-convocada-bg: #fdebd0;
+  --color-state-confirmada-text: #14532d;
+  --color-state-confirmada-bg: #dcf2e3;
+  --color-state-cancelada-text: #8b1e1e;
+  --color-state-cancelada-bg: #fbe3e3;
+  --color-state-finalitzada-text: #3f3f46;
+  --color-state-finalitzada-bg: #e9e7e2;
+
+  /* --- Color: feedback de formularios --- */
+  --color-error-text: #8b1e1e;
+  --color-error-bg: #fbe3e3;
+  --color-success-text: #14532d;
+  --color-success-bg: #dcf2e3;
+  --color-focus-ring: #b42318;
+
+  /* --- Tipografía --- */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Escala fluida con clamp() (sección 6.2). Base 16px -> ~18px. */
+  --text-small: clamp(0.8125rem, 0.79rem + 0.11vw, 0.875rem); /* 13-14px */
+  --text-body: clamp(1rem, 0.97rem + 0.15vw, 1.125rem); /* 16-18px */
+  --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem); /* 18-22px */
+  --text-h3: clamp(1.25rem, 1.13rem + 0.6vw, 1.625rem); /* 20-26px */
+  --text-h2: clamp(1.625rem, 1.4rem + 1.1vw, 2.375rem); /* 26-38px */
+  --text-h1: clamp(2.25rem, 1.75rem + 2.4vw, 3.75rem); /* 36-60px */
+  --leading-body: 1.6;
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --measure: 68ch; /* 45-75 caracteres */
+
+  /* --- Espaciado: múltiplos de 4/8px (sección 6.3) --- */
+  --space-0: 0;
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem; /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-8: 2rem; /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem; /* 48px */
+  --space-16: 4rem; /* 64px */
+  --space-20: 5rem; /* 80px */
+  --space-24: 6rem; /* 96px */
+
+  /* --- Parrilla: 4 columnas móvil / 12 desktop --- */
+  --grid-columns-mobile: 4;
+  --grid-columns-desktop: 12;
+  --container-max: 75rem; /* 1200px */
+  --container-pad-mobile: var(--space-4);
+  --container-pad-desktop: var(--space-8);
+  --gutter: var(--space-4);
+
+  /* --- Bordes, radios, sombras (editorial: sombras mínimas) --- */
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --border-width-strong: 2px;
+  --shadow-card: 0 1px 0 0 rgb(26 23 20 / 0.08);
+  --shadow-raised: 0 8px 24px rgb(26 23 20 / 0.14);
+
+  /* --- Movimiento: 200-300ms, respetando prefers-reduced-motion --- */
+  --motion-duration: 240ms;
+  --motion-easing: cubic-bezier(0.2, 0, 0, 1);
+
+  /* --- Foco visible --- */
+  --focus-outline-width: 3px;
+  --focus-outline-offset: 2px;
+
+  /* --- Targets táctiles (objetivo 44px, mínimo WCAG 24px) --- */
+  --touch-target-min: 2.75rem; /* 44px */
+}
+
+/* --- Tema oscuro: tokens duplicados, AA verificado --- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-primary: #ff7a6b;
+    --color-primary-hover: #ff9485;
+    --color-primary-active: #ffa79b;
+    --color-on-primary: #1a0b08;
+    --color-institutional: #a9bee8;
+    --color-institutional-hover: #c3d3f2;
+    --color-on-institutional: #0e1626;
+
+    --color-paper: #161310;
+    --color-surface: #1f1b17;
+    --color-surface-raised: #29241f;
+    --color-ink: #f5f0e8;
+    --color-ink-muted: #c9c2b4;
+    --color-line: #4a443b;
+    --color-line-strong: #f5f0e8;
+
+    --color-state-convocada-text: #ffc46b;
+    --color-state-convocada-bg: #3a2a12;
+    --color-state-confirmada-text: #7ee2a8;
+    --color-state-confirmada-bg: #123524;
+    --color-state-cancelada-text: #ff9a94;
+    --color-state-cancelada-bg: #3d1717;
+    --color-state-finalitzada-text: #c9c2b4;
+    --color-state-finalitzada-bg: #2a2723;
+
+    --color-error-text: #ff9a94;
+    --color-error-bg: #3d1717;
+    --color-success-text: #7ee2a8;
+    --color-success-bg: #123524;
+    --color-focus-ring: #ff7a6b;
+
+    --shadow-card: 0 1px 0 0 rgb(0 0 0 / 0.4);
+    --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.5);
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-primary: #ff7a6b;
+  --color-primary-hover: #ff9485;
+  --color-primary-active: #ffa79b;
+  --color-on-primary: #1a0b08;
+  --color-institutional: #a9bee8;
+  --color-institutional-hover: #c3d3f2;
+  --color-on-institutional: #0e1626;
+
+  --color-paper: #161310;
+  --color-surface: #1f1b17;
+  --color-surface-raised: #29241f;
+  --color-ink: #f5f0e8;
+  --color-ink-muted: #c9c2b4;
+  --color-line: #4a443b;
+  --color-line-strong: #f5f0e8;
+
+  --color-state-convocada-text: #ffc46b;
+  --color-state-convocada-bg: #3a2a12;
+  --color-state-confirmada-text: #7ee2a8;
+  --color-state-confirmada-bg: #123524;
+  --color-state-cancelada-text: #ff9a94;
+  --color-state-cancelada-bg: #3d1717;
+  --color-state-finalitzada-text: #c9c2b4;
+  --color-state-finalitzada-bg: #2a2723;
+
+  --color-error-text: #ff9a94;
+  --color-error-bg: #3d1717;
+  --color-success-text: #7ee2a8;
+  --color-success-bg: #123524;
+  --color-focus-ring: #ff7a6b;
+
+  --shadow-card: 0 1px 0 0 rgb(0 0 0 / 0.4);
+  --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.5);
+}

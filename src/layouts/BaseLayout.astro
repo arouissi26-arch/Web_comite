@@ -1,0 +1,60 @@
+---
+import "../design/global.css";
+import "@fontsource/archivo/400.css";
+import "@fontsource/archivo/600.css";
+import "@fontsource/archivo/700.css";
+import "@fontsource/fraunces/600.css";
+import "@fontsource/fraunces/700.css";
+import { getDictionary, type Locale } from "../i18n/ui";
+import { SITE } from "../config/site";
+import { canonicalOrigin } from "../lib/site-url";
+interface Props { locale: Locale; title: string; description?: string }
+const { locale, title, description } = Astro.props;
+const d = getDictionary(locale);
+const siteUrl = canonicalOrigin(SITE.siteUrl);
+const parts = Astro.url.pathname.split("/").filter(Boolean);
+const section = parts[1];
+const isDetail = section === "comunicats" && parts.length > 2;
+const isErrorPage = Astro.url.pathname === "/404.html" || section === "404";
+const canonical = siteUrl && !isErrorPage ? new URL(Astro.url.pathname, siteUrl).href : undefined;
+const alternatePath = (language: Locale) => `/${language}/${parts.slice(1).join("/")}${parts.length > 1 ? "/" : ""}`;
+const localSections = ["calendari", "comunicats", "mapa", "xat", "contacte", "marc-legal", "subscripcio", "avis-legal", "privacitat", "cookies", "404"];
+const languageTarget = (language: Locale) => section && localSections.includes(section) ? `/${language}/${section}/` : `/${language}/`;
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <meta name="robots" content={!isErrorPage && import.meta.env.SITE_PUBLIC === "true" ? "index, follow" : "noindex, nofollow"} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:locale" content={locale === "ca" ? "ca_ES" : locale === "es" ? "es_ES" : "en_GB"} />
+    {canonical && <><link rel="canonical" href={canonical} /><meta property="og:url" content={canonical} /><meta property="og:image" content={`${siteUrl}/${locale}/og.png`} /><meta property="og:image:alt" content={d["site.name"]} />{!isDetail && SITE.locales.map((language) => <link rel="alternate" hreflang={language} href={new URL(alternatePath(language), siteUrl).href} />)}{!isDetail && <link rel="alternate" hreflang="x-default" href={new URL(alternatePath("ca"), siteUrl).href} />}</>}
+    <meta name="generator" content={Astro.generator} />
+    {siteUrl && <link rel="alternate" type="application/rss+xml" title={d["site.name"]} href={`${siteUrl}/${locale}/rss.xml`} />}
+    <!-- PENDENT: URL canònica i Open Graph absoluts quan hi hagi domini confirmat. -->
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{d["a11y.skipToContent"]}</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href={`/${locale}/`} aria-label={d["site.name"]}>
+          <span class="brand-mark" aria-hidden="true">C<span>C</span>V<span class="brand-dot">.</span></span>
+          <span class="brand-title">Comissió de<br />Comunicació de Vagues</span>
+        </a>
+        <nav class="language" aria-label={d["nav.language"]}>
+          <a href={languageTarget("ca")} hreflang="ca" lang="ca" aria-current={locale === "ca" ? "page" : undefined}>CA</a>
+          <a href={languageTarget("es")} hreflang="es" lang="es" aria-current={locale === "es" ? "page" : undefined}>ES</a>
+          <a href={languageTarget("en")} hreflang="en" lang="en" aria-current={locale === "en" ? "page" : undefined}>EN</a>
+        </nav>
+      </div>
+      <div class="container nav-inner"><nav aria-label={d["nav.sections"]}><a href={`/${locale}/#informacio`}>{d["home.statusLabel"]}</a><a href={`/${locale}/calendari/`}>{d["nav.calendar"]}</a><a href={`/${locale}/comunicats/`}>{d["nav.reports"]}</a><a href={`/${locale}/mapa/`}>{d["nav.map"]}</a><a href={`/${locale}/xat/`}>{d["nav.chat"]}</a><a href={`/${locale}/contacte/`}>{d["nav.contact"]}</a><a href={`/${locale}/marc-legal/`}>{d["nav.legalFramework"]}</a><a href={`/${locale}/subscripcio/`}>{d["nav.subscribe"]}</a><a href={`/${locale}/#comissio`}>{d["nav.about"]}</a></nav><span class="nav-note">{d["home.kicker"]}</span></div>
+    </header>
+    <slot />
+    <footer class="site-footer"><div class="container footer-inner"><div><div class="footer-mark">CCV<span>.</span></div><p>{d["site.name"]}<br />{d["home.footerNote"]}</p></div><nav aria-label={d["nav.language"]}><a href={languageTarget("ca")} hreflang="ca" lang="ca">Català</a><a href={languageTarget("es")} hreflang="es" lang="es">Castellano</a><a href={languageTarget("en")} hreflang="en" lang="en">English</a></nav><nav aria-label={d["nav.legalFramework"]}><a href={`/${locale}/avis-legal/`}>{d["nav.legalNotice"]}</a><a href={`/${locale}/privacitat/`}>{d["nav.privacy"]}</a><a href={`/${locale}/cookies/`}>{d["nav.cookies"]}</a></nav></div></footer>
+  </body>
+</html>

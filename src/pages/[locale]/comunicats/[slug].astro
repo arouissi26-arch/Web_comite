@@ -1,0 +1,30 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { getDictionary, formatDate, type Locale } from "../../../i18n/ui";
+export async function getStaticPaths() {
+  const reports = await getCollection("comunicats", ({ data }) => data.status === "published" && data.source === "client");
+  return reports.map((entry) => ({params:{locale:entry.data.idioma, slug:entry.data.slug}, props:{entry}}));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const locale = entry.data.idioma as Locale;
+const d = getDictionary(locale);
+const data = entry.data;
+const status = { actiu:d["reports.status.active"], "cancel·lat":d["reports.status.cancelled"], desactualitzat:d["reports.status.outdated"] };
+---
+<BaseLayout locale={locale} title={`${d["reports.number"]} ${data.numero} | ${d["site.name"]}`} description={data.resum}>
+  <main id="main" class="container content-page"><a class="back-link" href={`/${locale}/comunicats/`}>← {d["reports.back"]}</a>
+    <article><header class="page-heading"><p class="entry-meta">{d["reports.number"]} {data.numero} · {status[data.estat]}</p><h1 data-source="verbatim">{data.resum}</h1><div class="article-meta"><span>{d["reports.date"]}: <time datetime={data.dataPublicacio}>{formatDate(locale, `${data.dataPublicacio}T12:00:00Z`, {dateStyle:"long"})}</time></span><span>{d["reports.updated"]}: <time datetime={data.darreraActualitzacio}>{formatDate(locale, `${data.darreraActualitzacio}T12:00:00Z`, {dateStyle:"long"})}</time></span></div></header>
+      <div class="article-body" data-source="verbatim"><Content /></div>
+      <section class="change-log"><h2>{d["reports.changes"]}</h2>{data.canvis.length ? <ol>{data.canvis.map((change) => <li><time datetime={change.data}>{formatDate(locale, `${change.data}T12:00:00Z`, {dateStyle:"long"})}</time> — {change.descripcio}</li>)}</ol> : <p>{d["reports.noChanges"]}</p>}</section>
+    </article><div class="print-hint"><p>{d["reports.printHint"]}</p><button class="print-button" type="button" hidden>{d["reports.savePdf"]}</button></div>
+  </main>
+</BaseLayout>
+<script>
+  const button = document.querySelector<HTMLButtonElement>(".print-button");
+  if (button) { button.hidden = false; button.addEventListener("click", () => window.print()); }
+</script>
+<style>
+.print-button { min-height:44px; padding:var(--space-3) var(--space-5); font:inherit; font-weight:700; border:1px solid var(--color-line-strong); background:var(--color-surface); color:var(--color-ink); cursor:pointer; }
+</style>

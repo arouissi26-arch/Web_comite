@@ -1,0 +1,102 @@
+---
+/*
+ * Button (Fase 0) — componente base.
+ * Variantes: primary (rojo boletín) | institutional (azul marino) | ghost.
+ * Si recibe `href`, renderiza <a>; si no, <button type="button">.
+ * El texto lo aporta siempre el diccionario (nada hardcodeado).
+ */
+interface Props {
+  href?: string;
+  variant?: "primary" | "institutional" | "ghost";
+  size?: "md" | "lg";
+  type?: "button" | "submit";
+  id?: string;
+  class?: string;
+  ariaLabel?: string;
+}
+
+const {
+  href,
+  variant = "primary",
+  size = "md",
+  type = "button",
+  id,
+  class: className = "",
+  ariaLabel,
+} = Astro.props;
+
+const classes = ["btn", `btn--${variant}`, `btn--${size}`, className]
+  .filter(Boolean)
+  .join(" ");
+---
+
+{
+  href ? (
+    <a class={classes} href={href} aria-label={ariaLabel}>
+      <slot />
+    </a>
+  ) : (
+    <button class={classes} type={type} id={id} aria-label={ariaLabel}>
+      <slot />
+    </button>
+  )
+}
+
+<style>
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target-min);
+    padding: var(--space-3) var(--space-5);
+    border: var(--border-width-strong) solid transparent;
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: var(--text-body);
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-duration) var(--motion-easing),
+      color var(--motion-duration) var(--motion-easing),
+      border-color var(--motion-duration) var(--motion-easing);
+  }
+
+  .btn--lg {
+    padding: var(--space-4) var(--space-6);
+    font-size: var(--text-lead);
+  }
+
+  .btn--primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .btn--primary:hover {
+    background: var(--color-primary-hover);
+    color: var(--color-on-primary);
+  }
+
+  .btn--institutional {
+    background: var(--color-institutional);
+    color: var(--color-on-institutional);
+  }
+
+  .btn--institutional:hover {
+    background: var(--color-institutional-hover);
+    color: var(--color-on-institutional);
+  }
+
+  .btn--ghost {
+    background: transparent;
+    color: var(--color-ink);
+    border-color: var(--color-line-strong);
+  }
+
+  .btn--ghost:hover {
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+</style>
