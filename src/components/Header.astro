@@ -1,0 +1,66 @@
+---
+import type { Copy, Locale } from "../i18n";
+import { localizedPath, type RouteName } from "../i18n/routes";
+import ThemeToggle from "./ThemeToggle.astro";
+
+interface Props {
+  locale: Locale;
+  copy: Copy;
+  currentRoute: RouteName;
+}
+
+const { locale, copy, currentRoute } = Astro.props;
+const links: Array<{ route: RouteName; label: string }> = [
+  { route: "home", label: copy["nav.home"] },
+  { route: "calendar", label: copy["nav.calendar"] },
+  { route: "communicates", label: copy["nav.communicates"] },
+  { route: "map", label: copy["nav.map"] },
+  { route: "chat", label: copy["nav.chat"] },
+  { route: "subscribe", label: copy["nav.subscribe"] },
+];
+---
+
+<a class="skip-link" href="#main-content">
+  {copy.skip}
+</a>
+<header class="site-header">
+  <div class="site-header__top">
+    <a
+      class="brand"
+      href={localizedPath("home", locale)}
+      aria-label={copy["brand.title"]}
+    >
+      <img src="/brand/ccv-mark.svg" width="44" height="44" alt="" />
+      <span>{copy["brand.title"]}</span>
+    </a>
+    <div class="site-header__tools">
+      <nav class="language-switch" aria-label={copy["language.label"]}>
+        {(["ca", "es", "en"] as const).map((targetLocale) => (
+          <a
+            href={localizedPath(currentRoute, targetLocale)}
+            hreflang={targetLocale}
+            lang={targetLocale}
+            aria-current={locale === targetLocale ? "page" : undefined}
+          >
+            {copy[`language.${targetLocale}` as keyof Copy]}
+          </a>
+        ))}
+      </nav>
+      <ThemeToggle copy={copy} />
+    </div>
+  </div>
+  <nav class="primary-nav" aria-label={copy["nav.label"]}>
+    <ul>
+      {links.map(({ route, label }) => (
+        <li>
+          <a
+            href={localizedPath(route, locale)}
+            aria-current={currentRoute === route ? "page" : undefined}
+          >
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</header>

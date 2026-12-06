@@ -1,0 +1,16 @@
+---
+import { getCopy } from "../../i18n";
+import SiteLayout from "../../components/SiteLayout.astro";
+import HomePage from "../../components/HomePage.astro";
+const copy = getCopy("en");
+---
+
+<SiteLayout
+  locale="en"
+  copy={copy}
+  title={copy["meta.homeTitle"]}
+  description={copy["meta.homeDescription"]}
+  canonicalPath="/en/"
+>
+  <HomePage locale="en" />
+</SiteLayout>

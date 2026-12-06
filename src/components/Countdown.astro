@@ -1,0 +1,116 @@
+---
+import type { Copy, Locale } from "../i18n";
+import { formatDateInMadrid } from "../lib/hero-state";
+
+interface Props {
+  target: string;
+  verified: boolean;
+  locale: Locale;
+  copy: Copy;
+}
+
+const { target, verified, locale, copy } = Astro.props;
+const targetTime = Date.parse(target);
+const canRender = verified && !Number.isNaN(targetTime);
+const targetDate = canRender ? formatDateInMadrid(target, locale) : "";
+---
+
+{canRender && (
+  <div
+    class="countdown"
+    data-countdown
+    data-target={targetTime}
+    data-time-zone="Europe/Madrid"
+    data-label-days={copy["countdown.days"]}
+    data-label-hours={copy["countdown.hours"]}
+    data-label-minutes={copy["countdown.minutes"]}
+    data-label-seconds={copy["countdown.seconds"]}
+    data-message-template={copy["countdown.remaining"]}
+    data-locale={locale}
+  >
+    <p class="countdown__target">
+      {copy["countdown.target"]}{" "}
+      <time datetime={new Date(targetTime).toISOString()}>{targetDate}</time>
+    </p>
+    <div class="countdown__numbers" aria-hidden="true">
+      <span>
+        <strong data-days>0</strong> {copy["countdown.days"]}
+      </span>
+      <span>
+        <strong data-hours>0</strong> {copy["countdown.hours"]}
+      </span>
+      <span>
+        <strong data-minutes>0</strong> {copy["countdown.minutes"]}
+      </span>
+      <span>
+        <strong data-seconds>0</strong> {copy["countdown.seconds"]}
+      </span>
+    </div>
+    <p class="visually-hidden" data-countdown-copy aria-live="off"></p>
+    <p
+      class="visually-hidden"
+      data-countdown-live
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></p>
+  </div>
+)}
+<script>
+  const formatMessage = (template: string, values: Record<string, number>) =>
+    template.replace(/\{(days|hours|minutes|seconds)\}/g, (_, key: string) =>
+      String(values[key] ?? 0),
+    );
+
+  document
+    .querySelectorAll<HTMLElement>("[data-countdown]")
+    .forEach((countdown) => {
+      const target = Number(countdown.dataset.target);
+      const numberParts = {
+        days: countdown.querySelector<HTMLElement>("[data-days]"),
+        hours: countdown.querySelector<HTMLElement>("[data-hours]"),
+        minutes: countdown.querySelector<HTMLElement>("[data-minutes]"),
+        seconds: countdown.querySelector<HTMLElement>("[data-seconds]"),
+      };
+      const copy = countdown.querySelector<HTMLElement>(
+        "[data-countdown-copy]",
+      );
+      const live = countdown.querySelector<HTMLElement>(
+        "[data-countdown-live]",
+      );
+      const template = countdown.dataset.messageTemplate ?? "";
+      let lastAnnouncedMinute = -1;
+      let finished = false;
+
+      const update = () => {
+        const secondsLeft = Math.max(
+          0,
+          Math.floor((target - Date.now()) / 1000),
+        );
+        const values = {
+          days: Math.floor(secondsLeft / 86400),
+          hours: Math.floor((secondsLeft % 86400) / 3600),
+          minutes: Math.floor((secondsLeft % 3600) / 60),
+          seconds: secondsLeft % 60,
+        };
+        Object.entries(values).forEach(([unit, value]) => {
+          const part = numberParts[unit as keyof typeof numberParts];
+          if (part) part.textContent = String(value);
+        });
+        const accessibleText = formatMessage(template, values);
+        if (copy) copy.textContent = accessibleText;
+        const minute = Math.floor(secondsLeft / 60);
+        if (live && minute !== lastAnnouncedMinute) {
+          live.textContent = accessibleText;
+          lastAnnouncedMinute = minute;
+        }
+        if (secondsLeft === 0 && !finished) {
+          finished = true;
+          window.dispatchEvent(new CustomEvent("ccv:countdown-zero"));
+        }
+      };
+
+      update();
+      if (!finished) window.setInterval(update, 1000);
+    });
+</script>

@@ -1,0 +1,255 @@
+---
+import { getCollection } from "astro:content";
+import { getCopy, type Locale } from "../i18n";
+import { localizedPath } from "../i18n/routes";
+import { formatDateInMadrid } from "../lib/hero-state";
+import SiteLayout from "./SiteLayout.astro";
+import CommuniqueShare from "./CommuniqueShare.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const entries = await getCollection(
+  "vagues",
+  ({ data }) =>
+    data.status === "published" &&
+    Boolean(data.verificatEl && data.fontOficialUrl),
+);
+const publishedCommunicates = await getCollection(
+  "comunicats",
+  ({ data }) => data.status === "published" && data.idioma === locale,
+);
+const vagas = entries
+  .filter((entry) => entry.data.idioma === locale)
+  .sort((first, second) => {
+    const firstValue =
+      first.data.dataInici instanceof Date
+        ? first.data.dataInici.getTime()
+        : Date.parse(first.data.dataInici ?? "");
+    const secondValue =
+      second.data.dataInici instanceof Date
+        ? second.data.dataInici.getTime()
+        : Date.parse(second.data.dataInici ?? "");
+    const now = Date.now();
+    const firstIsPast = firstValue < now;
+    const secondIsPast = secondValue < now;
+    if (firstIsPast !== secondIsPast) return firstIsPast ? 1 : -1;
+    return firstIsPast ? secondValue - firstValue : firstValue - secondValue;
+  });
+const years = [
+  ...new Set(
+    vagas.map((entry) => {
+      const date =
+        entry.data.dataInici instanceof Date
+          ? entry.data.dataInici
+          : new Date(entry.data.dataInici ?? "");
+      return new Intl.DateTimeFormat("en", {
+        timeZone: "Europe/Madrid",
+        year: "numeric",
+      }).format(date);
+    }),
+  ),
+].sort((first, second) => Number(second) - Number(first));
+const title = copy["calendar.title"];
+const description = copy["calendar.intro"];
+const statusInfo = {
+  convocada: { icon: "●", label: copy["calendar.status.convocada"] },
+  confirmada: { icon: "✓", label: copy["calendar.status.confirmada"] },
+  "cancel·lada": { icon: "×", label: copy["calendar.status.cancel·lada"] },
+  finalitzada: { icon: "—", label: copy["calendar.status.finalitzada"] },
+} as const;
+const sourceProps = (source: "client" | "generated") => ({
+  source: source === "client" ? "verbatim" : "example",
+  prefix:
+    source === "client"
+      ? ""
+      : locale === "ca"
+        ? "[EXEMPLE] "
+        : locale === "es"
+          ? "[EJEMPLO] "
+          : "[SAMPLE] ",
+});
+---
+
+<SiteLayout
+  locale={locale}
+  copy={copy}
+  title={title}
+  description={description}
+  canonicalPath={localizedPath("calendar", locale)}
+>
+  <main id="main-content" class="listing-page">
+    <header class="listing-heading">
+      <p class="eyebrow">{copy["nav.calendar"]}</p>
+      <h1>{title}</h1>
+      <p>{description}</p>
+    </header>
+    {vagas.length > 0 ? (
+      <>
+        <form class="filter-bar" data-calendar-filters hidden>
+          <label class="ccv-field" for="filter-state">
+            <span>{copy["calendar.filterState"]}</span>
+            <select class="ccv-input" id="filter-state" data-filter-state>
+              <option value="all">{copy["calendar.allStates"]}</option>
+              {Object.entries(statusInfo).map(([status, info]) => (
+                <option value={status}>{info.label}</option>
+              ))}
+            </select>
+          </label>
+          <label class="ccv-field" for="filter-year">
+            <span>{copy["calendar.filterYear"]}</span>
+            <select class="ccv-input" id="filter-year" data-filter-year>
+              <option value="all">{copy["calendar.allYears"]}</option>
+              {years.map((year) => (
+                <option value={year}>{year}</option>
+              ))}
+            </select>
+          </label>
+        </form>
+        <p
+          class="filter-result"
+          data-filter-result
+          data-template={copy["calendar.count"]}
+          aria-live="polite"
+        >
+          {copy["calendar.count"].replace("{count}", String(vagas.length))}
+        </p>
+        <div class="event-list" data-event-list>
+          {vagas.map((entry) => {
+            const start =
+              entry.data.dataInici instanceof Date
+                ? entry.data.dataInici
+                : new Date(entry.data.dataInici ?? "");
+            const formattedDate = formatDateInMadrid(start, locale);
+            const verifiedDate =
+              entry.data.verificatEl instanceof Date
+                ? entry.data.verificatEl
+                : new Date(entry.data.verificatEl ?? "");
+            const year = new Intl.DateTimeFormat("en", {
+              timeZone: "Europe/Madrid",
+              year: "numeric",
+            }).format(start);
+            const state = statusInfo[entry.data.estat];
+            const provenance = sourceProps(entry.data.source);
+            return (
+              <article
+                class={`event-card event-card--${entry.data.estat}`}
+                id={entry.data.slug}
+                data-event-card
+                data-state={entry.data.estat}
+                data-year={year}
+              >
+                <div class="event-card__meta">
+                  <span class="event-status">
+                    <span class="event-status__icon" aria-hidden="true">
+                      {state.icon}
+                    </span>
+                    <span data-source={provenance.source}>
+                      {provenance.prefix}
+                      {state.label}
+                    </span>
+                  </span>
+                  <time
+                    data-source={provenance.source}
+                    datetime={start.toISOString()}
+                  >
+                    {formattedDate}
+                  </time>
+                </div>
+                <h2 data-source={provenance.source}>
+                  {provenance.prefix}
+                  {entry.data.titol}
+                </h2>
+                <p class="event-verified" data-source={provenance.source}>
+                  {copy["communicates.verified"]}
+                  <time
+                    data-source={provenance.source}
+                    datetime={verifiedDate.toISOString()}
+                  >
+                    {formatDateInMadrid(verifiedDate, locale)}
+                  </time>
+                </p>
+                {entry.data.motius.length > 0 && (
+                  <p data-source={provenance.source}>
+                    {copy["calendar.motivesAttribution"]}
+                    {provenance.prefix}
+                    {entry.data.motius.join(" · ")}
+                  </p>
+                )}
+                {entry.data.comunicatRef &&
+                  publishedCommunicates.some(
+                    (communique) =>
+                      communique.data.slug === entry.data.comunicatRef,
+                  ) && (
+                    <a
+                      class="text-link"
+                      href={`${localizedPath("communicates", locale)}${encodeURIComponent(entry.data.comunicatRef)}/`}
+                    >
+                      {copy["calendar.more"]}
+                    </a>
+                  )}
+                <CommuniqueShare
+                  copy={copy}
+                  title={`${provenance.prefix}${entry.data.titol}`}
+                  url={`${localizedPath("calendar", locale)}#${encodeURIComponent(entry.data.slug)}`}
+                />
+              </article>
+            );
+          })}
+        </div>
+        <p class="filter-empty" data-filter-empty hidden>
+          {copy["calendar.noResults"]}
+        </p>
+      </>
+    ) : (
+      <>
+        <!-- PENDENT: la comissió ha d'aportar convocatòries, dates i fonts oficials verificades; s'integraran com a fitxes editorials sense tocar els components. -->
+        <p class="empty-state" data-pending="true">
+          {copy["calendar.empty"]}
+        </p>
+      </>
+    )}
+  </main>
+</SiteLayout>
+<script>
+  const filterForm = document.querySelector<HTMLFormElement>(
+    "[data-calendar-filters]",
+  );
+  const stateFilter = document.querySelector<HTMLSelectElement>(
+    "[data-filter-state]",
+  );
+  const yearFilter =
+    document.querySelector<HTMLSelectElement>("[data-filter-year]");
+  const cards = [
+    ...document.querySelectorAll<HTMLElement>("[data-event-card]"),
+  ];
+  const results = document.querySelector<HTMLElement>("[data-filter-result]");
+  const empty = document.querySelector<HTMLElement>("[data-filter-empty]");
+  if (filterForm && stateFilter && yearFilter) {
+    filterForm.hidden = false;
+    const update = () => {
+      let visible = 0;
+      cards.forEach((card) => {
+        const matchesState =
+          stateFilter.value === "all" ||
+          card.dataset.state === stateFilter.value;
+        const matchesYear =
+          yearFilter.value === "all" || card.dataset.year === yearFilter.value;
+        card.hidden = !(matchesState && matchesYear);
+        if (!card.hidden) visible += 1;
+      });
+      if (results) {
+        results.textContent = (results.dataset.template ?? "").replace(
+          "{count}",
+          String(visible),
+        );
+      }
+      if (empty) empty.hidden = visible !== 0;
+    };
+    stateFilter.addEventListener("change", update);
+    yearFilter.addEventListener("change", update);
+  }
+</script>

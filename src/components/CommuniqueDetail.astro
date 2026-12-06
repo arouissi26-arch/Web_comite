@@ -1,0 +1,177 @@
+---
+import { getCollection, render } from "astro:content";
+import type { Locale } from "../i18n";
+import { getCopy } from "../i18n";
+import { localizedPath } from "../i18n/routes";
+import { formatDateInMadrid } from "../lib/hero-state";
+import SiteLayout from "./SiteLayout.astro";
+import CommuniqueShare from "./CommuniqueShare.astro";
+
+interface Props {
+  locale: Locale;
+  slug: string;
+}
+
+const { locale, slug } = Astro.props;
+const copy = getCopy(locale);
+const allEntries = await getCollection(
+  "comunicats",
+  ({ data }) =>
+    data.status === "published" && data.idioma === locale && data.slug === slug,
+);
+const entry = allEntries[0];
+if (!entry)
+  throw new Error(`Published communiqué not found for route ${locale}/${slug}`);
+const { Content } = await render(entry);
+const published =
+  entry.data.dataPublicacio instanceof Date
+    ? entry.data.dataPublicacio
+    : new Date(entry.data.dataPublicacio);
+const updated =
+  entry.data.darreraActualitzacio instanceof Date
+    ? entry.data.darreraActualitzacio
+    : new Date(entry.data.darreraActualitzacio);
+const provenance =
+  entry.data.source === "client"
+    ? { source: "verbatim", prefix: "" }
+    : {
+        source: "example",
+        prefix:
+          locale === "ca"
+            ? "[EXEMPLE] "
+            : locale === "es"
+              ? "[EJEMPLO] "
+              : "[SAMPLE] ",
+      };
+const title = `${copy["communicates.number"]} ${entry.data.numero} — ${provenance.prefix}${entry.data.titol}`;
+---
+
+<SiteLayout
+  locale={locale}
+  copy={copy}
+  title={title}
+  description={entry.data.resum}
+  canonicalPath={`${localizedPath("communicates", locale)}${encodeURIComponent(entry.data.slug)}/`}
+  printStyles
+>
+  <main id="main-content" class="communique-detail">
+    <nav class="breadcrumbs" aria-label={copy["nav.label"]}>
+      <a href={localizedPath("home", locale)}>{copy["nav.home"]}</a>
+      <span aria-hidden="true">/</span>
+      <a href={localizedPath("communicates", locale)}>
+        {copy["nav.communicates"]}
+      </a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{entry.data.numero}</span>
+    </nav>
+    <article class="communique-document">
+      <header class="communique-document__header">
+        <div class="communique-document__masthead">
+          <img src="/brand/ccv-mark.svg" width="40" height="40" alt="" />
+          <span>{copy["brand.title"]}</span>
+        </div>
+        <p class="communique-document__number" data-source={provenance.source}>
+          {provenance.prefix}
+          {copy["communicates.number"]} {entry.data.numero}
+        </p>
+        {entry.data.estat !== "publicat" && (
+          <p class="communicate-status" data-source={provenance.source}>
+            {entry.data.estat === "cancel·lat"
+              ? copy["communicates.status.cancelled"]
+              : copy["communicates.status.outdated"]}
+            {entry.data.notaEstat && (
+              <span>
+                {" "}
+                — {copy["communicates.statusNote"]}: {entry.data.notaEstat}
+              </span>
+            )}
+          </p>
+        )}
+        <h1 data-source={provenance.source}>
+          {provenance.prefix}
+          {entry.data.titol}
+        </h1>
+        <p class="communique-document__summary" data-source={provenance.source}>
+          {provenance.prefix}
+          {entry.data.resum}
+        </p>
+        <dl class="communique-meta">
+          <div>
+            <dt>{copy["communicates.published"]}</dt>
+            <dd>
+              <time
+                data-source={provenance.source}
+                datetime={published.toISOString()}
+              >
+                {formatDateInMadrid(published, locale)}
+              </time>
+            </dd>
+          </div>
+          <div>
+            <dt>{copy["communicates.updated"]}</dt>
+            <dd>
+              <time
+                data-source={provenance.source}
+                datetime={updated.toISOString()}
+              >
+                {formatDateInMadrid(updated, locale)}
+              </time>
+            </dd>
+          </div>
+        </dl>
+      </header>
+      <div class="communique-document__body" data-source={provenance.source}>
+        {provenance.source === "example" && (
+          <p data-source="example">{provenance.prefix.trim()}</p>
+        )}
+        <Content />
+      </div>
+      <section class="correction-log" aria-labelledby="correction-heading">
+        <h2 id="correction-heading">{copy["communicates.corrections"]}</h2>
+        {entry.data.canvis.length > 0 ? (
+          <ol>
+            {entry.data.canvis.map((change) => {
+              const changeDate =
+                change.data instanceof Date
+                  ? change.data
+                  : new Date(change.data);
+              return (
+                <li>
+                  <time
+                    data-source={provenance.source}
+                    datetime={changeDate.toISOString()}
+                  >
+                    {formatDateInMadrid(changeDate, locale)}
+                  </time>
+                  <p data-source={provenance.source}>
+                    {provenance.prefix}
+                    {change.descripcio}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p>{copy["communicates.noCorrections"]}</p>
+        )}
+      </section>
+      <CommuniqueShare copy={copy} title={title} />
+      <div class="print-actions">
+        <button class="ccv-button" type="button" data-print>
+          {copy["communicates.print"]}
+        </button>
+        <p>{copy["pdf.approach"]}</p>
+      </div>
+      <a class="text-link" href={localizedPath("communicates", locale)}>
+        {copy["communicates.back"]}
+      </a>
+    </article>
+  </main>
+</SiteLayout>
+<script>
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-print]")
+    .forEach((button) => {
+      button.addEventListener("click", () => window.print());
+    });
+</script>

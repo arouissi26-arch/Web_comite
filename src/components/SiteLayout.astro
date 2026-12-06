@@ -1,0 +1,155 @@
+---
+import { getCollection } from "astro:content";
+import "../styles/global.css";
+import type { Copy, Locale } from "../i18n";
+import {
+  localizedPath,
+  routeForPathname,
+  type RouteName,
+} from "../i18n/routes";
+import Footer from "./Footer.astro";
+import Header from "./Header.astro";
+import LanguageSuggestion from "./LanguageSuggestion.astro";
+import UrgentBanner from "./UrgentBanner.astro";
+
+interface Props {
+  locale: Locale;
+  copy: Copy;
+  title: string;
+  description: string;
+  canonicalPath: string;
+  printStyles?: boolean;
+}
+
+const {
+  locale,
+  copy,
+  title,
+  description,
+  canonicalPath,
+  printStyles = false,
+} = Astro.props;
+const route = routeForPathname(canonicalPath);
+const alternateLocale: Locale =
+  locale === "ca" ? "es" : locale === "es" ? "ca" : "es";
+const openGraphLocale = { ca: "ca_ES", es: "es_ES", en: "en_GB" }[locale];
+const feedPaths = {
+  ca: {
+    communicates: "/ca/comunicats.rss.xml",
+    atomCommunicates: "/ca/comunicats.atom.xml",
+    strikes: "/ca/vagues.rss.xml",
+    atomStrikes: "/ca/vagues.atom.xml",
+  },
+  es: {
+    communicates: "/es/comunicados.rss.xml",
+    atomCommunicates: "/es/comunicados.atom.xml",
+    strikes: "/es/huelgas.rss.xml",
+    atomStrikes: "/es/huelgas.atom.xml",
+  },
+  en: {
+    communicates: "/en/announcements.rss.xml",
+    atomCommunicates: "/en/announcements.atom.xml",
+    strikes: "/en/strikes.rss.xml",
+    atomStrikes: "/en/strikes.atom.xml",
+  },
+}[locale];
+const canonicalUrl = Astro.site
+  ? new URL(canonicalPath, Astro.site).href
+  : canonicalPath;
+const alternateUrl = (targetLocale: Locale) => {
+  const path = localizedPath(route, targetLocale);
+  return Astro.site ? new URL(path, Astro.site).href : path;
+};
+const urgentEntries = await getCollection(
+  "vagues",
+  ({ data }) =>
+    data.status === "published" &&
+    data.urgent &&
+    Boolean(data.verificatEl && data.fontOficialUrl),
+);
+const urgent = urgentEntries.length > 0;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#b42318" />
+    <title>{title}</title>
+    <!-- PENDENT: falta el domini real i la seva persona titular (adult responsable); configurar les URL canòniques absolutes i les metadades socials quan es confirmi. -->
+    <link
+      rel="canonical"
+      href={canonicalUrl}
+      data-pending={!Astro.site ? "true" : undefined}
+    />
+    <link
+      rel="alternate"
+      hreflang="ca"
+      href={alternateUrl("ca")}
+      data-pending={!Astro.site ? "true" : undefined}
+    />
+    <link
+      rel="alternate"
+      hreflang="es"
+      href={alternateUrl("es")}
+      data-pending={!Astro.site ? "true" : undefined}
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href={alternateUrl("en")}
+      data-pending={!Astro.site ? "true" : undefined}
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={alternateUrl("ca")}
+      data-pending={!Astro.site ? "true" : undefined}
+    />
+    <meta property="og:site_name" content={copy["brand.title"]} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content={openGraphLocale} />
+    <meta
+      property="og:locale:alternate"
+      content={{ ca: "ca_ES", es: "es_ES", en: "en_GB" }[alternateLocale]}
+    />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={copy["feed.communicates"]}
+      href={feedPaths.communicates}
+    />
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title={copy["feed.communicates"]}
+      href={feedPaths.atomCommunicates}
+    />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={copy["feed.strikes"]}
+      href={feedPaths.strikes}
+    />
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title={copy["feed.strikes"]}
+      href={feedPaths.atomStrikes}
+    />
+    {printStyles && <link rel="stylesheet" href="/print.css" media="print" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <LanguageSuggestion locale={locale} pathname={canonicalPath} copy={copy} />
+    <UrgentBanner locale={locale} copy={copy} visible={urgent} />
+    <div class="page-shell">
+      <Header locale={locale} copy={copy} currentRoute={route as RouteName} />
+      <slot />
+      <Footer locale={locale} copy={copy} />
+    </div>
+  </body>
+</html>

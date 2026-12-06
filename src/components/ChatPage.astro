@@ -1,0 +1,166 @@
+---
+import { getCollection } from "astro:content";
+import { getCopy, type Locale } from "../i18n";
+import { localizedPath } from "../i18n/routes";
+import SiteLayout from "./SiteLayout.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const [communiques, strikes] = await Promise.all([
+  getCollection(
+    "comunicats",
+    ({ data }) => data.status === "published" && data.idioma === locale,
+  ),
+  getCollection(
+    "vagues",
+    ({ data }) =>
+      data.status === "published" &&
+      data.idioma === locale &&
+      Boolean(data.verificatEl && data.fontOficialUrl),
+  ),
+]);
+const index = [
+  ...communiques.map((entry) => ({
+    title: entry.data.titol,
+    description: entry.data.resum,
+    href: `${localizedPath("communicates", locale)}${encodeURIComponent(entry.data.slug)}/`,
+  })),
+  ...strikes.map((entry) => ({
+    title: entry.data.titol,
+    description: [
+      copy[`calendar.status.${entry.data.estat}` as keyof typeof copy],
+      ...entry.data.motius,
+    ].join(" "),
+    href: `${localizedPath("calendar", locale)}#${encodeURIComponent(entry.data.slug)}`,
+  })),
+];
+const title = copy["section.chatTitle"];
+const description = copy["section.chatDescription"];
+---
+
+<SiteLayout
+  locale={locale}
+  copy={copy}
+  title={title}
+  description={description}
+  canonicalPath={localizedPath("chat", locale)}
+>
+  <main id="main-content" class="listing-page">
+    <header class="listing-heading">
+      <p class="eyebrow">{copy["nav.chat"]}</p>
+      <h1>{title}</h1>
+      <p>{copy["chat.intro"]}</p>
+    </header>
+    <section
+      class="verified-search"
+      data-verified-search
+      data-index={JSON.stringify(index)}
+      aria-labelledby="verified-search-heading"
+    >
+      <h2 id="verified-search-heading">{copy["chat.title"]}</h2>
+      <div data-search-form role="search">
+        <label for="verified-search-query">{copy["chat.query"]}</label>
+        <div class="search-control">
+          <input
+            id="verified-search-query"
+            name="q"
+            type="search"
+            autocomplete="off"
+          />
+          <button type="button" data-search-submit>
+            {copy["chat.submit"]}
+          </button>
+        </div>
+      </div>
+      <p data-search-feedback role="status" aria-live="polite">
+        {copy["chat.start"]}
+      </p>
+      <ol data-search-results aria-label={copy["chat.results"]}></ol>
+      <span class="visually-hidden" data-no-results>
+        {copy["chat.noResults"]}
+      </span>
+      <span class="visually-hidden" data-result-count>
+        {copy["chat.resultCount"]}
+      </span>
+    </section>
+  </main>
+</SiteLayout>
+
+<script>
+  document
+    .querySelectorAll<HTMLElement>("[data-verified-search]")
+    .forEach((root) => {
+      const search = root.querySelector<HTMLElement>("[data-search-form]");
+      const input = root.querySelector<HTMLInputElement>("input[name='q']");
+      const button = root.querySelector<HTMLButtonElement>(
+        "[data-search-submit]",
+      );
+      const feedback = root.querySelector<HTMLElement>(
+        "[data-search-feedback]",
+      );
+      const results = root.querySelector<HTMLOListElement>(
+        "[data-search-results]",
+      );
+      const noResults = root.querySelector<HTMLElement>("[data-no-results]");
+      const countTemplate = root.querySelector<HTMLElement>(
+        "[data-result-count]",
+      );
+      if (
+        !search ||
+        !input ||
+        !button ||
+        !feedback ||
+        !results ||
+        !noResults ||
+        !countTemplate
+      )
+        return;
+
+      const items = JSON.parse(root.dataset.index ?? "[]") as Array<{
+        title: string;
+        description: string;
+        href: string;
+      }>;
+      const runSearch = () => {
+        const query = input.value.trim().toLocaleLowerCase();
+        results.replaceChildren();
+        if (!query) return;
+        const matches = items.filter((item) =>
+          `${item.title} ${item.description}`
+            .toLocaleLowerCase()
+            .includes(query),
+        );
+        for (const item of matches) {
+          const li = document.createElement("li");
+          const article = document.createElement("article");
+          const heading = document.createElement("h3");
+          const link = document.createElement("a");
+          const summary = document.createElement("p");
+          link.href = item.href;
+          link.textContent = item.title;
+          summary.textContent = item.description;
+          heading.append(link);
+          article.append(heading, summary);
+          li.append(article);
+          results.append(li);
+        }
+        feedback.textContent = matches.length
+          ? (countTemplate.textContent ?? "").replace(
+              "{count}",
+              String(matches.length),
+            )
+          : noResults.textContent;
+      };
+      button.addEventListener("click", runSearch);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          runSearch();
+        }
+      });
+    });
+</script>

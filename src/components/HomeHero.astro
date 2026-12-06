@@ -1,0 +1,218 @@
+---
+import type { Copy, Locale } from "../i18n";
+import { localizedPath } from "../i18n/routes";
+import { deriveHeroState, formatDateInMadrid } from "../lib/hero-state";
+import Countdown from "./Countdown.astro";
+
+type HeroContent = {
+  title: string;
+  source: "client" | "generated";
+  status: "convocada" | "confirmada" | "cancel·lada" | "finalitzada";
+  startAt?: string | Date | undefined;
+  endAt?: string | Date | undefined;
+  verifiedAt?: string | Date | undefined;
+  officialSource?: string | undefined;
+  urgent: boolean;
+};
+
+interface Props {
+  locale: Locale;
+  copy: Copy;
+  vaga?: HeroContent | undefined;
+}
+
+const { locale, copy, vaga } = Astro.props;
+const verified = Boolean(vaga?.verifiedAt && vaga.officialSource);
+const heroVaga = vaga
+  ? {
+      estat: vaga.status,
+      dataInici: vaga.startAt,
+      dataFi: vaga.endAt,
+      urgent: vaga.urgent,
+      published: true,
+      verified,
+    }
+  : undefined;
+const state = deriveHeroState(new Date(), heroVaga);
+const startsAt = vaga?.startAt
+  ? vaga.startAt instanceof Date
+    ? vaga.startAt.toISOString()
+    : vaga.startAt
+  : undefined;
+const verifiedAt = vaga?.verifiedAt
+  ? formatDateInMadrid(vaga.verifiedAt, locale)
+  : undefined;
+const fromClient = vaga?.source === "client";
+const eventTitle = vaga
+  ? fromClient
+    ? vaga.title
+    : `[EXEMPLE] ${vaga.title}`
+  : "";
+const eventSource = fromClient ? "verbatim" : "example";
+---
+
+<section
+  class="hero"
+  data-hero
+  data-state={state}
+  data-end={
+    vaga?.endAt instanceof Date ? vaga.endAt.toISOString() : vaga?.endAt
+  }
+  aria-labelledby={`hero-title-${state}`}
+>
+  <p class="hero__eyebrow">{copy["hero.eyebrow"]}</p>
+  <div data-hero-panel="sense_vaga" hidden={state !== "sense_vaga"}>
+    <h1 id="hero-title-sense_vaga" class="hero__title">
+      {copy["hero.title.sense"]}
+    </h1>
+    <p class="hero__status" data-source="verbatim">
+      {copy["hero.body.sense"]}
+    </p>
+    <a class="ccv-button" href={localizedPath("subscribe", locale)}>
+      {copy["hero.buttonSubscribe"]}
+    </a>
+  </div>
+  <div data-hero-panel="vaga_proxima" hidden={state !== "vaga_proxima"}>
+    <h1 id="hero-title-vaga_proxima" class="hero__title">
+      {copy["hero.title.upcoming"]}
+    </h1>
+    {vaga && (
+      <p class="hero__event" data-source={eventSource}>
+        {eventTitle}
+      </p>
+    )}
+    {startsAt && (
+      <Countdown
+        target={startsAt}
+        verified={verified}
+        locale={locale}
+        copy={copy}
+      />
+    )}
+    <a class="ccv-button" href={localizedPath("communicates", locale)}>
+      {copy["hero.buttonMore"]}
+    </a>
+    {verifiedAt && (
+      <p class="hero__verified">
+        {copy["hero.verified"]} <time>{verifiedAt}</time>
+      </p>
+    )}
+  </div>
+  <div data-hero-panel="vaga_avui" hidden={state !== "vaga_avui"}>
+    <h1 id="hero-title-vaga_avui" class="hero__title">
+      {copy["hero.title.today"]}
+    </h1>
+    {vaga && (
+      <p class="hero__event" data-source={eventSource}>
+        {eventTitle}
+      </p>
+    )}
+    <!-- PENDENT: la comissió ha d'aportar horaris i punts de concentració verificats; s'integraran aquí i a la fitxa de la convocatòria. -->
+    <p data-pending="true">{copy["hero.todayDetailsPending"]}</p>
+    <a class="ccv-button" href={localizedPath("communicates", locale)}>
+      {copy["hero.buttonMore"]}
+    </a>
+    {verifiedAt && (
+      <p class="hero__verified">
+        {copy["hero.verified"]} <time>{verifiedAt}</time>
+      </p>
+    )}
+  </div>
+  <div data-hero-panel="vaga_finalitzada" hidden={state !== "vaga_finalitzada"}>
+    <h1 id="hero-title-vaga_finalitzada" class="hero__title">
+      {copy["hero.title.finished"]}
+    </h1>
+    {vaga && (
+      <p class="hero__event" data-source={eventSource}>
+        {eventTitle}
+      </p>
+    )}
+    <p>{copy["hero.finishedSummary"]}</p>
+    <a class="ccv-button" href={localizedPath("communicates", locale)}>
+      {copy["hero.buttonMore"]}
+    </a>
+    <button
+      class="ccv-button ccv-button--secondary"
+      type="button"
+      data-return-sense
+    >
+      {copy["hero.returnToCurrent"]}
+    </button>
+  </div>
+  <div data-hero-panel="urgent" hidden={state !== "urgent"}>
+    <h1 id="hero-title-urgent" class="hero__title">
+      {copy["hero.title.urgent"]}
+    </h1>
+    {vaga && (
+      <p class="hero__event" data-source={eventSource}>
+        {eventTitle}
+      </p>
+    )}
+    <a class="ccv-button" href={localizedPath("communicates", locale)}>
+      {copy["hero.buttonMore"]}
+    </a>
+    {verifiedAt && (
+      <p class="hero__verified">
+        {copy["hero.verified"]} <time>{verifiedAt}</time>
+      </p>
+    )}
+  </div>
+  <p
+    class="visually-hidden"
+    data-hero-live
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></p>
+</section>
+<script>
+  const hero = document.querySelector<HTMLElement>("[data-hero]");
+  if (hero) {
+    const panels = [...hero.querySelectorAll<HTMLElement>("[data-hero-panel]")];
+    const live = hero.querySelector<HTMLElement>("[data-hero-live]");
+    const showState = (state: string) => {
+      hero.dataset.state = state;
+      hero.setAttribute("aria-labelledby", `hero-title-${state}`);
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.heroPanel !== state;
+      });
+      if (live)
+        live.textContent =
+          panels
+            .find((panel) => panel.dataset.heroPanel === state)
+            ?.querySelector("h1")?.textContent ?? "";
+    };
+    const start = Number(
+      hero.querySelector<HTMLElement>("[data-countdown]")?.dataset.target,
+    );
+    const end = hero.dataset.end ? Date.parse(hero.dataset.end) : undefined;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      if (
+        hero.dataset.state === "vaga_proxima" &&
+        Number.isFinite(start) &&
+        now >= start
+      ) {
+        showState("vaga_avui");
+      }
+      if (
+        hero.dataset.state === "vaga_avui" &&
+        end !== undefined &&
+        !Number.isNaN(end) &&
+        now >= end
+      ) {
+        showState("vaga_finalitzada");
+        window.clearInterval(timer);
+      }
+    }, 1000);
+    if (
+      hero.dataset.state !== "vaga_proxima" &&
+      hero.dataset.state !== "vaga_avui"
+    )
+      window.clearInterval(timer);
+    hero
+      .querySelector("[data-return-sense]")
+      ?.addEventListener("click", () => showState("sense_vaga"));
+    window.addEventListener("ccv:countdown-zero", () => showState("vaga_avui"));
+  }
+</script>

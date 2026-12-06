@@ -1,0 +1,124 @@
+/* Paleta CCV: editorial, contrastada i sense dependència del logotip del centre. */
+:root {
+  color-scheme: light;
+  --color-brand: #b42318;
+  --color-brand-hover: #8f1d15;
+  --color-brand-ink: #ffffff;
+  --color-institutional: #142b3a;
+  --color-ink: #17212b;
+  --color-ink-muted: #52606d;
+  --color-canvas: #f7f5f2;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-line: #d6dde3;
+  --color-focus: #142b3a;
+  --color-status-convocada: #9a3412;
+  --color-status-confirmada: #166534;
+  --color-status-cancel·lada: #991b1b;
+  --color-status-finalitzada: #334155;
+  --color-status-convocada-bg: #fff7ed;
+  --color-status-confirmada-bg: #ecfdf3;
+  --color-status-cancel·lada-bg: #fef2f2;
+  --color-status-finalitzada-bg: #f1f5f9;
+  --font-body: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --font-display: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --text-xs: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+  --text-sm: clamp(0.875rem, 0.84rem + 0.16vw, 0.9375rem);
+  --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --text-lg: clamp(1.125rem, 1.04rem + 0.42vw, 1.375rem);
+  --text-h3: clamp(1.375rem, 1.16rem + 1.05vw, 1.875rem);
+  --text-h2: clamp(1.75rem, 1.38rem + 1.8vw, 2.75rem);
+  --text-h1: clamp(2.25rem, 1.65rem + 3.2vw, 4.5rem);
+  --measure-copy: 68ch;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.875rem;
+  --shadow-card: 0 1px 2px rgb(20 43 58 / 8%);
+  --motion-standard: 220ms cubic-bezier(0.2, 0, 0, 1);
+  --content-width: 72rem;
+  --page-gutter: clamp(1rem, 4vw, 2.5rem);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-brand: #ff8a80;
+  --color-brand-hover: #ffaaa3;
+  --color-brand-ink: #101820;
+  --color-institutional: #d7e3ec;
+  --color-ink: #f3f5f7;
+  --color-ink-muted: #b7c4cf;
+  --color-canvas: #101820;
+  --color-surface: #18232d;
+  --color-surface-raised: #202d38;
+  --color-line: #3d4c59;
+  --color-focus: #ffb36b;
+  --color-status-convocada: #f0a378;
+  --color-status-confirmada: #8bd4a6;
+  --color-status-cancel·lada: #ff9b9b;
+  --color-status-finalitzada: #afc6ff;
+  --color-status-convocada-bg: #33271f;
+  --color-status-confirmada-bg: #1c3026;
+  --color-status-cancel·lada-bg: #382326;
+  --color-status-finalitzada-bg: #222c3b;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 25%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --color-brand: #ff8a80;
+    --color-brand-hover: #ffaaa3;
+    --color-brand-ink: #101820;
+    --color-institutional: #d7e3ec;
+    --color-ink: #f3f5f7;
+    --color-ink-muted: #b7c4cf;
+    --color-canvas: #101820;
+    --color-surface: #18232d;
+    --color-surface-raised: #202d38;
+    --color-line: #3d4c59;
+    --color-focus: #ffb36b;
+    --color-status-convocada: #f0a378;
+    --color-status-confirmada: #8bd4a6;
+    --color-status-cancel·lada: #ff9b9b;
+    --color-status-finalitzada: #afc6ff;
+    --color-status-convocada-bg: #33271f;
+    --color-status-confirmada-bg: #1c3026;
+    --color-status-cancel·lada-bg: #382326;
+    --color-status-finalitzada-bg: #222c3b;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 25%);
+  }
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/fonts/source-sans-3-latin-wght-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/fonts/source-sans-3-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}

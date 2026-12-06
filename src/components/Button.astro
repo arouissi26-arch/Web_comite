@@ -1,0 +1,35 @@
+---
+interface Props {
+  href?: string;
+  variant?: "primary" | "secondary";
+  type?: "button" | "submit" | "reset";
+  disabled?: boolean;
+  ariaLabel?: string;
+  class?: string;
+}
+
+const {
+  href,
+  variant = "primary",
+  type = "button",
+  disabled = false,
+  ariaLabel,
+  class: className = "",
+} = Astro.props;
+const classes = `ccv-button ccv-button--${variant} ${className}`.trim();
+---
+
+{href ? (
+  <a class={classes} href={href} aria-label={ariaLabel}>
+    <slot />
+  </a>
+) : (
+  <button
+    class={classes}
+    type={type}
+    disabled={disabled}
+    aria-label={ariaLabel}
+  >
+    <slot />
+  </button>
+)}
