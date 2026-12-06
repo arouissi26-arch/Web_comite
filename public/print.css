@@ -1,0 +1,119 @@
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+@media print {
+  :root,
+  body {
+    color: #111;
+    background: #fff;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .language-suggestion,
+  .urgent-banner,
+  .breadcrumbs,
+  .share-tools,
+  .print-actions,
+  .text-link {
+    display: none !important;
+  }
+
+  .page-shell,
+  .communique-detail,
+  .communique-document {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    color: #111;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .communique-document__header {
+    border-bottom: 2px solid #111;
+    padding-bottom: 10mm;
+  }
+
+  .communique-document__number {
+    font-family: Arial, sans-serif;
+    font-size: 10pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin-block: 6mm;
+    color: #111;
+    font-size: 24pt;
+  }
+
+  h2 {
+    break-after: avoid;
+    color: #111;
+    font-size: 16pt;
+  }
+
+  p,
+  li,
+  dd {
+    max-width: none;
+    color: #111;
+  }
+
+  a {
+    color: #111;
+    text-decoration: none;
+  }
+
+  .communique-meta {
+    display: flex;
+    gap: 12mm;
+  }
+
+  .communique-meta div {
+    display: block;
+  }
+
+  .communique-meta dt {
+    font-family: Arial, sans-serif;
+    font-size: 9pt;
+    font-weight: 700;
+  }
+
+  .communique-meta dd {
+    margin: 0;
+  }
+
+  .correction-log {
+    break-inside: avoid;
+    border-top: 1px solid #555;
+    margin-top: 12mm;
+    padding-top: 6mm;
+  }
+}
+
+@media print {
+  .communique-document__masthead {
+    display: flex;
+    align-items: center;
+    gap: 8mm;
+    border-bottom: 0;
+    padding-bottom: 4mm;
+    color: #111;
+    font-family: Arial, sans-serif;
+    font-size: 10pt;
+  }
+
+  .communique-document__masthead img {
+    filter: grayscale(1);
+  }
+}

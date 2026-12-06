@@ -1,0 +1,47 @@
+---
+import type { Copy } from "../i18n";
+
+interface Props {
+  copy: Copy;
+}
+
+const { copy } = Astro.props;
+---
+
+<button
+  class="theme-toggle"
+  type="button"
+  aria-label={copy["theme.toggle"]}
+  aria-pressed="false"
+  data-theme-toggle
+  data-label-dark={copy["theme.toDark"]}
+  data-label-light={copy["theme.toLight"]}
+>
+  <span data-theme-label>{copy["theme.toDark"]}</span>
+</button>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>(
+    "[data-theme-toggle]",
+  );
+  const label = toggle?.querySelector<HTMLElement>("[data-theme-label]");
+  if (toggle && label) {
+    const prefersDark = window.matchMedia(
+      "(prefers-color-scheme: dark)",
+    ).matches;
+    const isDark = document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === "dark"
+      : prefersDark;
+    toggle.setAttribute("aria-pressed", String(isDark));
+    label.textContent = isDark
+      ? (toggle.dataset.labelLight ?? "")
+      : (toggle.dataset.labelDark ?? "");
+    toggle.addEventListener("click", () => {
+      const nextIsDark = toggle.getAttribute("aria-pressed") !== "true";
+      document.documentElement.dataset.theme = nextIsDark ? "dark" : "light";
+      toggle.setAttribute("aria-pressed", String(nextIsDark));
+      label.textContent = nextIsDark
+        ? (toggle.dataset.labelLight ?? "")
+        : (toggle.dataset.labelDark ?? "");
+    });
+  }
+</script>

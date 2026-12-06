@@ -1,0 +1,105 @@
+---
+import { getCollection } from "astro:content";
+import { getCopy, type Locale } from "../i18n";
+import { localizedPath } from "../i18n/routes";
+import { formatDateInMadrid } from "../lib/hero-state";
+import SiteLayout from "./SiteLayout.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const points = await getCollection(
+  "punts",
+  ({ data }) => data.status === "published" && data.idioma === locale,
+);
+const title = copy["section.mapTitle"];
+const description = copy["section.mapDescription"];
+---
+
+<SiteLayout
+  locale={locale}
+  copy={copy}
+  title={title}
+  description={description}
+  canonicalPath={localizedPath("map", locale)}
+>
+  <main id="main-content" class="listing-page">
+    <header class="listing-heading">
+      <p class="eyebrow">{copy["nav.map"]}</p>
+      <h1>{title}</h1>
+      <p>{copy["map.intro"]}</p>
+    </header>
+    {points.length > 0 ? (
+      <ol class="meeting-points">
+        {points.map((entry) => (
+          <li
+            class="meeting-point"
+            data-source={
+              entry.data.source === "client" ? "verbatim" : "example"
+            }
+          >
+            <article>
+              <h2>
+                {entry.data.source === "generated" &&
+                  (locale === "ca"
+                    ? "[EXEMPLE] "
+                    : locale === "es"
+                      ? "[EJEMPLO] "
+                      : "[SAMPLE] ")}
+                {entry.data.nom}
+              </h2>
+              {entry.data.adreca && (
+                <p>
+                  <strong>{copy["map.address"]}:</strong> {entry.data.adreca}
+                </p>
+              )}
+              {entry.data.hora && (
+                <p>
+                  <strong>{copy["map.time"]}:</strong> {entry.data.hora}
+                </p>
+              )}
+              {entry.data.descripcio && <p>{entry.data.descripcio}</p>}
+              {entry.data.fontUrl && (
+                <p>
+                  <a
+                    class="text-link"
+                    href={entry.data.fontUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {copy["map.source"]}
+                  </a>
+                </p>
+              )}
+              {entry.data.verificatEl && (
+                <p>
+                  {copy["map.verified"]}:{" "}
+                  {formatDateInMadrid(entry.data.verificatEl, locale)}
+                </p>
+              )}
+              {entry.data.lat !== undefined && entry.data.lng !== undefined && (
+                <p>
+                  <a
+                    class="text-link"
+                    href={`https://www.openstreetmap.org/?mlat=${entry.data.lat}&mlon=${entry.data.lng}#map=17/${entry.data.lat}/${entry.data.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {copy["map.openMap"]}
+                  </a>
+                </p>
+              )}
+            </article>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <p class="empty-state" data-pending="true">
+        {copy["map.empty"]}
+      </p>
+    )}
+  </main>
+</SiteLayout>

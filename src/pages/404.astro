@@ -1,0 +1,34 @@
+---
+import { getCopy } from "../i18n";
+import SiteLayout from "../components/SiteLayout.astro";
+import { localizedPath } from "../i18n/routes";
+const copy = getCopy("ca");
+---
+
+<SiteLayout
+  locale="ca"
+  copy={copy}
+  title={copy["errors.notFoundTitle"]}
+  description={copy["errors.notFoundBody"]}
+  canonicalPath="/ca/"
+>
+  <main id="main-content" class="pending-page">
+    <section class="pending-card" aria-labelledby="not-found-title">
+      <p class="eyebrow">404</p>
+      <h1 id="not-found-title">{copy["errors.notFoundTitle"]}</h1>
+      <p>{copy["errors.notFoundBody"]}</p>
+      <a class="ccv-button" href={localizedPath("home", "ca")}>
+        {copy["footer.home"]}
+      </a>
+      <a
+        class="text-link"
+        href={localizedPath("home", "es")}
+        hreflang="es"
+        lang="es"
+        aria-label={copy["language.es"]}
+      >
+        ES
+      </a>
+    </section>
+  </main>
+</SiteLayout>

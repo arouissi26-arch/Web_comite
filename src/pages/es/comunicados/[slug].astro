@@ -1,0 +1,20 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getCollection } from "astro:content";
+import CommuniqueDetail from "../../../components/CommuniqueDetail.astro";
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const entries = await getCollection(
+    "comunicats",
+    ({ data }) => data.status === "published" && data.idioma === "es",
+  );
+  return entries.map((entry) => ({
+    params: { slug: entry.data.slug },
+    props: { slug: entry.data.slug },
+  }));
+};
+
+const { slug } = Astro.props as { slug: string };
+---
+
+<CommuniqueDetail locale="es" slug={slug} />

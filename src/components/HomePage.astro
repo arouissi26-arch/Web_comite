@@ -1,0 +1,144 @@
+---
+import { getCollection } from "astro:content";
+import { getCopy, type Locale } from "../i18n";
+import { localizedPath, type RouteName } from "../i18n/routes";
+import SiteLayout from "./SiteLayout.astro";
+import HomeHero from "./HomeHero.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const publishedVagues = await getCollection(
+  "vagues",
+  ({ data }) =>
+    data.status === "published" &&
+    Boolean(data.verificatEl && data.fontOficialUrl),
+);
+const matchingVagues = publishedVagues
+  .filter(
+    (entry) =>
+      entry.data.idioma === locale && entry.data.estat !== "cancel·lada",
+  )
+  .sort((first, second) => {
+    const firstDate =
+      first.data.dataInici instanceof Date
+        ? first.data.dataInici.getTime()
+        : Date.parse(first.data.dataInici ?? "");
+    const secondDate =
+      second.data.dataInici instanceof Date
+        ? second.data.dataInici.getTime()
+        : Date.parse(second.data.dataInici ?? "");
+    return firstDate - secondDate;
+  });
+const entry = matchingVagues[0];
+const featuredVaga = entry
+  ? {
+      title: entry.data.titol,
+      source: entry.data.source,
+      status: entry.data.estat,
+      startAt: entry.data.dataInici,
+      endAt: entry.data.dataFi,
+      verifiedAt: entry.data.verificatEl,
+      officialSource: entry.data.fontOficialUrl,
+      urgent: entry.data.urgent,
+    }
+  : undefined;
+const title = copy["meta.homeTitle"];
+const description = copy["meta.homeDescription"];
+const quickLinks: Array<{
+  route: RouteName;
+  title: string;
+  description: string;
+}> = [
+  {
+    route: "calendar",
+    title: copy["quick.calendar"],
+    description: copy["quick.calendarDescription"],
+  },
+  {
+    route: "communicates",
+    title: copy["quick.communicates"],
+    description: copy["quick.communicatesDescription"],
+  },
+  {
+    route: "map",
+    title: copy["quick.map"],
+    description: copy["quick.mapDescription"],
+  },
+  {
+    route: "chat",
+    title: copy["quick.chat"],
+    description: copy["quick.chatDescription"],
+  },
+  {
+    route: "subscribe",
+    title: copy["quick.subscribe"],
+    description: copy["quick.subscribeDescription"],
+  },
+];
+---
+
+<SiteLayout
+  locale={locale}
+  copy={copy}
+  title={title}
+  description={description}
+  canonicalPath={localizedPath("home", locale)}
+>
+  <main id="main-content">
+    <HomeHero locale={locale} copy={copy} vaga={featuredVaga} />
+    <section
+      class="editorial-section purpose-section"
+      aria-labelledby="purpose-heading"
+    >
+      <p class="section-index">01</p>
+      <div>
+        <h2 id="purpose-heading">{copy["purpose.heading"]}</h2>
+        <p class="lead-copy" data-source="verbatim">
+          {copy["purpose.body"]}
+        </p>
+      </div>
+    </section>
+    <section
+      class="editorial-section quick-section"
+      aria-labelledby="quick-heading"
+    >
+      <div class="section-heading">
+        <p class="section-index">02</p>
+        <h2 id="quick-heading">{copy["quick.heading"]}</h2>
+      </div>
+      <div class="quick-grid">
+        {quickLinks.map(
+          (
+            { route, title: linkTitle, description: linkDescription },
+            index,
+          ) => (
+            <a class="quick-card" href={localizedPath(route, locale)}>
+              <span class="quick-card__number">0{index + 1}</span>
+              <span class="quick-card__title">{linkTitle}</span>
+              <span class="quick-card__description">{linkDescription}</span>
+              <span class="quick-card__arrow" aria-hidden="true">
+                ↗
+              </span>
+            </a>
+          ),
+        )}
+      </div>
+    </section>
+    <section
+      class="editorial-section process-section"
+      aria-labelledby="process-heading"
+    >
+      <p class="section-index">03</p>
+      <div>
+        <h2 id="process-heading">{copy["process.heading"]}</h2>
+        <p class="lead-copy" data-source="verbatim">
+          {copy["process.body"]}
+        </p>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

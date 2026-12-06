@@ -1,0 +1,37 @@
+---
+import type { Copy, Locale } from "../i18n";
+import { localizedPath } from "../i18n/routes";
+
+interface Props {
+  locale: Locale;
+  copy: Copy;
+}
+
+const { locale, copy } = Astro.props;
+---
+
+<footer class="site-footer">
+  <div class="site-footer__main">
+    <a class="site-footer__brand" href={localizedPath("home", locale)}>
+      {copy["brand.title"]}
+    </a>
+    <p>{copy["footer.description"]}</p>
+  </div>
+  <nav aria-label={copy["nav.label"]}>
+    <ul class="footer-links">
+      <li>
+        <a href={localizedPath("about", locale)}>{copy["footer.about"]}</a>
+      </li>
+      <li>
+        <a href={localizedPath("legal", locale)}>{copy["footer.legal"]}</a>
+      </li>
+      <li>
+        <a href={localizedPath("privacy", locale)}>{copy["footer.privacy"]}</a>
+      </li>
+      <li>
+        <a href={localizedPath("cookies", locale)}>{copy["footer.cookies"]}</a>
+      </li>
+    </ul>
+  </nav>
+  <p class="site-footer__note">{copy["footer.rights"]}</p>
+</footer>

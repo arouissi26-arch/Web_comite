@@ -1,0 +1,37 @@
+---
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  type?: "text" | "email" | "search" | "url";
+  autocomplete?: string;
+  placeholder?: string;
+  required?: boolean;
+  describedBy?: string;
+}
+
+const {
+  id,
+  name,
+  label,
+  type = "text",
+  autocomplete,
+  placeholder,
+  required = false,
+  describedBy,
+} = Astro.props;
+---
+
+<label class="ccv-field" for={id}>
+  <span>{label}</span>
+  <input
+    class="ccv-input"
+    id={id}
+    name={name}
+    type={type}
+    autocomplete={autocomplete}
+    placeholder={placeholder}
+    required={required}
+    aria-describedby={describedBy}
+  />
+</label>

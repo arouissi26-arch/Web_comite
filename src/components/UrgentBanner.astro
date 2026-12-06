@@ -1,0 +1,19 @@
+---
+import type { Copy, Locale } from "../i18n";
+import { localizedPath } from "../i18n/routes";
+
+interface Props {
+  locale: Locale;
+  copy: Copy;
+  visible: boolean;
+}
+
+const { locale, copy, visible } = Astro.props;
+---
+
+{visible && (
+  <aside class="urgent-banner" role="status">
+    <p data-source="verbatim">{copy["urgent.banner"]}</p>
+    <a href={localizedPath("communicates", locale)}>{copy["urgent.link"]}</a>
+  </aside>
+)}

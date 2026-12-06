@@ -1,0 +1,144 @@
+---
+import { getCollection } from "astro:content";
+import { getCopy, type Locale } from "../i18n";
+import { localizedPath } from "../i18n/routes";
+import { formatDateInMadrid } from "../lib/hero-state";
+import SiteLayout from "./SiteLayout.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const entries = await getCollection(
+  "comunicats",
+  ({ data }) => data.status === "published" && data.idioma === locale,
+);
+const comunicats = entries.sort((first, second) => {
+  const firstDate =
+    first.data.dataPublicacio instanceof Date
+      ? first.data.dataPublicacio.getTime()
+      : Date.parse(first.data.dataPublicacio);
+  const secondDate =
+    second.data.dataPublicacio instanceof Date
+      ? second.data.dataPublicacio.getTime()
+      : Date.parse(second.data.dataPublicacio);
+  return secondDate - firstDate;
+});
+const title = copy["communicates.title"];
+const description = copy["communicates.intro"];
+---
+
+<SiteLayout
+  locale={locale}
+  copy={copy}
+  title={title}
+  description={description}
+  canonicalPath={localizedPath("communicates", locale)}
+>
+  <main id="main-content" class="listing-page">
+    <header class="listing-heading">
+      <p class="eyebrow">{copy["nav.communicates"]}</p>
+      <h1>{title}</h1>
+      <p>{description}</p>
+    </header>
+    {comunicats.length > 0 ? (
+      <div class="communique-list">
+        {comunicats.map((entry) => {
+          const published =
+            entry.data.dataPublicacio instanceof Date
+              ? entry.data.dataPublicacio
+              : new Date(entry.data.dataPublicacio);
+          const provenance =
+            entry.data.source === "client"
+              ? { source: "verbatim", prefix: "" }
+              : {
+                  source: "example",
+                  prefix:
+                    locale === "ca"
+                      ? "[EXEMPLE] "
+                      : locale === "es"
+                        ? "[EJEMPLO] "
+                        : "[SAMPLE] ",
+                };
+          return (
+            <article class="communique-card">
+              <p
+                class="communique-card__number"
+                data-source={provenance.source}
+              >
+                {provenance.prefix}
+                {copy["communicates.number"]} {entry.data.numero}
+              </p>
+              {entry.data.estat !== "publicat" && (
+                <p class="communicate-status" data-source={provenance.source}>
+                  {entry.data.estat === "cancel·lat"
+                    ? copy["communicates.status.cancelled"]
+                    : copy["communicates.status.outdated"]}
+                  {entry.data.notaEstat && (
+                    <span>
+                      {" "}
+                      — {copy["communicates.statusNote"]}:{" "}
+                      {entry.data.notaEstat}
+                    </span>
+                  )}
+                </p>
+              )}
+              <h2>
+                <a
+                  href={`${localizedPath("communicates", locale)}${encodeURIComponent(entry.data.slug)}/`}
+                  data-source={provenance.source}
+                >
+                  {provenance.prefix}
+                  {entry.data.titol}
+                </a>
+              </h2>
+              <p data-source={provenance.source}>
+                {provenance.prefix}
+                {entry.data.resum}
+              </p>
+              <time
+                data-source={provenance.source}
+                datetime={published.toISOString()}
+              >
+                {formatDateInMadrid(published, locale)}
+              </time>
+            </article>
+          );
+        })}
+      </div>
+    ) : (
+      <>
+        <!-- PENDENT: la comissió ha d'aportar comunicats aprovats, numeració, resum i dates de publicació; es carregaran des de la col·lecció `comunicats`. -->
+        <p class="empty-state" data-pending="true">
+          {copy["communicates.empty"]}
+        </p>
+      </>
+    )}
+    <nav class="feed-links" aria-label={copy["feed.communicates"]}>
+      <a
+        href={
+          locale === "ca"
+            ? "/ca/comunicats.rss.xml"
+            : locale === "es"
+              ? "/es/comunicados.rss.xml"
+              : "/en/announcements.rss.xml"
+        }
+      >
+        {copy["feed.communicates"]}
+      </a>
+      <a
+        href={
+          locale === "ca"
+            ? "/ca/comunicats.atom.xml"
+            : locale === "es"
+              ? "/es/comunicados.atom.xml"
+              : "/en/announcements.atom.xml"
+        }
+      >
+        {copy["feed.atom"]}
+      </a>
+    </nav>
+  </main>
+</SiteLayout>

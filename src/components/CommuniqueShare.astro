@@ -1,0 +1,88 @@
+---
+import type { Copy } from "../i18n";
+
+interface Props {
+  copy: Copy;
+  title: string;
+  url?: string;
+}
+
+const { copy, title, url } = Astro.props;
+---
+
+<section
+  class="share-tools"
+  data-share-root
+  data-share-title={title}
+  data-share-url={url}
+  aria-label={copy["share.label"]}
+>
+  <a href="https://wa.me/" data-share-whatsapp rel="noopener noreferrer">
+    {copy["share.whatsapp"]}
+  </a>
+  <a
+    href="https://t.me/share/url"
+    data-share-telegram
+    rel="noopener noreferrer"
+  >
+    {copy["share.telegram"]}
+  </a>
+  <button class="ccv-button ccv-button--secondary" type="button" data-copy-link>
+    {copy["share.copy"]}
+  </button>
+  <p
+    class="visually-hidden"
+    data-share-feedback
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></p>
+  <span class="visually-hidden" data-share-copied>
+    {copy["share.copied"]}
+  </span>
+  <span class="visually-hidden" data-share-failed>
+    {copy["share.failed"]}
+  </span>
+</section>
+<script>
+  document
+    .querySelectorAll<HTMLElement>("[data-share-root]")
+    .forEach((root) => {
+      const safeUrl = new URL(
+        root.dataset.shareUrl ?? window.location.pathname,
+        window.location.origin,
+      );
+      safeUrl.search = "";
+      const currentUrl = safeUrl.href;
+      const title = root.dataset.shareTitle ?? document.title;
+      const message = `${title} ${currentUrl}`;
+      const whatsapp = root.querySelector<HTMLAnchorElement>(
+        "[data-share-whatsapp]",
+      );
+      const telegram = root.querySelector<HTMLAnchorElement>(
+        "[data-share-telegram]",
+      );
+      const copyButton =
+        root.querySelector<HTMLButtonElement>("[data-copy-link]");
+      const feedback = root.querySelector<HTMLElement>("[data-share-feedback]");
+      const copied =
+        root.querySelector<HTMLElement>("[data-share-copied]")?.textContent ??
+        "";
+      const failed =
+        root.querySelector<HTMLElement>("[data-share-failed]")?.textContent ??
+        "";
+      if (whatsapp)
+        whatsapp.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+      if (telegram) {
+        telegram.href = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodeURIComponent(title)}`;
+      }
+      copyButton?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(currentUrl);
+          if (feedback) feedback.textContent = copied;
+        } catch {
+          if (feedback) feedback.textContent = failed;
+        }
+      });
+    });
+</script>

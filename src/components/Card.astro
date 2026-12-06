@@ -1,0 +1,17 @@
+---
+interface Props {
+  as?: "article" | "section" | "div";
+  class?: string;
+  ariaLabelledby?: string;
+}
+
+const {
+  as: Tag = "article",
+  class: className = "",
+  ariaLabelledby,
+} = Astro.props;
+---
+
+<Tag class:list={["ccv-card", className]} aria-labelledby={ariaLabelledby}>
+  <slot />
+</Tag>

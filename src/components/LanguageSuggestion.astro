@@ -1,0 +1,90 @@
+---
+import type { Copy } from "../i18n";
+import type { Locale } from "../i18n";
+import { localizedPath, routeForPathname } from "../i18n/routes";
+
+interface Props {
+  locale: Locale;
+  pathname: string;
+  copy: Copy;
+}
+
+const { locale, pathname, copy } = Astro.props;
+const otherLocale: Locale = locale === "ca" ? "es" : "ca";
+const otherName = copy[locale === "ca" ? "language.es" : "language.ca"];
+const targetPath = localizedPath(routeForPathname(pathname), otherLocale);
+const targetLang = otherLocale;
+---
+
+<aside
+  class="language-suggestion"
+  data-language-suggestion
+  data-current-locale={locale}
+  data-other-locale={otherLocale}
+  data-message={copy["language.suggestion"].replace("{language}", otherName)}
+  data-message-template={copy["language.suggestion"]}
+  data-link-label={copy["language.suggestionLink"].replace(
+    "{language}",
+    otherName,
+  )}
+  data-link-template={copy["language.suggestionLink"]}
+  data-target-path={targetPath}
+  data-target-language={targetLang}
+  data-path-ca={localizedPath(routeForPathname(pathname), "ca")}
+  data-path-es={localizedPath(routeForPathname(pathname), "es")}
+  data-path-en={localizedPath(routeForPathname(pathname), "en")}
+  data-name-ca={copy["language.ca"]}
+  data-name-es={copy["language.es"]}
+  data-name-en={copy["language.en"]}
+  hidden
+>
+  <p data-language-message></p>
+  <a
+    href={targetPath}
+    hreflang={otherLocale}
+    lang={targetLang}
+    data-language-link
+  ></a>
+</aside>
+<script>
+  const suggestion = document.querySelector<HTMLElement>(
+    "[data-language-suggestion]",
+  );
+  if (suggestion) {
+    const browserLanguage = navigator.language.toLowerCase();
+    const preferred = browserLanguage.startsWith("es")
+      ? "es"
+      : browserLanguage.startsWith("ca")
+        ? "ca"
+        : browserLanguage.startsWith("en")
+          ? "en"
+          : undefined;
+    const current = suggestion.dataset.currentLocale;
+    if (preferred && preferred !== current) {
+      const message = suggestion.querySelector<HTMLElement>(
+        "[data-language-message]",
+      );
+      const link = suggestion.querySelector<HTMLAnchorElement>(
+        "[data-language-link]",
+      );
+      if (message && link) {
+        const preferredName =
+          suggestion.dataset[`name${preferred.toUpperCase()}`] ?? "";
+        message.textContent = (
+          suggestion.dataset.messageTemplate ?? ""
+        ).replace("{language}", preferredName);
+        link.textContent = (suggestion.dataset.linkTemplate ?? "").replace(
+          "{language}",
+          preferredName,
+        );
+        link.href =
+          suggestion.dataset[`path${preferred.toUpperCase()}`] ??
+          suggestion.dataset.targetPath ??
+          link.href;
+        link.hreflang = preferred;
+        link.lang = preferred;
+        suggestion.hidden = false;
+      }
+    }
+  }
+</script>

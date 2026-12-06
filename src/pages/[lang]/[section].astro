@@ -1,0 +1,64 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getCopy, type Locale } from "../../i18n";
+import { getPendingSections } from "../../i18n/sections";
+import { localizedPath } from "../../i18n/routes";
+import SiteLayout from "../../components/SiteLayout.astro";
+import ReadinessPage from "../../components/ReadinessPage.astro";
+
+export const getStaticPaths: GetStaticPaths = () =>
+  getPendingSections().map(
+    ({ locale, route, titleKey, descriptionKey, status, source }) => ({
+      params: {
+        lang: locale,
+        section: localizedPath(route, locale).split("/").filter(Boolean).at(-1),
+      },
+      props: { locale, route, titleKey, descriptionKey, status, source },
+    }),
+  );
+
+const { locale, route, titleKey, descriptionKey } = Astro.props as {
+  locale: Locale;
+  route: Parameters<typeof localizedPath>[0];
+  titleKey: keyof ReturnType<typeof getCopy>;
+  descriptionKey: keyof ReturnType<typeof getCopy>;
+  status: "pending";
+  source: "generated";
+};
+const copy = getCopy(locale);
+const title = copy[titleKey];
+const description = copy[descriptionKey];
+---
+
+{route === "subscribe" ||
+route === "about" ||
+route === "legal" ||
+route === "privacy" ||
+route === "cookies" ? (
+  <ReadinessPage
+    locale={locale}
+    route={route}
+    title={title}
+    description={description}
+  />
+) : (
+  <SiteLayout
+    locale={locale}
+    copy={copy}
+    title={title}
+    description={description}
+    canonicalPath={localizedPath(route, locale)}
+  >
+    <main id="main-content" class="pending-page">
+      <article class="pending-card">
+        <p class="eyebrow">{copy["pending.status"]}</p>
+        <h1>{title}</h1>
+        <p>{description}</p>
+        <p data-pending="true">{copy["pending.body"]}</p>
+        <a class="text-link" href={localizedPath("home", locale)}>
+          {copy["footer.home"]}
+        </a>
+      </article>
+    </main>
+  </SiteLayout>
+)}
