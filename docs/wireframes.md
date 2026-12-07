@@ -48,8 +48,8 @@ Ritmo vertical deliberado (no uniforme, a propósito):
 │ Lloc   Porta principal
 │ Font   Sindicat d'Estudiants
 │
-│ [ Calendari de vagues ]  ← botón sólido, ancho completo en móvil
-│ [ Comunicats de premsa ] ← contorno
+│ [ Calendari de vagues ]  ← contorno tinta (navegación, no conversión)
+│ [ Comunicats de premsa ] ← contorno tinta
 │
 │ ──────────────────────────────── 1px
 │ Darrera verificació: 07/12/2026, 18:40
@@ -95,7 +95,8 @@ Ritmo vertical deliberado (no uniforme, a propósito):
 │ Vaga estudiantil en menys de 48 hores
 │ ──────────────────────────────── 1px blanca al 40%
 │ Lloc / Font
-│ [ Calendari ] [ Comunicats ]   ← botón blanco, texto alert-deep
+│ [ Calendari ] [ Comunicats ]   ← contorno blanco: el relleno no distingue
+│                                  dos acciones que son ambas navegación
 └────────────────────────────────────┘
 ```
 

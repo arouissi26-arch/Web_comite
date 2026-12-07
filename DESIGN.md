@@ -304,6 +304,33 @@ Ninguno de estos elementos puede aparecer en una revisión:
   aire muerto y nada fijo tapa el contenido que se está revisando.
 - 2026-12-07 · Las fechas en `Finalitzada`/`Cancel·lada` mostraban «00 dies»:
   cuando la cifra no es el dato, desaparece y manda la fecha.
+- 2026-12-07 · El botón sólido pasaba a gris al hacer hover: interpolar entre
+  `--ink` y `transparent` produce un gris sucio. Los cambios de estado se hacen
+  entre dos colores **opacos** (`--ink` ↔ `--paper`).
+- 2026-12-07 · El botón deshabilitado era idéntico al activo. Ahora es contorno
+  discontinuo con texto `--ink-mute`: se reconoce sin depender de la opacidad.
+- 2026-12-07 · El subrayado del enlace subía a 6 px en hover y se leía como un
+  tachón: el grosor máximo de un subrayado es `--rule` (2 px).
+- 2026-12-07 · Los sellos con relleno propio (en curs, urgent) perdían su color
+  de texto sobre superficie invertida: el relleno manda sobre la inversión.
+- 2026-12-07 · La tabla de contrastes del espécimen desbordaba a 320 px:
+  `table-layout: fixed` y celdas con `word-break`.
+- 2026-12-07 · «13:00» desbordaba su columna e invadía la de datos: el
+  contenedor de consulta (`container-type`) estaba en la rejilla, no en la
+  columna de la cifra. `cqi` debe medir el ancho donde vive el número.
+- 2026-12-07 · En `en curs` el botón sólido era tinta sobre tinta: invisible.
+  En el cartel, las dos acciones son navegación y se presentan iguales, con el
+  contorno del color del estado.
+- 2026-12-07 · La regla genérica de `.btn--outline` se comía las variantes de
+  superficie por orden de aparición. Las variantes van SIEMPRE después y con
+  especificidad explícita.
+- 2026-12-07 · El chequeo de contraste medía «texto de botón sólido contra el
+  fondo de la página»: falso positivo. Ahora mide contra el fondo propio del
+  elemento cuando lo tiene.
+- 2026-12-07 · A 390 px la cifra ocupaba 211 px de alto y el cartel entero
+  685: se añade un tercer tope `34svh` (30svh en cadenas largas) para que el
+  titular y las acciones estén en la primera pantalla. El tope por ancho sigue
+  mandando en escritorio.
 
 ---
 

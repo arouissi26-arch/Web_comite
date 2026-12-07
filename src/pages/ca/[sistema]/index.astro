@@ -206,7 +206,6 @@ const stamps = [
             <a href="#cartel">06 Cartell</a>
           </li>
         </ul>
-        <span class="meta">390 / 1440 px</span>
       </div>
     </Container>
   </nav>
@@ -509,7 +508,6 @@ const stamps = [
             <div class="spec-poster-label">
               <span class="num">{String(i + 1).padStart(2, "0")}</span>
               <span class="stamp">{p.state}</span>
-              <span class="meta">390 / 1440 px</span>
             </div>
           </Container>
           <StatusPoster
@@ -593,13 +591,34 @@ const stamps = [
       font-size: var(--step--1);
       color: var(--ink-mute);
     }
+    /* En móvil el índice ocupa una sola línea desplazable: tres filas de
+       navegación empujaban el contenido fuera de la primera pantalla. El
+       desplazamiento es del propio índice, no de la página. */
     .spec-nav ul {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: var(--space-1) var(--space-4);
       list-style: none;
       padding: 0;
       margin: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .spec-nav ul::-webkit-scrollbar {
+      display: none;
+    }
+    @media (min-width: 768px) {
+      .spec-nav ul {
+        flex-wrap: wrap;
+        overflow: visible;
+      }
+    }
+    .spec-nav li {
+      flex: 0 0 auto;
+      white-space: nowrap;
     }
     .spec-nav a {
       display: inline-flex;

@@ -243,6 +243,8 @@
     --btn-bg: var(--ink);
     --btn-fg: var(--on-ink);
     --btn-bd: var(--ink);
+    --btn-bg-hover: var(--paper);
+    --btn-fg-hover: var(--ink);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -261,31 +263,57 @@
     letter-spacing: var(--track-ui);
     text-decoration: none;
     text-align: center;
+    /* Se animan colores OPACOS: interpolar entre --ink y transparent produce
+       un gris sucio a mitad de transición (visto en el espécimen). */
     transition:
       background-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
   }
 
+  /* El borde sigue a los colores del estado: si no, el contorno desaparece
+     sobre tinta o sobre alerta. */
   .btn:hover {
-    --btn-bg: transparent;
-    --btn-fg: var(--ink);
+    background: var(--btn-bg-hover);
+    color: var(--btn-fg-hover);
+    border-color: var(--btn-bg-hover);
   }
 
   .btn:active {
-    --btn-bg: var(--ink-soft);
-    --btn-fg: var(--on-ink);
+    background: var(--ink-soft);
+    color: var(--on-ink);
+    border-color: var(--ink);
   }
 
-  /* Secundario: contorno. Pensado para convivir con el primario. */
+  /* Secundario: contorno. El relleno al pasar es tinta, no un gris. */
   .btn--outline {
     --btn-bg: transparent;
     --btn-fg: var(--ink);
     --btn-bd: var(--ink);
+    --btn-bg-hover: var(--ink);
+    --btn-fg-hover: var(--on-ink);
   }
 
   .btn--outline:hover {
-    --btn-bg: var(--ink);
-    --btn-fg: var(--on-ink);
+    border-color: var(--btn-bg-hover);
+  }
+
+  /* Deshabilitado: sin relleno, texto atenuado y borde discontinuo.
+     No se comunica con opacidad (que también apaga el foco). */
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    --btn-bg: transparent;
+    --btn-fg: var(--ink-mute);
+    --btn-bd: var(--ink-mute);
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+
+  .btn:disabled:hover,
+  .btn[aria-disabled="true"]:hover {
+    background: transparent;
+    color: var(--ink-mute);
+    border-color: var(--ink-mute);
   }
 
   /* Sobre superficie invertida: se define por contraste, no por color. */
@@ -293,33 +321,87 @@
     --btn-bg: var(--on-ink);
     --btn-fg: var(--ink);
     --btn-bd: var(--on-ink);
+    --btn-bg-hover: var(--ink);
+    --btn-fg-hover: var(--on-ink);
   }
 
   :is(.on-ink, .surface-ink) .btn:hover {
-    --btn-bg: transparent;
-    --btn-fg: var(--on-ink);
+    border-color: var(--ink);
   }
 
   :is(.on-ink, .surface-ink) .btn--outline {
     --btn-bg: transparent;
     --btn-fg: var(--on-ink);
     --btn-bd: var(--on-ink);
+    --btn-bg-hover: var(--on-ink);
+    --btn-fg-hover: var(--ink);
   }
 
-  :is(.on-ink, .surface-ink) .btn--outline:hover {
-    --btn-bg: var(--on-ink);
-    --btn-fg: var(--ink);
-  }
-
-  :is(.on-alert, .poster--urgent) .btn {
+  :is(.on-alert, .poster--urgent) .btn,
+  .poster--urgent .btn {
     --btn-bg: var(--on-alert);
     --btn-fg: var(--alert-deep);
     --btn-bd: var(--on-alert);
+    --btn-bg-hover: var(--alert);
+    --btn-fg-hover: var(--on-alert);
   }
 
-  :is(.on-alert, .poster--urgent) .btn:hover {
+  :is(.on-alert, .poster--urgent) .btn:hover,
+  .poster--urgent .btn:hover {
+    border-color: var(--on-alert);
+  }
+
+  /* Variantes de contorno por superficie. Deben tener MÁS especificidad que
+     la regla de superficie (`.poster--urgent .btn`), o el contorno hereda el
+     relleno sólido y queda blanco sobre blanco. */
+  :is(.on-alert, .poster--urgent) .btn--outline,
+  .poster--urgent .btn--outline,
+  .poster--en-curs .btn--outline {
+    --btn-bg: transparent;
+    --btn-bg-hover: var(--on-alert);
+    --btn-fg-hover: var(--alert-deep);
+  }
+
+  :is(.on-alert, .poster--urgent) .btn--outline {
+    --btn-fg: var(--on-alert);
+    --btn-bd: var(--on-alert);
+  }
+
+  .poster--en-curs .btn--outline {
+    --btn-fg: var(--on-ink);
+    --btn-bd: var(--on-ink);
+    --btn-bg-hover: var(--on-ink);
+    --btn-fg-hover: var(--ink);
+  }
+
+  .poster--finalitzada .btn--outline,
+  .poster--cancelada .btn--outline {
+    --btn-bg: transparent;
+    --btn-fg: var(--ink-mute);
+    --btn-bd: var(--ink-mute);
+    --btn-bg-hover: var(--ink-mute);
+    --btn-fg-hover: var(--paper);
+  }
+
+  /* Contorno: al pasar el relleno entra y el borde debe ser el mismo relleno. */
+
+  :is(.on-ink, .surface-ink) .btn--outline:hover {
+    border-color: var(--on-ink);
+  }
+
+  /* En el cartel urgente el botón de contorno conserva el borde blanco. */
+  :is(.on-alert, .poster--urgent) .btn--outline:hover,
+  .poster--urgent .btn--outline:hover {
+    border-color: var(--on-alert);
+  }
+
+  :is(.on-alert, .poster--urgent) .btn--outline,
+  .poster--urgent .btn--outline {
     --btn-bg: transparent;
     --btn-fg: var(--on-alert);
+    --btn-bd: var(--on-alert);
+    --btn-bg-hover: var(--on-alert);
+    --btn-fg-hover: var(--alert-deep);
   }
 
   /* Densidad compacta: solo dentro de barras, nunca como botón principal. */
@@ -743,10 +825,12 @@
     text-underline-offset: 0.22em;
   }
 
+  /* En hover el subrayado sube de 1 a 2 px. 6 px se lee como un tachón y
+     se come los descendentes: el grosor máximo de un subrayado es --rule. */
   .btn--link:hover {
-    --btn-bg: transparent;
-    --btn-fg: var(--ink);
-    text-decoration-thickness: var(--rule-heavy);
+    background: transparent;
+    color: var(--ink);
+    text-decoration-thickness: var(--rule);
   }
 
   .on-ink .btn--link {

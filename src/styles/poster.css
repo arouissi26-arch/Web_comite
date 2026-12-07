@@ -141,10 +141,13 @@
 
   /* Cadenas largas ("13:00"): el cartel no se rompe, la cifra baja de escala.
      Se resuelve con container queries, no con JS. */
-  /* El contexto de contenedor va en la rejilla para que el ancho de consulta
-     sea el de la COLUMNA de la cifra, no el del contenedor de página. */
-  .poster__grid {
+  /* El contexto de contenedor va en la COLUMNA de la cifra (no en la rejilla):
+     así `cqi` mide el ancho real disponible para el número. Si se pone en la
+     rejilla, «13:00» se calcula contra el ancho total y desborda sobre la
+     columna de datos. Error visto en revisión visual, no en el build. */
+  .poster__lead {
     container-type: inline-size;
+    min-width: 0;
   }
 
   @supports not (text-box: trim-both cap alphabetic) {
@@ -157,13 +160,19 @@
      ancho de un dígito = 0,469 em (Archivo w900 wdth 68, tnum, medido en Chromium).
      Así "12" llena la columna igual que "999" y nunca desborda a 320 px.
      Tope: --step-6, para que en escritorio el cartel no se vuelva absurdo. */
+  /* Tres topes, del más importante al menos:
+       1) el ancho de la columna (94cqi) → nunca desborda;
+       2) --step-6 → en escritorio el cartel no se vuelve absurdo;
+       3) 34svh → en móvil la cifra no se come la pantalla entera y el
+          titular, el sello y el botón quedan a la vista sin hacer scroll.
+     Verificado: a 390×844 el cartel completo mide ~1 pantalla. */
   .poster__num {
-    font-size: min(var(--step-6), calc(96cqi / (var(--num-chars, 2) * 0.47)));
+    font-size: min(var(--step-6), calc(94cqi / (var(--num-chars, 2) * 0.47)), 34svh);
   }
 
   /* Cadenas con dos puntos ("13:00"): el ancho no es solo de dígitos. */
   .poster__num--long {
-    font-size: min(var(--step-6), calc(96cqi / (var(--num-chars, 5) * 0.43)));
+    font-size: min(var(--step-6), calc(94cqi / (var(--num-chars, 5) * 0.43)), 30svh);
   }
 
   /* Unidad: se apoya en la base de la cifra, no centrada. */
@@ -323,57 +332,40 @@
     margin-top: var(--space-2);
   }
 
-  /* El botón del cartel hereda el contraste del estado. */
+  /* En el cartel, ambas acciones son de NAVEGACIÓN, no de conversión: se
+     presentan igual (contorno del color del estado). El relleno sólido no
+     distingue nada aquí y en «en curs» desaparece sobre la tinta.
+     Los estados ya apagados mantienen su variante atenuada. */
+  .poster--programada .btn,
+  .poster--en-curs .btn,
+  .poster--sense .btn {
+    --btn-bg: transparent;
+    --btn-fg: var(--poster-fg);
+    --btn-bd: var(--poster-rule);
+    --btn-bg-hover: var(--poster-fg);
+    --btn-fg-hover: var(--poster-bg);
+  }
+
   .poster--urgent .btn {
-    --btn-bg: var(--on-alert);
-    --btn-fg: var(--alert);
-    --btn-bd: var(--on-alert);
-  }
-
-  .poster--urgent .btn:hover {
-    --btn-bg: transparent;
-    --btn-fg: var(--on-alert);
-  }
-
-  .poster--urgent .btn--outline {
     --btn-bg: transparent;
     --btn-fg: var(--on-alert);
     --btn-bd: var(--on-alert);
+    --btn-bg-hover: var(--on-alert);
+    --btn-fg-hover: var(--alert-deep);
   }
 
-  .poster--en-curs .btn {
-    --btn-bg: var(--on-ink);
-    --btn-fg: var(--ink);
-    --btn-bd: var(--on-ink);
+  .poster--programada .btn:hover,
+  .poster--en-curs .btn:hover,
+  .poster--sense .btn:hover {
+    border-color: var(--poster-fg);
   }
-
-  .poster--en-curs .btn:hover {
-    --btn-bg: transparent;
-    --btn-fg: var(--on-ink);
-  }
-
-  .poster--en-curs .btn--outline {
-    --btn-bg: transparent;
-    --btn-fg: var(--on-ink);
-    --btn-bd: var(--on-ink);
-  }
-
-  .poster--en-curs .btn--outline:hover {
-    --btn-bg: var(--on-ink);
-    --btn-fg: var(--ink);
-  }
-
   .poster--finalitzada .btn,
   .poster--cancelada .btn {
     --btn-bg: transparent;
     --btn-fg: var(--ink-mute);
     --btn-bd: var(--ink-mute);
-  }
-
-  .poster--finalitzada .btn:hover,
-  .poster--cancelada .btn:hover {
-    --btn-bg: var(--ink-mute);
-    --btn-fg: var(--paper);
+    --btn-bg-hover: var(--ink-mute);
+    --btn-fg-hover: var(--paper);
   }
 
   /* --- Pie del cartel: verificación y fuente ---------------------------- */

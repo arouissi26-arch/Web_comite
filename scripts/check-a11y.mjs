@@ -86,7 +86,28 @@ for (const path of PAGES) {
         const rect = el.getBoundingClientRect();
         if (rect.width < 2 || rect.height < 2) continue;
         seen.add(el);
+        /* Si el propio elemento tiene fondo opaco (botón sólido), el texto
+           contrasta con SU fondo, no con el de la página. */
+        const own = parse(cs.backgroundColor);
         const fg = parse(cs.color);
+        const fgBg = own && own.a > 0.5 ? own : bgOf(el);
+        if (fg && fgBg) {
+          const rOwn = ratio(fg, fgBg);
+          const size0 = parseFloat(cs.fontSize);
+          const bold0 = parseInt(cs.fontWeight, 10) >= 700;
+          const large0 = size0 >= 24 || (size0 >= 18.66 && bold0);
+          if (rOwn < (large0 ? 3 : 4.5) - 0.02) {
+            textIssues.push({
+              text: text.slice(0, 40),
+              cls: (el.className || "").toString().slice(0, 40),
+              ratio: Math.round(rOwn * 100) / 100,
+              min: large0 ? 3 : 4.5,
+              size: Math.round(size0 * 10) / 10,
+              note: "texto vs su propio fondo",
+            });
+          }
+          continue;
+        }
         const bg = bgOf(el);
         if (!fg || !bg) continue;
         const r = ratio(fg, bg);
