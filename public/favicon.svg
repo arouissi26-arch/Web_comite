@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="CCV">
+  <!-- Marca mínima: bloque de tinta y una sola banda de marcador.
+       Los hex son los de tokens.css; un favicon no puede leer CSS variables. -->
+  <rect width="32" height="32" fill="#11110E"/>
+  <rect x="5" y="24" width="22" height="3" fill="#FFD60A"/>
+  <path d="M7 9h3v9H7zM11 9h10v3H11zM18 12h3v3h-3zM11 15h4v3h-4zM15 18h10v3H15zM25 9h-4v3h4z" fill="#F4F3EE"/>
+</svg>

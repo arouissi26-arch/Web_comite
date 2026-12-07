@@ -1,0 +1,30 @@
+---
+/**
+ * Rule — la jerarquía visual se construye con líneas, nunca con sombras.
+ *
+ * Grosor:
+ *   1 → hairline: detalle interno, filas de tabla.
+ *   2 → regla estándar: separa bloques distintos.
+ *   6 → regla de tinta: cierre de cabecera, apertura de bloque invertido.
+ *
+ * Si necesita ser una <hr> semántica, pasa `semantic`.
+ */
+interface Props {
+  weight?: 1 | 2 | 6;
+  semantic?: boolean;
+  /** Añade aire arriba y abajo (misma regla, con ritmo). */
+  spaced?: boolean;
+  class?: string;
+}
+
+const { weight = 2, semantic = false, spaced = false, class: className = "" } = Astro.props;
+
+const weightClass = weight === 1 ? "rule" : weight === 6 ? "rule rule--6" : "rule rule--2";
+const Tag = semantic ? "hr" : "div";
+---
+
+<Tag
+  class:list={[weightClass, spaced && "rule--spaced", className]}
+  aria-hidden={semantic ? undefined : "true"}
+  role={semantic ? undefined : "presentation"}
+/>

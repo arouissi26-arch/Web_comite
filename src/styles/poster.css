@@ -1,0 +1,491 @@
+/* =============================================================================
+   poster.css — EL CARTELL D'ESTAT (elemento memorable del sistema).
+   -----------------------------------------------------------------------------
+   Composición asimétrica, idéntica en los 6 estados:
+     · Izquierda: la cifra (días u horas) en Archivo wdth 68 / w900, a sangre
+       del contenedor, alineada a la izquierda, sin centrar.
+     · Derecha (escritorio): sello + datos + CTA, en columna separada por una
+       regla vertical de tinta.
+   Lo que cambia por estado es el RELLENO, el sello y la relación cifra/unidad.
+   La retícula no se mueve: es lo que hace que se lea como documento, no como banner.
+
+   Medidas verificadas (Chromium, Archivo w900):
+     ancho de cifra = 0.518 em a wdth 75 · tabular-nums
+     3 dígitos a 320 px de viewport caben con --step-6 (179 px) → 278 px.
+   ============================================================================= */
+
+@layer components {
+  .poster {
+    /* El cartel define sus propios colores por estado. Nunca se heredan. */
+    --poster-bg: var(--paper);
+    --poster-fg: var(--ink);
+    --poster-rule: var(--ink);
+    --poster-mute: var(--ink-mute);
+
+    position: relative;
+    background: var(--poster-bg);
+    color: var(--poster-fg);
+    border-top: var(--rule-heavy) solid var(--ink);
+    padding-block: var(--section-hero) var(--space-6);
+  }
+
+  /* --- Variantes de estado: fondo y texto ------------------------------- */
+  .poster--urgent {
+    --poster-bg: var(--alert);
+    --poster-fg: var(--on-alert);
+    --poster-rule: var(--on-alert);
+    --poster-mute: var(--on-alert);
+  }
+
+  .poster--en-curs {
+    --poster-bg: var(--ink);
+    --poster-fg: var(--on-ink);
+    --poster-rule: var(--ink-hair);
+    --poster-mute: var(--on-ink);
+  }
+
+  .poster--finalitzada {
+    --poster-bg: var(--paper);
+    --poster-fg: var(--ink-mute);
+    --poster-rule: var(--ink-mute);
+    --poster-mute: var(--ink-mute);
+  }
+
+  .poster--cancelada {
+    --poster-bg: var(--paper);
+    --poster-fg: var(--ink-mute);
+    --poster-rule: var(--ink-mute);
+    --poster-mute: var(--ink-mute);
+  }
+
+  .poster--sense {
+    --poster-bg: var(--paper);
+    --poster-fg: var(--ink);
+    --poster-rule: var(--ink);
+    --poster-mute: var(--ink-mute);
+  }
+
+  /* --- Rejilla interna: 1 columna móvil / cifra + columna derecha en lg -- */
+  .poster__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  @media (min-width: 1024px) {
+    .poster__grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-12);
+      align-items: start;
+    }
+
+    /* Regla vertical de tinta: separa cifra y datos. Es la rejilla, visible. */
+    .poster__aside {
+      border-left: var(--rule) solid var(--poster-rule);
+      padding-left: var(--space-8);
+      min-height: 100%;
+    }
+  }
+
+  /* --- La cifra --------------------------------------------------------- */
+  /* Cifra i unitat comparteixen línia de base: la unitat s'hi recolza com
+     una anotació al marge, no com una etiqueta centrada. */
+  .poster__figure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+    min-width: 0;
+  }
+
+  /* En móvil la cifra manda y la unidad se coloca debajo, alineada a la
+     izquierda: nada de centrar el cartel. */
+  @media (max-width: 767px) {
+    .poster__figure {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+
+    /* En móvil la unidad se pega a la base de la cifra: sin aire muerto. */
+    .poster__unit {
+      padding-bottom: 0;
+      padding-top: 0;
+      margin-top: var(--space-1);
+      max-width: none;
+    }
+  }
+
+  .poster__num {
+    display: block;
+    max-width: 100%;
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--poster-size, var(--step-6));
+    line-height: var(--lh-poster);
+    letter-spacing: var(--track-poster);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    /* Recorte lateral: el dígito 1 tiene 97/1000 em de margen izquierdo
+       (medido con fontTools). Se compensa para que la cifra quede a sangre,
+       como en un cartel rotulado a mano. */
+    margin-left: -0.097em;
+    color: inherit;
+    /* Recorte de caja al rostro de la letra: la cifra se apoya en la línea
+       como en un cartel, sin el aire de la métrica de la fuente.
+       text-box-trim tiene soporte en Chromium 133+ / Safari 18+; donde no
+       existe, se compensa con padding (ver @supports not abajo). */
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* Cadenas largas ("13:00"): el cartel no se rompe, la cifra baja de escala.
+     Se resuelve con container queries, no con JS. */
+  /* El contexto de contenedor va en la rejilla para que el ancho de consulta
+     sea el de la COLUMNA de la cifra, no el del contenedor de página. */
+  .poster__grid {
+    container-type: inline-size;
+  }
+
+  @supports not (text-box: trim-both cap alphabetic) {
+    .poster__num {
+      padding-block: 0.06em 0.1em;
+    }
+  }
+
+  /* La cifra ocupa el ancho de su columna, no un tamaño fijo:
+     ancho de un dígito = 0,469 em (Archivo w900 wdth 68, tnum, medido en Chromium).
+     Así "12" llena la columna igual que "999" y nunca desborda a 320 px.
+     Tope: --step-6, para que en escritorio el cartel no se vuelva absurdo. */
+  .poster__num {
+    font-size: min(var(--step-6), calc(96cqi / (var(--num-chars, 2) * 0.47)));
+  }
+
+  /* Cadenas con dos puntos ("13:00"): el ancho no es solo de dígitos. */
+  .poster__num--long {
+    font-size: min(var(--step-6), calc(96cqi / (var(--num-chars, 5) * 0.43)));
+  }
+
+  /* Unidad: se apoya en la base de la cifra, no centrada. */
+  /* La unidad es una laia al peu del número: Archivo wdth 100, peso 600,
+     13–14 px, color atenuado del estado. No compite con la cifra. */
+  .poster__unit {
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-stretch: var(--stretch-ui);
+    font-size: var(--step-0);
+    line-height: 1;
+    letter-spacing: var(--track-ui);
+    color: var(--poster-mute);
+    letter-spacing: var(--track-ui);
+    padding-bottom: 0.35em;
+    max-width: 6ch;
+  }
+
+  /* --- Fecha con banda de marcador -------------------------------------- */
+  .poster__date {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+    font-variant-numeric: tabular-nums;
+    margin-top: var(--space-6);
+  }
+
+  /* Sin cifra (finalitzada / cancel·lada): la data passa a ser l'element gran.
+     És l'única dada que importa quan la vaga ja no és notícia. */
+  .poster__date--display {
+    font-size: var(--step-4);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-title);
+    margin-top: 0;
+    max-width: 18ch;
+  }
+
+  /* En estados invertidos la banda no existe: el dato se marca con la regla. */
+  .poster--en-curs .poster__date .mark,
+  .poster--urgent .poster__date .mark {
+    background: none;
+    padding-inline: 0;
+    margin-inline: 0;
+  }
+
+  .poster--urgent .poster__date .mark {
+    background: var(--on-alert);
+    color: var(--alert);
+    padding-inline: 0.1em;
+    margin-inline: 0;
+  }
+
+  /* --- Columna derecha: sello, datos, CTA ------------------------------- */
+  .poster__aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .poster__stamp {
+    align-self: flex-start;
+  }
+
+  /* El titular hereda el color del estado: en el cartel urgente va BLANCO
+     (la tinta sobre --alert da 3,76:1 y no supera AA). */
+  .poster__title,
+  .poster h1,
+  .poster h2,
+  .poster .poster__date,
+  .poster .poster__empty {
+    color: var(--poster-fg);
+  }
+
+  /* Sellos dentro del cartel: usan el color del estado, no la tinta global.
+     Los invertidos (tinta) mantienen su gama propia. */
+  .poster .stamp {
+    border-color: var(--poster-fg);
+    color: var(--poster-fg);
+    background: transparent;
+  }
+
+  .poster .stamp--convocada {
+    background: var(--poster-fg);
+    border-color: var(--poster-fg);
+    color: var(--poster-bg);
+  }
+
+  .poster .stamp--urgent {
+    background: var(--on-alert);
+    border-color: var(--on-alert);
+    color: var(--alert-deep);
+  }
+
+  .poster .stamp--en-curs {
+    background: var(--mark);
+    border-color: var(--mark);
+    color: var(--on-mark);
+  }
+
+  .poster .stamp--pendent {
+    border-style: dashed;
+  }
+  .poster .stamp--finalitzada,
+  .poster .stamp--cancelada {
+    opacity: 0.78;
+  }
+  .poster .stamp--cancelada::after {
+    border-color: currentColor;
+  }
+
+  .poster__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+    text-wrap: balance;
+    max-width: 22ch;
+  }
+
+  .poster__data[hidden] {
+    display: none;
+  }
+
+  .poster__data {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-1) var(--space-4);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    border-top: var(--hairline) solid var(--poster-rule);
+    padding-top: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .poster__data dt {
+    font-weight: var(--w-ui);
+    color: var(--poster-mute);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .poster__data dd {
+    font-weight: var(--w-semi);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .poster__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  /* El botón del cartel hereda el contraste del estado. */
+  .poster--urgent .btn {
+    --btn-bg: var(--on-alert);
+    --btn-fg: var(--alert);
+    --btn-bd: var(--on-alert);
+  }
+
+  .poster--urgent .btn:hover {
+    --btn-bg: transparent;
+    --btn-fg: var(--on-alert);
+  }
+
+  .poster--urgent .btn--outline {
+    --btn-bg: transparent;
+    --btn-fg: var(--on-alert);
+    --btn-bd: var(--on-alert);
+  }
+
+  .poster--en-curs .btn {
+    --btn-bg: var(--on-ink);
+    --btn-fg: var(--ink);
+    --btn-bd: var(--on-ink);
+  }
+
+  .poster--en-curs .btn:hover {
+    --btn-bg: transparent;
+    --btn-fg: var(--on-ink);
+  }
+
+  .poster--en-curs .btn--outline {
+    --btn-bg: transparent;
+    --btn-fg: var(--on-ink);
+    --btn-bd: var(--on-ink);
+  }
+
+  .poster--en-curs .btn--outline:hover {
+    --btn-bg: var(--on-ink);
+    --btn-fg: var(--ink);
+  }
+
+  .poster--finalitzada .btn,
+  .poster--cancelada .btn {
+    --btn-bg: transparent;
+    --btn-fg: var(--ink-mute);
+    --btn-bd: var(--ink-mute);
+  }
+
+  .poster--finalitzada .btn:hover,
+  .poster--cancelada .btn:hover {
+    --btn-bg: var(--ink-mute);
+    --btn-fg: var(--paper);
+  }
+
+  /* --- Pie del cartel: verificación y fuente ---------------------------- */
+  .poster__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-8);
+    padding-top: var(--space-3);
+    border-top: var(--hairline) solid var(--poster-rule);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    line-height: var(--lh-ui);
+    color: var(--poster-mute);
+    letter-spacing: var(--track-ui);
+  }
+
+  /* --- Detalle de cancel·lada: la fecha se tacha ------------------------ */
+  .poster--cancelada .poster__date {
+    text-decoration: line-through;
+    text-decoration-thickness: var(--rule);
+  }
+
+  /* --- Variante "compacta": barra fija cuando el cartel sale de pantalla -- */
+  .poster-bar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--tap);
+    padding-block: var(--space-2);
+    background: var(--paper);
+    border-top: var(--rule-heavy) solid var(--ink);
+    border-bottom: var(--hairline) solid var(--line-soft);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+  }
+
+  .poster-bar__num {
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-1);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--track-poster);
+  }
+
+  .poster-bar--urgent {
+    background: var(--alert);
+    color: var(--on-alert);
+    border-color: var(--ink);
+  }
+
+  .poster-bar--en-curs {
+    background: var(--ink);
+    color: var(--on-ink);
+    border-color: var(--ink);
+  }
+
+  .poster-bar__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* --- Estados sin cifra: la fecha es el dato ---------------------------- */
+  .poster__leadlabel {
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-stretch: var(--stretch-ui);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-ui);
+    color: var(--poster-mute);
+    padding-bottom: var(--space-2);
+  }
+
+  /* --- Estados sin cifra (sense convocatòria) --------------------------- */
+  .poster__empty {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-3);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-title);
+    max-width: 11ch;
+    color: var(--poster-fg);
+  }
+
+  /* Estado sin convocatoria: una sola columna. El titular manda y el sello
+     con las acciones se coloca debajo, como una nota al pie de la frase.
+     Sin regla vertical: no hay dos bloques que separar. */
+  .poster--sense .poster__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .poster--sense .poster__aside {
+    border-left: 0;
+    padding-left: 0;
+    min-height: 0;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .poster--sense .poster__actions {
+    margin-top: 0;
+  }
+}

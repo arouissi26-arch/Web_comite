@@ -1,0 +1,62 @@
+---
+/**
+ * Button — 3 variantes y nada más.
+ *
+ *   solid   (por defecto) tinta sobre papel  → acción principal de una vista
+ *   outline                contorno          → acción secundaria
+ *   link                   enlace con subrayado grueso → navegación, no acción
+ *
+ * Reglas:
+ * - Altura mínima 44 px (--tap) salvo `compact`, que solo se usa dentro de
+ *   barras y nunca como CTA.
+ * - Radio 2 px. Sin sombras, sin degradados, sin iconos de librería.
+ * - Si es un enlace, pasa `href` y el componente renderiza <a>.
+ * - El estado de foco lo hereda de base.css: contorno de 3 px, sin difuminar.
+ */
+interface Props {
+  href?: string;
+  variant?: "solid" | "outline" | "link";
+  type?: "button" | "submit" | "reset";
+  compact?: boolean;
+  /** Icono opcional: nombre del catálogo de Icon.astro (nunca librería externa). */
+  icon?: "arrow-right" | "download" | "external" | "menu" | "close" | "dot" | "arrow-up";
+  /** El icono va antes del texto en lugar de después. */
+  iconFirst?: boolean;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const {
+  href,
+  variant = "solid",
+  type = "button",
+  compact = false,
+  icon,
+  iconFirst = false,
+  class: className = "",
+  ...rest
+} = Astro.props;
+
+import Icon from "./Icon.astro";
+
+const variantClass =
+  variant === "outline" ? "btn btn--outline" : variant === "link" ? "btn btn--link" : "btn";
+const Tag = href ? "a" : "button";
+const isExternal = typeof href === "string" && /^https?:/.test(href);
+---
+
+<Tag
+  class:list={[variantClass, compact && "btn--compact", className]}
+  href={href}
+  type={href ? undefined : type}
+  rel={isExternal ? "noopener noreferrer" : undefined}
+  target={isExternal ? "_blank" : undefined}
+  {...rest}
+>
+  {icon && iconFirst && <Icon name={icon} />}
+  <span>
+    <slot />
+  </span>
+  {icon && !iconFirst && <Icon name={icon} />}
+  {isExternal && <span class="visually-hidden"> (enllaç extern, s'obre en una pestanya nova)</span>}
+</Tag>

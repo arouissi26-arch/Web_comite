@@ -1,0 +1,40 @@
+---
+/**
+ * MarkBand — el marcador amarillo. El ÚNICO acento del sistema.
+ *
+ * Reglas no negociables:
+ * - Subraya SIEMPRE un dato verificable (fecha, hora, lugar, cifra de estado).
+ *   Nunca decora un titular ni una palabra "bonita".
+ * - Una sola banda dominante por vista. Si hay dos candidatas, gana el dato.
+ * - Rectángulo plano a sangre bajo la línea base. Sin rotación, sin trazo a
+ *   mano, sin degradado, sin opacidades.
+ * - El texto de dentro va en tinta (--on-mark). Nunca texto amarillo sobre papel.
+ *
+ * Variantes:
+ *   highlight (por defecto) → subraya el texto que envuelve.
+ *   band                    → banda a sangre completa, como separador de sección.
+ *   block                   → bloque de relleno con texto dentro (dato grande).
+ */
+interface Props {
+  variant?: "highlight" | "band" | "block";
+  /** Para `block`: alineación del contenido. */
+  as?: "span" | "div" | "p" | "strong";
+  class?: string;
+}
+
+const { variant = "highlight", as: Tag = "span", class: className = "" } = Astro.props;
+---
+
+{
+  variant === "band" ? (
+    <div class:list={["mark-band", className]} aria-hidden="true" />
+  ) : variant === "block" ? (
+    <Tag class:list={["mark-block", className]}>
+      <slot />
+    </Tag>
+  ) : (
+    <Tag class:list={["mark", className]}>
+      <slot />
+    </Tag>
+  )
+}

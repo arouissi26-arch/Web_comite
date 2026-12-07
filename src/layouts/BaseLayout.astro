@@ -1,0 +1,137 @@
+---
+/**
+ * BaseLayout — el documento.
+ *
+ * Responsabilidades (y solo estas):
+ * - <html lang> correcto y hreflang recíproco (ca ↔ es) + x-default.
+ * - Metadatos: title, description, canonical, robots, OG/Twitter.
+ * - Skip link.
+ * - Carga de CSS del sistema (tokens → reset → base → fonts).
+ * - Precarga de la única fuente crítica (Archivo = LCP del hero).
+ *
+ * NO pinta cabecera ni pie: eso son componentes de página.
+ */
+import "@/styles/fonts.css";
+import "@/styles/tokens.css";
+import "@/styles/reset.css";
+import "@/styles/base.css";
+
+import { SITE } from "@/config/site";
+import type { Lang } from "@/i18n/ui";
+import { alternates, type RouteKey } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Ruta lógica: sirve para calcular canonical y hreflang. */
+  route: RouteKey;
+  /** Páginas internas (espécimen, gracias, etc.) no se indexan. */
+  noindex?: boolean;
+  /** OG tipográfica. Ruta relativa a /public. */
+  ogImage?: string;
+  /** Modo urgencia: banner global (>48 h no se muestra). */
+  urgency?: boolean;
+  /** Páginas internas de un solo idioma (espécimen): no emitir hreflang. */
+  noAlternates?: boolean;
+}
+
+const {
+  lang,
+  title,
+  description,
+  route,
+  noindex = false,
+  ogImage = "/og/og-default.png",
+  urgency = false,
+  noAlternates = false,
+} = Astro.props;
+
+const alts = alternates(route);
+const canonical = new URL(alts.find((a) => a.lang === lang)?.href ?? "/", SITE.url).toString();
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    {
+      !noAlternates && (
+        <>
+          {alts.map((alt) => (
+            <link
+              rel="alternate"
+              hreflang={alt.lang}
+              href={new URL(alt.href, SITE.url).toString()}
+            />
+          ))}
+          <link
+            rel="alternate"
+            hreflang="x-default"
+            href={new URL(alts[0]?.href ?? "/", SITE.url).toString()}
+          />
+        </>
+      )
+    }
+
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <!-- Color del navegador: papel, no color de marca.
+         Va en hex porque el atributo meta no acepta var(). Es la ÚNICA
+         excepción del sistema y está autorizada en scripts/check-tokens.mjs. -->
+    <meta name="theme-color" content="#f4f3ee" />
+    {urgency && <meta name="theme-color" content="#d6281c" />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content={lang === "ca" ? "ca_ES" : "es_ES"} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(ogImage, SITE.url).toString()} />
+    <meta property="og:image:width" content={String(SITE.og.width)} />
+    <meta property="og:image:height" content={String(SITE.og.height)} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Una sola precarga: la fuente del cartel (elemento LCP del hero). -->
+    <link
+      rel="preload"
+      href={`/fonts/archivo-wdth-wght.woff2`}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <!-- Datos estructurados mínimos: organización, sin inventar datos. -->
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        name: SITE.name,
+        alternateName: SITE.short,
+        url: SITE.url,
+        email: SITE.email,
+        description,
+      })}
+    />
+  </head>
+
+  <body data-lang={lang} data-route={route}>
+    <a class="skip-link" href="#main">
+      {lang === "ca" ? "Salta al contingut" : "Salta al contenido"}
+    </a>
+    <slot name="header" />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <slot name="footer" />
+  </body>
+</html>

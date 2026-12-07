@@ -1,0 +1,39 @@
+---
+/**
+ * StatusStamp — sello de estado de una convocatoria.
+ *
+ * El estado NO se distingue solo por el color. Cada valor tiene una forma:
+ *
+ *   convocada   → relleno de tinta, texto papel
+ *   urgent      → relleno de alerta, texto blanco   (solo < 48 h)
+ *   en-curs     → relleno de marcador, texto tinta
+ *   pendent     → borde discontinuo, sin relleno
+ *   finalitzada → solo contorno, texto atenuado
+ *   cancelada   → solo contorno + barra diagonal sobre el sello
+ *
+ * Es el ÚNICO sitio donde se permiten mayúsculas "de etiqueta". No usar
+ * sellos como eyebrow encima de un titular.
+ */
+export type StrikeStatus =
+  "convocada" | "urgent" | "en-curs" | "pendent" | "finalitzada" | "cancelada";
+
+interface Props {
+  status: StrikeStatus;
+  /** Etiqueta textual. Por defecto la del diccionario del idioma. */
+  label?: string;
+  class?: string;
+}
+
+const { status, label, class: className = "" } = Astro.props;
+
+const classMap: Record<StrikeStatus, string> = {
+  convocada: "stamp stamp--convocada",
+  urgent: "stamp stamp--urgent",
+  "en-curs": "stamp stamp--en-curs",
+  pendent: "stamp stamp--pendent",
+  finalitzada: "stamp stamp--finalitzada",
+  cancelada: "stamp stamp--cancelada",
+};
+---
+
+<span class:list={[classMap[status], className]}>{label ?? status.replace("-", " ")}</span>

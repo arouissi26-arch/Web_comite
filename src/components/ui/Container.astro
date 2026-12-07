@@ -1,0 +1,32 @@
+---
+/**
+ * Container + Grid — el armazón de todas las páginas.
+ *
+ * <Container> aplica margen lateral (16/32/48) y máximo 1360 px.
+ * <Grid> aplica 4 / 8 / 12 columnas con gutter 16/24/24.
+ *
+ * Un hijo de <Grid> declara su tramo con `span`:
+ *   <Grid>
+ *     <div class="span-4 lg-span-7">…</div>
+ *     <div class="span-4 lg-start-8 lg-span-5">…</div>
+ *   </Grid>
+ *
+ * En móvil hay 4 columnas; si un hijo necesita 5 en escritorio, se usa
+ * lg-span-N. `span` por debajo = clase en móvil.
+ */
+interface Props {
+  /** "page" = contenedor centrado con márgenes. "bleed" = a sangre completa. */
+  variant?: "page" | "bleed";
+  /** Etiqueta semántica opcional. */
+  as?: "div" | "section" | "header" | "footer" | "nav" | "main" | "aside";
+  /** Clases extra (utils del sistema, no estilos sueltos). */
+  class?: string;
+}
+
+const { variant = "page", as: Tag = "div", class: className = "" } = Astro.props;
+const variantClass = variant === "bleed" ? "bleed" : "container";
+---
+
+<Tag class:list={[variantClass, className]}>
+  <slot />
+</Tag>

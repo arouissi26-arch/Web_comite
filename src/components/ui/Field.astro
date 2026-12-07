@@ -1,0 +1,73 @@
+---
+/**
+ * Field — etiqueta + control + ayuda + error.
+ *
+ * Reglas:
+ * - La etiqueta es SIEMPRE visible. El placeholder nunca sustituye a la etiqueta.
+ * - El error se comunica con texto (precedido de ✕) y con borde; nunca solo color.
+ * - Radio 2 px y fondo hundido (--paper-sunk). Sin sombras internas.
+ * - 44 px de alto mínimo para el control (--tap).
+ */
+interface Props {
+  id: string;
+  label: string;
+  type?: "text" | "email" | "textarea" | "search";
+  name?: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  placeholder?: string;
+  autocomplete?: string;
+  class?: string;
+}
+
+const {
+  id,
+  label,
+  type = "text",
+  name,
+  required = false,
+  hint,
+  error,
+  placeholder,
+  autocomplete,
+  class: className = "",
+} = Astro.props;
+
+const hintId = hint ? `${id}-hint` : undefined;
+const errorId = error ? `${id}-error` : undefined;
+const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+const Tag = type === "textarea" ? "textarea" : "input";
+---
+
+<div class:list={["field", className]}>
+  <label class="field__label" for={id}>
+    {label}
+    {required ? <span aria-hidden="true"> *</span> : null}
+  </label>
+  {
+    hint && (
+      <p class="field__hint" id={hintId}>
+        {hint}
+      </p>
+    )
+  }
+  <Tag
+    class="input"
+    id={id}
+    name={name ?? id}
+    type={type === "textarea" ? undefined : type}
+    required={required}
+    placeholder={placeholder}
+    autocomplete={autocomplete}
+    aria-invalid={error ? "true" : undefined}
+    aria-describedby={describedBy}
+  />
+  {
+    error && (
+      <p class="field__error" id={errorId} role="alert">
+        {error}
+      </p>
+    )
+  }
+</div>

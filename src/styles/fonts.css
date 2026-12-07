@@ -1,0 +1,73 @@
+/* =============================================================================
+   fonts.css — Fuentes autoalojadas, subseteadas y con métricas de fallback.
+   -----------------------------------------------------------------------------
+   NO se carga nada desde fonts.googleapis.com / fonts.gstatic.com (RGPD + LCP).
+
+   Archivo  (variable wght 100–900 + wdth 62–125) → display, cifras, UI.
+   Newsreader (variable wght 200–800)              → texto largo.
+
+   Subsetting aplicado (ver docs/fuentes.md para reproducirlo):
+   - Latin básico + Latin-1 Supplement + Latin Extended-A.
+     Incluye à è é í ï ò ó ú ü ç ñ · (punt volat) y el par "l·l".
+     NO incluye U+0140 (ŀl), que en catalán normativo no se usa; el navegador
+     lo resolverá con la fuente de fallback (comportamiento aceptado y anotado).
+   - Signos de puntuación tipográfica, guiones, comillas, € y №.
+   - Features OpenType conservadas: locl, ccmp, liga, kern, mark, mkmk, case,
+     tnum, pnum, frac (Archivo) / tnum, pnum, liga (Newsreader).
+
+   Comprobado con fontTools + Chromium:
+   - tnum existe y produce cifras de ancho idéntico (0.518 em a wdth 75 w900).
+   - Archivo w900 3 dígitos a 320 px de viewport: 278 px < 288 px útiles. Cabe.
+   - Peso: archivo 57 KB, newsreader 55 KB (woff2, 2 ficheros en total).
+
+   PRECARGA: solo archivo (fuente del LCP). Newsreader entra con la primera
+   línea de texto y font-display: swap.
+   ============================================================================= */
+
+/* --- Archivo: fuente del cartel y de la UI ------------------------------- */
+@font-face {
+  font-family: "ArchivoCCV";
+  src: url("/fonts/archivo-wdth-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2010-2027, U+2030-205E, U+20AC, U+2116;
+}
+
+/* Fallback métrico de Archivo → Helvetica Neue / Arial.
+   Calculado con la anchura media de minúsculas de cada familia (ver docs/fuentes.md).
+   Evita el salto de línea y el reflow al cambiar de fuente (CLS ≈ 0). */
+@font-face {
+  font-family: "ArchivoFallback";
+  src: local("Helvetica Neue"), local("Arial"), local("Liberation Sans");
+  size-adjust: 105.5%;
+  ascent-override: 83.19%;
+  descent-override: 19.9%;
+  line-gap-override: 0%;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+
+/* --- Newsreader: texto largo -------------------------------------------- */
+@font-face {
+  font-family: "NewsreaderCCV";
+  src: url("/fonts/newsreader-wght.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2010-2027, U+2030-205E, U+20AC, U+2116;
+}
+
+/* Fallback métrico de Newsreader → Georgia.
+   Nota: la serif de sistema más ancha (Times) desbordaría; Georgia es la más
+   cercana en anchura y en contraste de trazo. */
+@font-face {
+  font-family: "NewsreaderFallback";
+  src: local("Georgia"), local("Liberation Serif"), local("Times New Roman");
+  size-adjust: 101.4%;
+  ascent-override: 72.51%;
+  descent-override: 26.14%;
+  line-gap-override: 0%;
+  font-weight: 200 800;
+}

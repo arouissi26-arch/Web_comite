@@ -1,0 +1,847 @@
+/* =============================================================================
+   base.css — Capas base, componentes y utilidades del sistema CCV.
+   Orden de capas: reset · tokens · base · components · utilities
+   (declarado en tokens.css para que el orden sea estable con cualquier bundler).
+
+   Aquí NO hay estilos de página. Las páginas componen con estos componentes.
+   ============================================================================= */
+
+@layer base {
+  /* ---------------------------------------------------------------- color */
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    font-weight: var(--w-body);
+    line-height: var(--lh-body);
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-fg);
+  }
+
+  /* Foco: visible SIEMPRE, cuadrado, sin difuminado. Nunca `outline: none`
+     sin sustituto. */
+  :focus-visible {
+    outline: var(--focus-ring-w) solid var(--focus-on-paper);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: var(--radius-0);
+  }
+
+  .on-ink :focus-visible,
+  .surface-ink :focus-visible {
+    outline-color: var(--focus-on-ink);
+  }
+
+  .on-alert :focus-visible {
+    outline-color: var(--focus-on-alert);
+  }
+
+  /* --------------------------------------------------------------- enlaces */
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.14em;
+    transition: text-decoration-thickness var(--dur-fast) var(--ease-out);
+  }
+
+  a:hover {
+    text-decoration-thickness: var(--rule);
+  }
+
+  /* ---------------------------------------------------------------- títulos */
+  h1,
+  h2,
+  h3,
+  .h1,
+  .h2,
+  .h3 {
+    font-family: var(--font-display);
+    color: var(--ink);
+    text-wrap: balance;
+  }
+
+  h1,
+  .h1 {
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-3);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+  }
+
+  h2,
+  .h2 {
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+  }
+
+  h3,
+  .h3 {
+    font-weight: var(--w-semi);
+    font-stretch: var(--stretch-ui);
+    font-size: var(--step-1);
+    line-height: var(--lh-ui);
+  }
+
+  /* Metadatos: lo que no es titular ni cuerpo. */
+  .meta {
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-stretch: var(--stretch-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-mute);
+    letter-spacing: var(--track-ui);
+  }
+
+  .meta strong {
+    color: var(--ink-soft);
+    font-weight: var(--w-semi);
+  }
+
+  /* Cifras: siempre tabulares donde se comparan o cambian (fechas, cuenta atrás). */
+  .num {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* Regla de tinta entre bloques. */
+  hr {
+    border: 0;
+    border-top: var(--rule) solid var(--line-strong);
+    margin-block: var(--space-8);
+  }
+}
+
+@layer components {
+  /* ======================================================================
+     1. CONTENEDOR Y REJILLA
+     ====================================================================== */
+
+  /* Contenedor: margen lateral por breakpoint (16/32/48) y máximo 1360. */
+  .container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  /* Contenedor a sangre: para bandas y bloques invertidos que tocan bordes. */
+  .bleed {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  /* Rejilla: 4 / 8 / 12 columnas. Los hijos declaran su tramo con
+     --col-span (o utilidades .span-N). */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+    gap: var(--gutter);
+  }
+
+  .span-1 {
+    grid-column: span 1;
+  }
+  .span-2 {
+    grid-column: span 2;
+  }
+  .span-3 {
+    grid-column: span 3;
+  }
+  .span-4 {
+    grid-column: span 4;
+  }
+  .span-5 {
+    grid-column: span 5;
+  }
+  .span-6 {
+    grid-column: span 6;
+  }
+  .span-7 {
+    grid-column: span 7;
+  }
+  .span-8 {
+    grid-column: span 8;
+  }
+  .span-9 {
+    grid-column: span 9;
+  }
+  .span-10 {
+    grid-column: span 10;
+  }
+  .span-11 {
+    grid-column: span 11;
+  }
+  .span-12 {
+    grid-column: span 12;
+  }
+  .col-full {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 768px) {
+    .md-span-4 {
+      grid-column: span 4;
+    }
+    .md-span-6 {
+      grid-column: span 6;
+    }
+    .md-span-8 {
+      grid-column: span 8;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .lg-span-3 {
+      grid-column: span 3;
+    }
+    .lg-span-4 {
+      grid-column: span 4;
+    }
+    .lg-span-5 {
+      grid-column: span 5;
+    }
+    .lg-span-6 {
+      grid-column: span 6;
+    }
+    .lg-span-7 {
+      grid-column: span 7;
+    }
+    .lg-span-8 {
+      grid-column: span 8;
+    }
+    .lg-span-9 {
+      grid-column: span 9;
+    }
+    .lg-start-6 {
+      grid-column-start: 6;
+    }
+    .lg-start-7 {
+      grid-column-start: 7;
+    }
+    .lg-start-8 {
+      grid-column-start: 8;
+    }
+  }
+
+  /* ======================================================================
+     2. BOTONES — superficie plana, radio 2px, altura ≥ 44px, sin sombras.
+     Tres variantes y nada más. El estado se ve por relleno y borde.
+     ====================================================================== */
+  .btn {
+    --btn-bg: var(--ink);
+    --btn-fg: var(--on-ink);
+    --btn-bd: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-4);
+    border: var(--rule) solid var(--btn-bd);
+    border-radius: var(--radius-ui);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-stretch: var(--stretch-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    letter-spacing: var(--track-ui);
+    text-decoration: none;
+    text-align: center;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .btn:hover {
+    --btn-bg: transparent;
+    --btn-fg: var(--ink);
+  }
+
+  .btn:active {
+    --btn-bg: var(--ink-soft);
+    --btn-fg: var(--on-ink);
+  }
+
+  /* Secundario: contorno. Pensado para convivir con el primario. */
+  .btn--outline {
+    --btn-bg: transparent;
+    --btn-fg: var(--ink);
+    --btn-bd: var(--ink);
+  }
+
+  .btn--outline:hover {
+    --btn-bg: var(--ink);
+    --btn-fg: var(--on-ink);
+  }
+
+  /* Sobre superficie invertida: se define por contraste, no por color. */
+  :is(.on-ink, .surface-ink) .btn {
+    --btn-bg: var(--on-ink);
+    --btn-fg: var(--ink);
+    --btn-bd: var(--on-ink);
+  }
+
+  :is(.on-ink, .surface-ink) .btn:hover {
+    --btn-bg: transparent;
+    --btn-fg: var(--on-ink);
+  }
+
+  :is(.on-ink, .surface-ink) .btn--outline {
+    --btn-bg: transparent;
+    --btn-fg: var(--on-ink);
+    --btn-bd: var(--on-ink);
+  }
+
+  :is(.on-ink, .surface-ink) .btn--outline:hover {
+    --btn-bg: var(--on-ink);
+    --btn-fg: var(--ink);
+  }
+
+  :is(.on-alert, .poster--urgent) .btn {
+    --btn-bg: var(--on-alert);
+    --btn-fg: var(--alert-deep);
+    --btn-bd: var(--on-alert);
+  }
+
+  :is(.on-alert, .poster--urgent) .btn:hover {
+    --btn-bg: transparent;
+    --btn-fg: var(--on-alert);
+  }
+
+  /* Densidad compacta: solo dentro de barras, nunca como botón principal. */
+  .btn--compact {
+    min-height: 0;
+    padding: var(--space-1) var(--space-3);
+    border-width: var(--hairline);
+  }
+
+  /* ======================================================================
+     3. REGLAS (Rule) — la jerarquía se construye con líneas, no con sombras.
+     ====================================================================== */
+  .rule {
+    border: 0;
+    border-top: var(--hairline) solid var(--line-soft);
+  }
+  .rule--2 {
+    border-top: var(--rule) solid var(--line-strong);
+  }
+  .rule--6 {
+    border-top: var(--rule-heavy) solid var(--line-strong);
+  }
+  .rule--ink {
+    border-color: var(--ink);
+  }
+  .on-ink .rule {
+    border-color: var(--ink-hair);
+  }
+
+  /* ======================================================================
+     4. SELLOS DE ESTADO (StatusStamp)
+     Cortos, en mayúsculas, sin depender solo del color. Cada estado tiene
+     una FORMA distinta: relleno tinta / relleno alerta / relleno marcador /
+     borde discontinuo / solo contorno / fecha tachada.
+     ====================================================================== */
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.2em 0.5em;
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-0);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-stamp);
+    font-size: var(--step--1);
+    line-height: 1;
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* CONVOCADA — relleno de tinta: el estado por defecto, el más sólido. */
+  .stamp--convocada {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+
+  /* URGENT — relleno de alerta. El único uso "grande" del rojo. */
+  .stamp--urgent {
+    background: var(--alert);
+    border-color: var(--alert);
+    color: var(--on-alert);
+  }
+
+  /* EN CURS — relleno de marcador. La huelga está pasando: dato vivo. */
+  .stamp--en-curs {
+    background: var(--mark);
+    border-color: var(--mark);
+    color: var(--on-mark);
+  }
+
+  /* PENDENT DE CONFIRMAR — borde discontinuo, sin relleno. */
+  .stamp--pendent {
+    border-style: dashed;
+    color: var(--ink-soft);
+  }
+
+  /* FINALITZADA — solo contorno, texto atenuado. */
+  .stamp--finalitzada {
+    border-color: var(--ink-mute);
+    color: var(--ink-mute);
+  }
+
+  /* CANCEL·LADA — se marca la fecha tachada; el sello va sin relleno
+     y con una barra que lo cruza. */
+  .stamp--cancelada {
+    border-color: var(--ink-mute);
+    color: var(--ink-mute);
+    position: relative;
+  }
+
+  .stamp--cancelada::after {
+    content: "";
+    position: absolute;
+    inset-inline: -0.1em;
+    top: 50%;
+    border-top: var(--rule) solid var(--ink-mute);
+    transform: rotate(-4deg);
+  }
+
+  /* Fecha tachada: refuerzo del estado CANCEL·LADA sin usar color. */
+  .date-struck {
+    position: relative;
+    color: var(--ink-mute);
+  }
+
+  .date-struck::after {
+    content: "";
+    position: absolute;
+    inset-inline: -0.15em;
+    top: 52%;
+    border-top: var(--rule) solid currentColor;
+  }
+
+  /* ======================================================================
+     5. BANDA DE MARCADOR (MarkBand)
+     Una sola banda dominante por vista. Puede ir:
+       - detrás de un dato (variante "highlight"): relleno sólido bajo la línea base.
+       - a sangre completa como separador (variante "band").
+     No hay trazo a mano, ni rotación, ni degradado: rectángulo plano.
+     ====================================================================== */
+  .mark {
+    background-image: linear-gradient(var(--mark), var(--mark));
+    background-repeat: no-repeat;
+    background-position: 0 calc(100% - var(--mark-y));
+    background-size: 100% var(--mark-h);
+    /* La banda desborda un poco el texto: parece subrayado, no resaltado. */
+    padding-inline: var(--mark-bleed);
+    margin-inline: calc(var(--mark-bleed) * -1);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Dato de una línea: la banda se ancla a la base de la caja. */
+  .mark--single {
+    background-position: 0 100%;
+  }
+
+  .mark-band {
+    display: block;
+    width: 100%;
+    height: var(--mark-band-h);
+    background: var(--mark);
+    border: 0;
+  }
+
+  @media (min-width: 768px) {
+    .mark-band {
+      height: var(--mark-band-h-lg);
+    }
+  }
+
+  /* ======================================================================
+     6. CAMPOS (Field / Input)
+     Radio 2px SOLO aquí y en botones. Etiqueta siempre visible, sin
+     placeholders como etiqueta. Error por texto + borde, no solo color.
+     ====================================================================== */
+  .field {
+    display: grid;
+    gap: var(--space-2);
+    font-family: var(--font-display);
+  }
+
+  .field__label {
+    font-weight: var(--w-ui);
+    font-stretch: var(--stretch-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink);
+  }
+
+  .field__hint {
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+    line-height: var(--lh-ui);
+  }
+
+  .field__error {
+    font-size: var(--step--2);
+    font-weight: var(--w-semi);
+    color: var(--alert-deep);
+    line-height: var(--lh-ui);
+  }
+
+  .field__error::before {
+    content: "✕ ";
+    font-weight: var(--w-black);
+  }
+
+  .input {
+    width: 100%;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper-sunk);
+    border: var(--rule) solid var(--border-input);
+    border-radius: var(--radius-ui);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: var(--w-body);
+    font-size: var(--step-0);
+    line-height: var(--lh-ui);
+  }
+
+  .input::placeholder {
+    color: var(--ink-mute);
+    opacity: 1;
+  }
+
+  .input:hover {
+    border-color: var(--border-input-hover);
+  }
+
+  .input:focus-visible {
+    outline: var(--focus-ring-w) solid var(--focus-on-paper);
+    outline-offset: var(--focus-ring-offset);
+    border-color: var(--ink);
+  }
+
+  .input[aria-invalid="true"] {
+    border-color: var(--alert-deep);
+    border-width: var(--rule);
+  }
+
+  textarea.input {
+    min-height: calc(var(--tap) * 3);
+    resize: vertical;
+  }
+
+  /* ======================================================================
+     7. SUPERFICIES INVERTIDAS — la sección a sangre de tinta.
+     ====================================================================== */
+  .surface-ink {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .surface-ink h1,
+  .surface-ink h2,
+  .surface-ink h3 {
+    color: var(--on-ink);
+  }
+
+  .surface-ink .meta {
+    color: var(--on-ink);
+    opacity: 0.72;
+  }
+
+  .surface-ink a {
+    color: var(--on-ink);
+  }
+
+  /* Sellos sobre tinta: los que usan tinta como color necesitan el inverso. */
+  .surface-ink .stamp {
+    border-color: var(--on-ink);
+    color: var(--on-ink);
+  }
+
+  .surface-ink .stamp--convocada {
+    background: var(--on-ink);
+    border-color: var(--on-ink);
+    color: var(--ink);
+  }
+
+  .surface-ink .stamp--pendent {
+    border-color: var(--on-ink);
+    color: var(--on-ink);
+    opacity: 0.72;
+  }
+
+  .surface-ink .stamp--finalitzada,
+  .surface-ink .stamp--cancelada {
+    border-color: var(--on-ink);
+    color: var(--on-ink);
+    opacity: 0.6;
+  }
+
+  .surface-ink .stamp--cancelada::after {
+    border-color: var(--on-ink);
+  }
+
+  /* Un sello con relleno propio conserva SU color de texto, no el invertido:
+     si no, el texto se vuelve papel sobre amarillo (1,27:1). */
+  .surface-ink .stamp--en-curs,
+  .on-ink .stamp--en-curs {
+    background: var(--mark);
+    border-color: var(--mark);
+    color: var(--on-mark);
+  }
+
+  .surface-ink .stamp--urgent,
+  .on-ink .stamp--urgent {
+    background: var(--alert);
+    border-color: var(--alert);
+    color: var(--on-alert);
+  }
+
+  .surface-ink .stamp--convocada,
+  .on-ink .stamp--convocada {
+    background: var(--on-ink);
+    border-color: var(--on-ink);
+    color: var(--ink);
+  }
+
+  /* ======================================================================
+     8. SKIP LINK (accesibilidad)
+     ====================================================================== */
+  .skip-link {
+    position: fixed;
+    top: var(--space-2);
+    left: var(--space-2);
+    z-index: var(--z-skip);
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-4);
+    background: var(--ink);
+    color: var(--on-ink);
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    text-decoration: none;
+    transform: translateY(calc(-100% - var(--space-4)));
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+  }
+}
+
+@layer utilities {
+  /* Utilidades mínimas y semánticas. Nada de utilidades "de framework". */
+  .prose {
+    max-width: var(--measure);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+  }
+
+  .prose p + p {
+    margin-top: var(--space-4);
+  }
+
+  .prose strong {
+    font-weight: var(--w-body-strong);
+    color: var(--ink);
+  }
+
+  .lead {
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+    line-height: 1.4;
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
+  }
+
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .stack > * + * {
+    margin-top: var(--stack-gap, var(--space-4));
+  }
+
+  .pad-section {
+    padding-block: var(--section-m);
+  }
+
+  .pad-section-tight {
+    padding-block: var(--section-tight);
+  }
+
+  .bg-sunk {
+    background: var(--paper-sunk);
+  }
+
+  .align-end {
+    align-items: end;
+  }
+
+  .justify-between {
+    justify-content: space-between;
+  }
+}
+
+@layer components {
+  /* ----------------------------------------------------------------------
+     Icono base (el trazo lo define el SVG; aquí solo el tamaño y la alineación)
+     ---------------------------------------------------------------------- */
+  .icon {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.12em;
+  }
+
+  /* Botón tipo enlace: navegación, no acción. Subrayado de 2 px. */
+  .btn--link {
+    --btn-bg: transparent;
+    --btn-fg: var(--ink);
+    --btn-bd: transparent;
+    min-height: var(--tap);
+    padding: var(--space-2) 0;
+    border-width: 0;
+    border-radius: var(--radius-0);
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.22em;
+  }
+
+  .btn--link:hover {
+    --btn-bg: transparent;
+    --btn-fg: var(--ink);
+    text-decoration-thickness: var(--rule-heavy);
+  }
+
+  .on-ink .btn--link {
+    --btn-fg: var(--on-ink);
+  }
+
+  .rule--spaced {
+    margin-block: var(--space-8);
+  }
+}
+
+@layer components {
+  /* ----------------------------------------------------------------------
+     Text: tonos por rol y anulación de medida
+     ---------------------------------------------------------------------- */
+  .tone-soft {
+    color: var(--ink-soft);
+  }
+  .tone-mute {
+    color: var(--ink-mute);
+  }
+  .measure-none {
+    max-width: none;
+  }
+
+  h4.h4-plain,
+  .h4-plain,
+  .h-plain {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-stretch: var(--stretch-ui);
+    font-size: var(--step-0);
+    line-height: var(--lh-ui);
+    letter-spacing: var(--track-ui);
+  }
+
+  /* Bloque de marcador (dato grande dentro de un rectángulo amarillo). */
+  .mark-block {
+    display: inline-block;
+    background: var(--mark);
+    color: var(--on-mark);
+    padding: 0.1em 0.35em;
+    margin-inline: -0.05em;
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ----------------------------------------------------------------------
+     Número de sección 01–06: motivo recurrente del sistema.
+     Conecta la numeración oficial de los comunicados con toda la web.
+     ---------------------------------------------------------------------- */
+  .section-num {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-5);
+    line-height: var(--lh-poster);
+    letter-spacing: var(--track-poster);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .section-num--outline {
+    color: transparent;
+    -webkit-text-stroke: var(--rule) var(--ink);
+  }
+
+  /* ----------------------------------------------------------------------
+     Cabecera de sección: número grande + título + regla.
+     Sustituye al patrón "eyebrow en mayúsculas + título".
+     ---------------------------------------------------------------------- */
+  .section-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    gap: var(--space-4) var(--space-6);
+    padding-bottom: var(--space-3);
+    border-bottom: var(--rule) solid var(--line-strong);
+  }
+
+  .section-head .section-num {
+    font-size: var(--step-3);
+    line-height: 0.8;
+  }
+
+  .section-head__title {
+    align-self: end;
+  }
+
+  @media (min-width: 768px) {
+    .section-head .section-num {
+      font-size: var(--step-4);
+    }
+  }
+}

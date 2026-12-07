@@ -1,0 +1,55 @@
+---
+/**
+ * Icon — catálogo propio. Sin librerías de iconos.
+ *
+ * Reglas de dibujo:
+ * - Trazo cuadrado de 2 unidades sobre lienzo 24 (stroke-width: 2,
+ *   stroke-linecap: square, stroke-linejoin: miter). Nada de esquinas suaves.
+ * - Sin relleno: el icono es una regla, no una mancha.
+ * - `currentColor`: el icono hereda el color del texto y del estado.
+ * - Decorativo por defecto (aria-hidden). Si comunica algo, pasa `label`.
+ */
+interface Props {
+  name: "arrow-right" | "arrow-up" | "download" | "external" | "menu" | "close" | "dot" | "check";
+  size?: number;
+  label?: string;
+  class?: string;
+}
+
+const { name, size = 20, label, class: className = "" } = Astro.props;
+
+const paths: Record<string, string> = {
+  // Flecha: caña recta y cabeza en ángulo recto.
+  "arrow-right": "M3 12h16M13 6l6 6-6 6",
+  "arrow-up": "M12 21V3M6 11l6-6 6 6",
+  // Descarga: bandeja abierta + flecha hacia la línea.
+  download: "M12 3v12M6 11l6 6 6-6M4 21h16",
+  // Externo: caja abierta por la esquina superior derecha.
+  external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+  // Menú: tres reglas desiguales (la última más corta: firma del sistema).
+  menu: "M3 7h18M3 12h18M3 17h12",
+  // Cerrar: aspa exacta.
+  close: "M5 5l14 14M19 5L5 19",
+  // Punto: cuadrado de 4×4, no círculo. El sistema no tiene curvas decorativas.
+  dot: "M10 10h4v4h-4z",
+  check: "M4 12l5 5L20 6",
+};
+---
+
+<svg
+  class:list={["icon", className]}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="square"
+  stroke-linejoin="miter"
+  role={label ? "img" : undefined}
+  aria-hidden={label ? undefined : "true"}
+  aria-label={label}
+>
+  {label && <title>{label}</title>}
+  <path d={paths[name]}></path>
+</svg>

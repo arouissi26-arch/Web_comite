@@ -1,0 +1,8 @@
+# Comissió de Comunicació de Vagues
+# Las páginas internas de validación no se indexan.
+User-agent: *
+Allow: /
+Disallow: /ca/_sistema/
+Disallow: /es/_sistema/
+
+# Las páginas reales se publican en /ca/ y /es/.

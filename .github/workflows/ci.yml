@@ -1,0 +1,62 @@
+# CI mínimo y gratuito (GitHub Actions).
+# Puerta de calidad: tokens + formato + tipos + build estático.
+# Se ejecuta en cada push y en cada pull request contra main.
+name: CI
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Astro 7 exige Node >= 22.23.4
+          node-version: "24"
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Tokens y contraste
+        run: npm run check:tokens
+
+      - name: Formato
+        run: npm run lint
+
+      - name: Tipos (TypeScript estricto + Astro)
+        run: npm run typecheck
+
+      - name: Build estático
+        run: npm run build
+
+      - name: Presupuesto de peso (JS + CSS + fuentes)
+        run: node scripts/check-budget.mjs
+
+  # La accesibilidad necesita un navegador: job aparte para no frenar al resto.
+  a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Servir el build estático
+        run: npx astro preview --port 4321 &
+      - name: Esperar al servidor
+        run: npx wait-on http://127.0.0.1:4321/ca/_sistema/ --timeout 30000
+      - name: Contraste real, foco, táctil y estructura
+        run: node scripts/check-a11y.mjs

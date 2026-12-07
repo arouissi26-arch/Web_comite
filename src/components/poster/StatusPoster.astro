@@ -1,0 +1,222 @@
+---
+/**
+ * StatusPoster — EL CARTELL D'ESTAT. Elemento memorable del sistema.
+ *
+ * Máquina de estados (6):
+ *   programada     → cuenta atrás en días + horas. Papel, tinta, banda de marcador.
+ *   urgent (<48h)  → cartel invertido a --alert, texto blanco, sello URGENT.
+ *   en-curs        → invertido a tinta, cifra = hora de fin si se conoce.
+ *   finalitzada    → solo contorno, cifra 00, fecha a --ink-mute.
+ *   cancelada      → fecha tachada, sin cifra, texto atenuado.
+ *   sense          → sin convocatoria: no hay cifra, hay una frase y un CTA informativo.
+ *
+ * El componente es ESTÁTICO en esta tanda (sin JS): recibe el estado ya
+ * calculado. La isla que congelará la cuenta atrás se enchufará en la
+ * siguiente tanda sin tocar esta maqueta.
+ */
+import "@/styles/poster.css";
+
+import Container from "@/components/ui/Container.astro";
+import StatusStamp from "@/components/ui/StatusStamp.astro";
+import MarkBand from "@/components/ui/MarkBand.astro";
+import type { StrikeStatus } from "@/components/ui/StatusStamp.astro";
+import type { Lang } from "@/i18n/ui";
+import { t } from "@/i18n/ui";
+
+export type PosterState =
+  "programada" | "urgent" | "en-curs" | "finalitzada" | "cancelada" | "sense";
+
+interface Props {
+  lang: Lang;
+  state: PosterState;
+  /** Cifra principal ya formateada ("12", "03"). En `sense` se ignora. */
+  figure: string;
+  /** Unidad de la cifra ("dies", "h"). */
+  unit: string;
+  /** Fecha/hora ISO 8601 del evento. */
+  dateISO?: string | undefined;
+  /** Texto humano de la fecha ("dv. 12 de desembre, 08:00"). */
+  dateLabel?: string | undefined;
+  /** Qué pasa exactamente (una línea, informativa, sin imperativos). */
+  headline: string;
+  /** Dato de lugar. */
+  place?: string | undefined;
+  /** Fuente de la convocatoria. */
+  source?: string | undefined;
+  /** Última verificación. */
+  verified?: string | undefined;
+  /** Hora de fin (solo en-curs). */
+  endsAt?: string | undefined;
+  /** Nivel del titular. En páginas con varios carteles se baja a 2. */
+  titleLevel?: 1 | 2;
+}
+
+const {
+  lang,
+  state,
+  figure,
+  unit,
+  dateISO,
+  dateLabel,
+  headline,
+  place,
+  source,
+  verified,
+  endsAt,
+  titleLevel = 1,
+} = Astro.props;
+
+const d = t(lang);
+
+const stateClass =
+  state === "urgent"
+    ? "poster--urgent"
+    : state === "en-curs"
+      ? "poster--en-curs"
+      : state === "finalitzada"
+        ? "poster--finalitzada"
+        : state === "cancelada"
+          ? "poster--cancelada"
+          : state === "sense"
+            ? "poster--sense"
+            : "poster--programada";
+
+const stampFor: Record<PosterState, StrikeStatus> = {
+  programada: "convocada",
+  urgent: "urgent",
+  "en-curs": "en-curs",
+  finalitzada: "finalitzada",
+  cancelada: "cancelada",
+  sense: "finalitzada",
+};
+
+const stampLabel: Record<PosterState, string> = {
+  programada: d.status.convocada,
+  urgent: d.status.urgent,
+  "en-curs": d.status.enCurs,
+  finalitzada: d.status.finalitzada,
+  cancelada: d.status.cancelada,
+  sense: d.status.sense,
+};
+
+/** Solo hay cifra cuando la cifra ES el dato que la persona necesita.
+ *  En finalitzada y cancel·lada la cifra desaparece y manda la fecha. */
+const showFigure = state === "programada" || state === "urgent" || state === "en-curs";
+const isLong = figure.length > 3;
+const dateAsDisplay = !showFigure && state !== "sense";
+---
+
+<section class:list={["poster", stateClass]} aria-labelledby="poster-title">
+  <Container>
+    <div class="poster__grid">
+      <!-- COLUMNA IZQUIERDA: la cifra. A sangre del contenedor, alineada a la izquierda. -->
+      <div class="poster__lead">
+        {
+          showFigure ? (
+            <div class="poster__figure">
+              <span
+                class:list={["poster__num", isLong && "poster__num--long"]}
+                style={`--num-chars:${Math.max(figure.length, 2)}`}
+                aria-hidden="true"
+              >
+                {figure}
+              </span>
+              <span class="poster__unit">
+                {unit}
+                <span class="visually-hidden"> {state === "urgent" ? "" : ""}</span>
+              </span>
+            </div>
+          ) : state === "sense" ? (
+            titleLevel === 1 ? (
+              <h1 class="poster__empty" id="poster-title">
+                {headline}
+              </h1>
+            ) : (
+              <h2 class="poster__empty" id="poster-title">
+                {headline}
+              </h2>
+            )
+          ) : (
+            <p class="poster__leadlabel">{unit}</p>
+          )
+        }
+
+        {
+          dateLabel && state !== "sense" && (
+            <p class:list={["poster__date", dateAsDisplay && "poster__date--display"]}>
+              {state === "programada" ? (
+                <time datetime={dateISO}>
+                  <MarkBand>{dateLabel}</MarkBand>
+                </time>
+              ) : (
+                <time datetime={dateISO}>{dateLabel}</time>
+              )}
+            </p>
+          )
+        }
+      </div>
+
+      <!-- COLUMNA DERECHA: sello, qué pasa, datos y CTA. -->
+      <div class="poster__aside">
+        <StatusStamp status={stampFor[state]} label={stampLabel[state]} class="poster__stamp" />
+
+        {
+          state !== "sense" && (
+            <h2 class="poster__title" id="poster-title">
+              {headline}
+            </h2>
+          )
+        }
+
+        <dl
+          class="poster__data"
+          hidden={!place && !source && !endsAt}
+          data-empty={!place && !source && !endsAt}
+        >
+          {
+            place && (
+              <>
+                <dt>{lang === "ca" ? "Lloc" : "Lugar"}</dt>
+                <dd>{place}</dd>
+              </>
+            )
+          }
+          {
+            source && (
+              <>
+                <dt>{d.common.source}</dt>
+                <dd>{source}</dd>
+              </>
+            )
+          }
+          {
+            endsAt && (
+              <>
+                <dt>{lang === "ca" ? "Finalitza" : "Termina"}</dt>
+                <dd>{endsAt}</dd>
+              </>
+            )
+          }
+        </dl>
+
+        <div class="poster__actions">
+          <a class="btn" href={`/${lang}/calendari/`}>
+            {d.nav.items.calendari}
+          </a>
+          <a class="btn btn--outline" href={`/${lang}/comunicats/`}>
+            {d.nav.items.comunicats}
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="poster__foot">
+      <span>
+        {d.home.lastVerified}: {verified ?? "—"}
+      </span>
+      <span>
+        {lang === "ca" ? "Font: organitzacions convocants" : "Fuente: organizaciones convocantes"}
+      </span>
+    </div>
+  </Container>
+</section>

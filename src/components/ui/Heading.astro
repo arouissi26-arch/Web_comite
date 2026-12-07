@@ -1,0 +1,28 @@
+---
+/**
+ * Heading — único punto de definición de titulares.
+ *
+ * `level` es semántico (h1..h4). `role` es visual (display, section, sub).
+ * Nunca se elige el nivel por tamaño: se elige por estructura del documento.
+ *
+ *   display → h1 de página, wdth 72, w900
+ *   section → h2 de sección, wdth 72, w800
+ *   sub     → h3, wdth 100, w700
+ *   plain   → h2/h3 visual mínimo: mismo tamaño que el cuerpo, en Archivo
+ */
+interface Props {
+  level?: 1 | 2 | 3 | 4;
+  role?: "display" | "section" | "sub" | "plain";
+  id?: string;
+  class?: string;
+}
+
+const { level = 2, role = "section", id, class: className = "" } = Astro.props;
+const Tag = `h${level}` as "h1" | "h2" | "h3" | "h4";
+const roleClass =
+  role === "display" ? "h1" : role === "section" ? "h2" : role === "sub" ? "h3" : "h-plain";
+---
+
+<Tag id={id} class:list={[roleClass, className]}>
+  <slot />
+</Tag>

@@ -1,0 +1,42 @@
+---
+/**
+ * Text — tres registros de texto y ninguno más.
+ *
+ *   body  → serif de lectura (Newsreader). Es el texto por defecto del sitio.
+ *   lead  → entradilla: una sola por bloque, máximo 2 líneas.
+ *   meta  → dato auxiliar (fecha secundaria, fuente, autoría) en Archivo.
+ *
+ * `tone` cambia el color por ROL, no por estética:
+ *   default (tinta) · soft (secundario) · mute (metadato).
+ */
+interface Props {
+  variant?: "body" | "lead" | "meta";
+  tone?: "default" | "soft" | "mute";
+  as?: "p" | "span" | "div" | "li" | "dd" | "dt";
+  /** Máximo de caracteres por línea. Solo aplica a body/lead. */
+  measure?: boolean;
+  class?: string;
+}
+
+const {
+  variant = "body",
+  tone = "default",
+  as: Tag = "p",
+  measure = true,
+  class: className = "",
+} = Astro.props;
+
+const variantClass = variant === "lead" ? "lead" : variant === "meta" ? "meta" : "prose";
+const toneClass = tone === "soft" ? "tone-soft" : tone === "mute" ? "tone-mute" : "";
+---
+
+<Tag
+  class:list={[
+    variantClass,
+    toneClass,
+    variant !== "meta" && !measure && "measure-none",
+    className,
+  ]}
+>
+  <slot />
+</Tag>

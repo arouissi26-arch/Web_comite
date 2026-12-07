@@ -1,0 +1,8 @@
+dist
+.astro
+node_modules
+public/fonts
+capturas
+package-lock.json
+# generados por scripts: no se formatean a mano
+docs/sistema-contraste.md

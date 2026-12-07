@@ -1,0 +1,104 @@
+/* =============================================================================
+   reset.css — Reset mínimo, explícito y comentado.
+   No usamos un reset de terceros: cada línea existe por una razón concreta.
+   ============================================================================= */
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box; /* el padding no rompe la rejilla */
+  }
+
+  * {
+    margin: 0; /* los márgenes se deciden con tokens de espaciado, no por defecto */
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%; /* iOS no re-escala el texto al girar */
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    line-height: var(--lh-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Los medios nunca desbordan su contenedor. */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* Los formularios heredan tipografía: no queremos el look del sistema. */
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  /* Títulos: el tamaño se decide siempre con un token, nunca por defecto. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+
+  /* Texto largo: evita palabras huérfanas y líneas desbordadas. */
+  p,
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  /* "l·l" no puede partirse: el punt volat no es un punto de corte. */
+  html {
+    hyphens: manual;
+  }
+
+  /* Listas sin decoración por defecto: la usamos cuando toca. */
+  ul[role="list"],
+  ol[role="list"] {
+    list-style: none;
+    padding: 0;
+  }
+
+  /* Anclas: el desplazamiento respeta la barra de estado fija. */
+  :target {
+    scroll-margin-top: 6rem;
+  }
+
+  /* Respeto total a quien pide menos movimiento. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
