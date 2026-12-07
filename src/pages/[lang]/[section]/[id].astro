@@ -1,0 +1,10 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import {loadContent,translate} from '../../../lib/content';
+import {formatMadrid} from '../../../lib/hero';
+import type {Locale} from '../../../i18n';
+export async function getStaticPaths(){const {statements}=await loadContent();return (['ca','es'] as const).flatMap(lang=>statements.map(s=>({params:{lang,section:lang==='ca'?'comunicats':'comunicados',id:s.id},props:{lang,statement:s}})));}
+const {lang,statement}=Astro.props as {lang:Locale;statement:Awaited<ReturnType<typeof loadContent>>['statements'][number]};const ca=lang==='ca';const data=statement.data;const title=translate(data.title,lang),body=translate(data.body,lang);
+---
+<SiteLayout lang={lang} page="statements" title={title.text} example={data.example} alternatePaths={{ca:`/ca/comunicats/${statement.id}`,es:`/es/comunicados/${statement.id}`}}><main id="main" class="container document-page"><a class="back-link" href={ca?'/ca/comunicats':'/es/comunicados'}>← {ca?'Tots els comunicats':'Todos los comunicados'}</a><article class="document"><header><p>{ca?'Comunicat núm.':'Comunicado núm.'} {String(data.number).padStart(3,'0')}/{data.year}</p><h1>{title.text}</h1><time datetime={data.date}>{formatMadrid(data.date,lang)}</time>{title.fallback && <p>{ca?'Títol disponible en l’altre idioma.':'Título disponible en el otro idioma.'}</p>}</header>{body.fallback && <p>{ca?'Text disponible en l’altre idioma.':'Texto disponible en el otro idioma.'}</p>}<div class="document-body">{body.text.split('\n').map(p=><p>{p}</p>)}</div><section><h2>{ca?'Registre de canvis':'Registro de cambios'}</h2><ol>{data.changes.map(c=><li><time datetime={c.date}>{formatMadrid(c.date,lang)}</time> — {translate(c.description,lang).text} {translate(c.description,lang).fallback && (ca?'(traducció pendent)':'(traducción pendiente)')}</li>)}</ol></section><p class="print-url">{Astro.url.href}</p></article><button type="button" class="button print-button">{ca?'Descarregar PDF / imprimir':'Descargar PDF / imprimir'}</button></main></SiteLayout>
+<script>document.querySelector('.print-button')?.addEventListener('click',()=>window.print());</script>

@@ -1,0 +1,26 @@
+---
+import { computeHeroState,formatMadrid,type Strike } from '../lib/hero';
+import {routes} from '../lib/routes';
+import type {Locale} from '../i18n';
+interface Props { lang:Locale; strikes:Strike[]; }
+const {lang,strikes}=Astro.props;
+const state=computeHeroState(new Date(),strikes);
+const word = {sense_convocatoria:lang==='ca'?'Cap vaga convocada':'Ninguna huelga convocada',programada:lang==='ca'?'Convocada':'Convocada',urgent:lang==='ca'?'Urgent':'Urgente',en_curs:lang==='ca'?'En curs':'En curso',finalitzada:lang==='ca'?'Finalitzada':'Finalizada',cancellada:lang==='ca'?'Cancel·lada':'Cancelada'};
+const countdown = state.kind === 'programada' || state.kind === 'urgent' ? Math.max(0, Math.ceil((Date.parse(state.strike.start) - Date.now()) / 3600000)) : null;
+const date=state.kind==='sense_convocatoria'?null:formatMadrid(state.strike.start,lang);
+---
+<section class:list={['hero',`hero--${state.kind}`]} id="hero" data-strikes={JSON.stringify(strikes)} data-lang={lang}>
+<div class="container"><div class="hero-top"><span>{lang==='ca'?'Estat de les convocatòries':'Estado de las convocatorias'}</span><span>CCV / {lang==='ca'?'Informació':'Información'}</span></div><div class="hero-layout"><div><p class="hero-kicker">{lang==='ca'?'Informació clara.':'Información clara.'}</p><h1 data-hero-title class:list={{'hero-number':countdown !== null}}>{countdown !== null ? countdown : word[state.kind]}</h1><p data-hero-count class="hero-count">{countdown !== null ? (lang==='ca'?'hores aproximadament':'horas aproximadamente') : ''}</p></div><div class="hero-detail"><span class="stamp" data-hero-stamp>{word[state.kind]}</span><p>{lang==='ca'?'Consulta la informació disponible sobre les convocatòries estudiantils.':'Consulta la información disponible sobre las convocatorias estudiantiles.'}</p><a href={routes.calendar[lang]}>{lang==='ca'?'Veure el calendari':'Ver el calendario'} →</a>{state.kind==='sense_convocatoria' && <a href={routes.subscription[lang]}>{lang==='ca'?'Informació sobre subscripció':'Información sobre suscripción'} →</a>}<small>{lang==='ca'?'Estat generat:':'Estado generado:'} <time datetime={new Date().toISOString()}>{formatMadrid(new Date().toISOString(),lang)}</time></small></div></div></div>{date && <div class="hero-band"><div class="container"><time datetime={state.kind!=='sense_convocatoria'?state.strike.start:undefined}>{date}</time></div></div>}
+</section>
+<script>
+ import {computeHeroState, formatMadrid, type Strike} from '../lib/hero';
+ const hero=document.querySelector<HTMLElement>('#hero');
+ if(hero){
+  const strikes=JSON.parse(hero.dataset.strikes || '[]') as Strike[]; const lang=hero.dataset.lang==='es'?'es':'ca';
+  const update=()=>{const s=computeHeroState(new Date(),strikes); const title=hero.querySelector<HTMLElement>('[data-hero-title]');const count=hero.querySelector<HTMLElement>('[data-hero-count]');const stamp=hero.querySelector<HTMLElement>('[data-hero-stamp]'); const names=lang==='ca'?{sense_convocatoria:'Cap vaga convocada',programada:'Convocada',urgent:'Urgent',en_curs:'En curs',finalitzada:'Finalitzada',cancellada:'Cancel·lada'}:{sense_convocatoria:'Ninguna huelga convocada',programada:'Convocada',urgent:'Urgente',en_curs:'En curso',finalitzada:'Finalizada',cancellada:'Cancelada'};
+   hero.className=`hero hero--${s.kind}`;if(title){const scheduled=s.kind==='urgent'||s.kind==='programada'; title.classList.toggle('hero-number',scheduled);title.textContent=scheduled?String(Math.max(0,Math.ceil((Date.parse(s.strike.start)-Date.now())/3600000))):names[s.kind];} if(stamp)stamp.textContent=names[s.kind];
+   if(count){if(s.kind==='urgent'||s.kind==='programada'){const minutes=Math.max(0,Math.ceil((Date.parse(s.strike.start)-Date.now())/60000));const days=Math.floor(minutes/1440);const hours=Math.floor(minutes%1440/60);const mins=minutes%60;count.textContent=lang==='ca'?`Falten ${days} dies, ${hours} hores i ${mins} minuts`:`Faltan ${days} días, ${hours} horas y ${mins} minutos`;}else count.textContent='';}
+   const date=hero.querySelector<HTMLTimeElement>('.hero-band time');if(date && s.kind!=='sense_convocatoria'){date.dateTime=s.strike.start;date.textContent=formatMadrid(s.strike.start,lang)}
+  };update();setInterval(update,60000);
+ }
+</script>

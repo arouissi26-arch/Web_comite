@@ -1,0 +1,1 @@
+Lee DESIGN.md y src/styles/tokens.css antes de escribir cualquier componente con estilo. Usa solo tokens; si falta un valor, añádelo primero a tokens.css y a DESIGN.md. Nunca hex literales fuera de tokens.css en código. Tras corregir un fallo visual, añade la regla a DESIGN.md. No construyas páginas finales hasta recibir aprobación.

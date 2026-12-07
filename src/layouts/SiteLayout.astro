@@ -1,0 +1,36 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { routes, labels, mainPages, type PageKey } from '../lib/routes';
+import { loadContent } from '../lib/content';
+import { computeHeroState, formatMadrid } from '../lib/hero';
+import { contactEmail, showMembers } from '../lib/site';
+import type { Locale } from '../i18n';
+import '../styles/site.css';
+interface Props {lang:Locale; page:PageKey; title?:string; description?:string; example?:boolean; alternatePaths?:Record<Locale,string>;}
+const {lang,page,title=labels[lang][page],description,example=false,alternatePaths}=Astro.props;
+const other:Locale=lang==='ca'?'es':'ca';
+const {strikes} = await loadContent();
+const statusStrikes = strikes.map(s => ({id:s.id,start:s.data.start,end:s.data.end,cancelled:s.data.cancelled}));
+const current = computeHeroState(new Date(),statusStrikes);
+const alternatives = alternatePaths ?? {ca:routes[page].ca,es:routes[page].es};
+const stateLabels = lang==='ca'?{sense_convocatoria:'Sense convocatòria',programada:'Convocada',urgent:'Urgent',en_curs:'En curs',finalitzada:'Finalitzada',cancellada:'Cancel·lada'}:{sense_convocatoria:'Sin convocatoria',programada:'Convocada',urgent:'Urgente',en_curs:'En curso',finalitzada:'Finalizada',cancellada:'Cancelada'};
+---
+<BaseLayout lang={lang} title={`${title} — CCV`} description={description ?? `${title} — ${lang === 'ca' ? 'informació de la Comissió de Comunicació de Vagues' : 'información de la Comisión de Comunicación de Huelgas'}.`} alternatePaths={alternatives}>
+{example && !import.meta.env.PROD && <div class="example-warning">{lang==='ca'?'DADES D’EXEMPLE':'DATOS DE EJEMPLO'}</div>}
+<div class="urgency" data-status-strikes={JSON.stringify(statusStrikes)} data-lang={lang} hidden={current.kind!=='urgent'}><div class="container"><strong>{lang==='ca'?'Urgent':'Urgente'}</strong> <span data-urgency-date>{current.kind==='urgent' && formatMadrid(current.strike.start,lang)}</span> <a data-urgency-link href={current.kind==='urgent'?`${routes.calendar[lang]}#${current.strike.id}`:routes.calendar[lang]}>{lang==='ca'?'Veure convocatòria':'Ver convocatoria'} →</a></div></div>
+<header class="site-header"><div class="container header-inner"><a class="brand" href={routes.home[lang]}><strong>CCV</strong><span>{lang==='ca'?'Comissió de Comunicació de Vagues':'Comisión de Comunicación de Huelgas'}</span></a><nav class="desktop-nav" aria-label={lang==='ca'?'Navegació principal':'Navegación principal'}>{mainPages.map((key,i)=><a href={routes[key][lang]} aria-current={key===page?'page':undefined}><small>0{i+1}</small> {labels[lang][key]}</a>)}</nav><span class="header-status stamp" data-header-status>{stateLabels[current.kind]}</span><a class="language" href={alternatives[other]} lang={other}>{other.toUpperCase()}</a><button class="menu-open" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="site-menu">{lang==='ca'?'Menú':'Menú'} <span aria-hidden="true">☰</span></button></div></header>
+<dialog id="site-menu" aria-label={lang==='ca'?'Menú de navegació':'Menú de navegación'}><div class="container menu-inner"><div class="menu-top"><strong>CCV</strong><button class="menu-close" type="button">{lang==='ca'?'Tancar':'Cerrar'} ×</button></div><nav aria-label={lang==='ca'?'Navegació mòbil':'Navegación móvil'}>{mainPages.map((key,i)=><a href={routes[key][lang]}><small>0{i+1}</small><span>{labels[lang][key]}</span><span aria-hidden="true">→</span></a>)}</nav><div class="menu-bottom"><a href={routes.subscription[lang]}>{labels[lang].subscription} →</a><a href={alternatives[other]} lang={other}>{other==='ca'?'Català':'Castellano'}</a></div></div></dialog>
+<slot />
+<div class="sticky-status" hidden aria-hidden="true"><span data-sticky-label></span> <span data-sticky-date></span></div>
+<footer class="site-footer"><div class="container footer-grid"><div><a class="footer-brand" href={routes.home[lang]}>CCV</a><p>{lang==='ca'?'Comissió de Comunicació de Vagues':'Comisión de Comunicación de Huelgas'}</p><p>{contactEmail ? <a href={`mailto:${contactEmail}`}>{contactEmail}</a> : lang==='ca'?'Correu de contacte pendent de confirmar.':'Correo de contacto pendiente de confirmar.'}</p></div><nav aria-label={lang==='ca'?'Enllaços del peu':'Enlaces del pie'}>{(['about','privacy','legal','changes','subscription'] as const).map(key=><a href={routes[key][lang]}>{labels[lang][key]}</a>)}{showMembers && <a href={`${routes.about[lang]}#membres`}>{lang==='ca'?'Membres':'Miembros'}</a>}<a href={alternatives[other]} lang={other}>{other==='ca'?'Català':'Castellano'}</a></nav></div></footer>
+</BaseLayout>
+<script>
+ import { computeHeroState,formatMadrid, type Strike } from '../lib/hero';
+ const banner=document.querySelector<HTMLElement>('.urgency'); const sticky=document.querySelector<HTMLElement>('.sticky-status'); const hero=document.querySelector('#hero');
+ if(banner){ const lang=banner.dataset.lang==='es'?'es':'ca'; const strikes=JSON.parse(banner.dataset.statusStrikes || '[]') as Strike[]; const refresh=()=>{const state=computeHeroState(new Date(),strikes); const status=document.querySelector<HTMLElement>('[data-header-status]');if(status)status.textContent=lang==='ca'?({sense_convocatoria:'Sense convocatòria',programada:'Convocada',urgent:'Urgent',en_curs:'En curs',finalitzada:'Finalitzada',cancellada:'Cancel·lada'}[state.kind]):({sense_convocatoria:'Sin convocatoria',programada:'Convocada',urgent:'Urgente',en_curs:'En curso',finalitzada:'Finalizada',cancellada:'Cancelada'}[state.kind]); banner.hidden=state.kind!=='urgent'; if(state.kind==='urgent'){const date=banner.querySelector<HTMLElement>('[data-urgency-date]');const link=banner.querySelector<HTMLAnchorElement>('[data-urgency-link]');if(date)date.textContent=formatMadrid(state.strike.start,lang);if(link)link.href=(lang==='ca'?'/ca/calendari#':'/es/calendario#')+state.strike.id;} if(sticky){const label=sticky.querySelector<HTMLElement>('[data-sticky-label]');const date=sticky.querySelector<HTMLElement>('[data-sticky-date]');if(label)label.textContent=lang==='ca'?({sense_convocatoria:'Cap vaga convocada',programada:'Convocada',urgent:'Urgent',en_curs:'En curs',finalitzada:'Finalitzada',cancellada:'Cancel·lada'}[state.kind]):({sense_convocatoria:'Ninguna huelga convocada',programada:'Convocada',urgent:'Urgente',en_curs:'En curso',finalitzada:'Finalizada',cancellada:'Cancelada'}[state.kind]);if(date)date.textContent=state.kind==='sense_convocatoria'?'':formatMadrid(state.strike.start,lang);} };refresh();setInterval(refresh,60000); }
+ if(hero && sticky && 'IntersectionObserver' in window){new IntersectionObserver(([entry])=>{sticky.hidden=entry.isIntersecting || entry.boundingClientRect.top>0;}).observe(hero);}
+ const dialog=document.querySelector<HTMLDialogElement>('#site-menu'); const open=document.querySelector<HTMLButtonElement>('.menu-open'); const close=dialog?.querySelector<HTMLButtonElement>('.menu-close');
+ open?.addEventListener('click',()=>{dialog?.showModal();open.setAttribute('aria-expanded','true');close?.focus()});
+ close?.addEventListener('click',()=>dialog?.close());
+ dialog?.addEventListener('close',()=>{open?.setAttribute('aria-expanded','false');open?.focus()});
+</script>
