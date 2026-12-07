@@ -1,0 +1,255 @@
+---
+/**
+ * Chat — isla del xat informatiu.
+ *
+ * Reglas visuales (DESIGN.md §13: no hay burbujas):
+ * - Los mensajes no van en burbujas redondeadas ni con avatar.
+ * - Se distinguen por alineación, una regla vertical de 2 px y una
+ *   etiqueta de texto «IA» / «Tu».
+ * - La transparencia (art. 50.1 del Reglamento UE 2024/1689) es un bloque
+ *   permanente ARRIBA: no un tooltip ni un pie que se pierde.
+ *
+ * Comportamiento: proveedor local (reglas, sin red). El adaptador a API
+ * real existe en src/lib/chat.ts y NO está conectado. El aviso «mode
+ * simulat» se ve siempre que el proveedor sea local.
+ */
+import type { Lang } from "../i18n";
+import { t } from "../i18n";
+import type { ChatFacts } from "../lib/chat";
+
+interface Props {
+  lang: Lang;
+  facts: ChatFacts;
+}
+const { lang, facts } = Astro.props;
+const d = t(lang);
+
+/** Los textos de las respuestas viajan como prop serializable. */
+const messages = d.chat.answers;
+---
+<div class="chat" data-chat data-facts={JSON.stringify(facts)} data-messages={JSON.stringify(messages)} data-lang={lang}>
+  <!-- Transparencia permanente: primero, siempre visible. -->
+  <aside class="chat__notice" aria-label={d.chat.transparency}>
+    <p class="chat__notice-title">
+      <span class="chat__badge">{d.chat.ai}</span>
+      {d.chat.transparency}
+    </p>
+    <p class="chat__notice-scope">{d.chat.scope}</p>
+    <p class="chat__notice-mode">
+      <span class="chat__mode">{d.chat.simulated}</span>
+      {d.chat.simulatedDetail}
+    </p>
+  </aside>
+
+  <div class="chat__log" data-chat-log role="log" aria-live="polite" aria-relevant="additions">
+    <div class="msg msg--ai">
+      <p class="msg__label">{d.chat.ai}</p>
+      <p class="msg__text">{messages.greeting}</p>
+    </div>
+  </div>
+
+  <div class="chat__suggestions" data-chat-suggestions>
+    <p class="chat__suggestions-title">{d.chat.suggestionsTitle}</p>
+    <ul class="chips">
+      {d.chat.suggestions.map((s) => (
+        <li><button class="chip" type="button" data-chip>{s}</button></li>
+      ))}
+    </ul>
+  </div>
+
+  <form class="chat__form" data-chat-form>
+    <label class="sr-only" for="chat-input">{d.chat.inputLabel}</label>
+    <input
+      class="input chat__input"
+      id="chat-input"
+      name="message"
+      type="text"
+      autocomplete="off"
+      placeholder={d.chat.placeholder}
+      required
+    />
+    <button class="btn btn--primary" type="submit">{d.chat.send}</button>
+  </form>
+</div>
+
+<style>
+  .chat {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 46rem;
+  }
+  /* Bloque de transparencia: marco de tinta, no tarjeta de colores. */
+  .chat__notice {
+    border: var(--rule) solid var(--ink);
+    padding: var(--space-4);
+    display: grid;
+    gap: var(--space-2);
+    background: var(--paper-sunk);
+  }
+  .chat__notice-title {
+    font-size: var(--step-0);
+    font-weight: var(--weight-ui-strong);
+    line-height: 1.35;
+  }
+  .chat__badge {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--step--1);
+    padding: 0 var(--space-2);
+    margin-right: var(--space-2);
+    letter-spacing: 0.04em;
+  }
+  .chat__notice-scope,
+  .chat__notice-mode {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: 60ch;
+  }
+  .chat__mode {
+    display: inline-block;
+    border: var(--rule) dashed var(--ink);
+    padding: 0 var(--space-2);
+    margin-right: var(--space-2);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink);
+  }
+
+  .chat__log {
+    display: grid;
+    gap: var(--space-4);
+    min-height: 8rem;
+  }
+  /* Mensaje: etiqueta + regla + texto. Sin burbuja, sin avatar. */
+  .msg {
+    display: grid;
+    gap: var(--space-1);
+    padding-left: var(--space-3);
+    border-left: var(--rule) solid var(--ink);
+    max-width: 40rem;
+  }
+  .msg--you {
+    border-left-color: var(--ink-mute);
+    margin-left: auto;
+    text-align: right;
+    padding-left: 0;
+    padding-right: var(--space-3);
+    border-left: 0;
+    border-right: var(--rule) solid var(--ink-mute);
+  }
+  .msg--refusal {
+    border-left-style: dashed;
+  }
+  .msg__label {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+  }
+  .msg__text {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+  }
+  .msg--you .msg__text {
+    font-family: var(--font-display);
+    font-weight: var(--weight-ui-strong);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  /* Chips: rectángulos de 2 px de radio, no píldoras. */
+  .chip {
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    text-align: left;
+  }
+  .chip:hover {
+    background: var(--mark);
+  }
+  .chat__suggestions-title {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+  }
+  .chat__form {
+    display: flex;
+    gap: var(--space-2);
+    align-items: stretch;
+  }
+  .chat__input {
+    flex: 1;
+  }
+</style>
+
+<script>
+  import { createLocalProvider, type ChatFacts, type ChatMessages } from "../lib/chat";
+
+  const root = document.querySelector<HTMLElement>("[data-chat]");
+  if (root) {
+    const facts = JSON.parse(root.dataset.facts ?? "{}") as ChatFacts;
+    const messages = JSON.parse(root.dataset.messages ?? "{}") as ChatMessages;
+    const lang = root.dataset.lang === "es" ? "es" : "ca";
+    const provider = createLocalProvider(facts, messages);
+
+    const log = root.querySelector<HTMLElement>("[data-chat-log]");
+    const form = root.querySelector<HTMLFormElement>("[data-chat-form]");
+    const input = root.querySelector<HTMLInputElement>("#chat-input");
+    const suggestions = root.querySelector<HTMLElement>("[data-chat-suggestions]");
+
+    const youLabel = lang === "es" ? "Tú" : "Tu";
+    const aiLabel = lang === "es" ? "IA" : "IA";
+
+    const addMessage = (text: string, from: "you" | "ai", refusal = false) => {
+      if (!log) return;
+      const el = document.createElement("div");
+      el.className = `msg msg--${from}${refusal ? " msg--refusal" : ""}`;
+      const label = document.createElement("p");
+      label.className = "msg__label";
+      label.textContent = from === "you" ? youLabel : aiLabel;
+      const body = document.createElement("p");
+      body.className = "msg__text";
+      body.textContent = text;
+      el.append(label, body);
+      log.append(el);
+      el.scrollIntoView({ block: "nearest" });
+    };
+
+    let busy = false;
+    const send = async (text: string) => {
+      const value = text.trim();
+      if (!value || busy) return;
+      busy = true;
+      addMessage(value, "you");
+      suggestions?.setAttribute("hidden", "true");
+      try {
+        const reply = await provider.send(value);
+        addMessage(reply.text, "ai", reply.kind === "refusal");
+      } catch {
+        addMessage(messages.fallback, "ai", true);
+      } finally {
+        busy = false;
+      }
+    };
+
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!input) return;
+      const value = input.value;
+      input.value = "";
+      void send(value);
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-chip]").forEach((chip) => {
+      chip.addEventListener("click", () => void send(chip.textContent ?? ""));
+    });
+  }
+</script>

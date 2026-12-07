@@ -1,0 +1,162 @@
+---
+/**
+ * ReleaseSheet — el último comunicado, presentado como UNA hoja de papel.
+ *
+ * Distinto del sumario por forma y por tipografía: filete de 6 px arriba,
+ * número oficial grande en condensado, texto en Newsreader, y el registro
+ * de cambios resumido. Es la única pieza de la web que se parece a un
+ * documento, y lo hace a propósito.
+ */
+import type { Lang } from "../i18n";
+import { t, localized } from "../i18n";
+import { releasePath } from "../design/routes";
+import type { Release } from "../lib/content";
+import { formatDate } from "../lib/hero-state";
+
+interface Props {
+  lang: Lang;
+  release: Release;
+}
+const { lang, release } = Astro.props;
+const d = t(lang);
+const title = localized(release.title, lang);
+const summary = localized(release.summary, lang);
+---
+<article class="sheet">
+  <div class="sheet__head">
+    <p class="sheet__number num">
+      <span class="sheet__label">{d.releases.number}</span>
+      <span class="sheet__n">{String(release.number).padStart(2, "0")}</span>
+      <span class="sheet__year">/ {release.year}</span>
+    </p>
+    <p class="sheet__date num">
+      {d.common.published} <time datetime={release.publishedAt}>{formatDate(release.publishedAt, lang)}</time>
+    </p>
+  </div>
+
+  <h2 class="sheet__title">
+    <a href={releasePath(lang, release.number)}>{title.text}</a>
+  </h2>
+
+  {title.missing && <p class="sheet__missing">{d.common.translationMissing}</p>}
+
+  <p class="sheet__lead">{summary.text}</p>
+
+  <div class="sheet__foot">
+    <ul class="sheet__changes">
+      {release.canvis.slice(0, 2).map((c) => (
+        <li class="num">
+          <time datetime={c.date}>{c.date.split("-").reverse().join(".")}</time>
+          — {localized(c.note, lang).text}
+        </li>
+      ))}
+    </ul>
+    <a class="sheet__more" href={releasePath(lang, release.number)}>{d.common.readMore}</a>
+  </div>
+</article>
+
+<style>
+  /* La hoja: papel sobre papel-sunk, con filete de tinta de 6 px. Sin
+     sombra ni radio: la separación la hace el color del fondo y la regla. */
+  .sheet {
+    background: var(--paper-sunk);
+    border-top: var(--rule-heavy) solid var(--ink);
+    padding: var(--space-6) var(--space-6) var(--space-8);
+    max-width: var(--sheet-max);
+  }
+  @media (min-width: 768px) {
+    .sheet {
+      padding: var(--space-8) var(--space-12) var(--space-12);
+    }
+  }
+  .sheet__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+    padding-bottom: var(--space-3);
+  }
+  .sheet__number {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .sheet__label {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+  }
+  .sheet__n {
+    font-family: var(--font-display-cond);
+    font-size: var(--step-3);
+    font-weight: var(--weight-display);
+    font-stretch: 62%;
+    line-height: 0.9;
+  }
+  .sheet__year {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+  }
+  .sheet__date {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+  .sheet__title {
+    margin-top: var(--space-4);
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-2);
+    line-height: 1.1;
+    max-width: 30ch;
+  }
+  .sheet__title a:hover {
+    background: var(--mark);
+  }
+  .sheet__missing,
+  .sheet__lead {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    max-width: var(--measure);
+    margin-top: var(--space-3);
+  }
+  .sheet__missing {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    border-left: var(--rule) solid var(--ink);
+    padding-left: var(--space-3);
+    color: var(--ink-soft);
+  }
+  .sheet__foot {
+    margin-top: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    border-top: var(--hairline) solid var(--ink-mute);
+    padding-top: var(--space-3);
+  }
+  .sheet__changes {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: 42ch;
+  }
+  .sheet__more {
+    min-height: var(--tap);
+    display: inline-flex;
+    align-items: center;
+    font-weight: var(--weight-ui-strong);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+  .sheet__more:hover {
+    background: var(--mark);
+  }
+</style>

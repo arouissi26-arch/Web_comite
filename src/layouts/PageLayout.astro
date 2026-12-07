@@ -1,0 +1,183 @@
+---
+/**
+ * PageLayout — esqueleto de todas las páginas del sitio público.
+ *
+ * Orden: skip link → banner de urgencia (si toca) → header → main →
+ * footer → barra de estado + menú.
+ *
+ * Decisiones:
+ * - El estado de la convocatoria se calcula UNA vez aquí, en servidor,
+ *   con `now` fijo por petición. No hay dos componentes que decidan.
+ * - Los datos se leen aquí (no en cada página) para que la cabecera, el
+ *   banner y la barra digan siempre lo mismo que el cartel.
+ * - El modo simulación (?estat=urgent) solo existe en dev/preview: en
+ *   producción se ignora y la URL canónica no lo incluye.
+ * - El JS del sitio son ~40 líneas de vanilla (menú, banner, barra,
+ *   cuenta atrás) más las islas de mapa y chat. Sin React.
+ */
+import BaseLayout from "./BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Menu from "../components/Menu.astro";
+import Footer from "../components/Footer.astro";
+import UrgencyBanner from "../components/UrgencyBanner.astro";
+import StatusBar from "../components/StatusBar.astro";
+import ExampleNotice from "../components/ExampleNotice.astro";
+import { t, type Lang } from "../i18n";
+import { route, type Section } from "../design/routes";
+import type { HeroState } from "../lib/hero-state";
+import { formatDate } from "../lib/hero-state";
+import { getVagues, heroStateFor } from "../lib/content";
+import { stampFor } from "../lib/hero-state";
+
+
+interface Props {
+  lang: Lang;
+  section: Section;
+  title: string;
+  description: string;
+  noindex?: boolean;
+  /** Sufijo de ruta por idioma para canonical/hreflang (fichas). */
+  suffix?: { ca: string; es: string };
+  /** Sin barra de estado (p. ej. 404 o páginas sin convocatoria). */
+  hideStatusBar?: boolean;
+}
+const {
+  lang,
+  section,
+  title,
+  description,
+  noindex = false,
+  suffix,
+  hideStatusBar = false,
+} = Astro.props;
+
+const d = t(lang);
+
+/* ── Estado de la convocatoria (servidor) ──────────────────────────── */
+
+const allVagues = await getVagues();
+
+const now = new Date();
+
+const heroState: HeroState = heroStateFor(lang, allVagues, Astro.url, now);
+
+const state = stampFor(heroState);
+const stateLabel = d.common.strikeStates[state];
+const hasStrike = heroState.kind !== "sense_convocatoria";
+const isUrgent = heroState.kind === "urgent";
+const urgentVaga = heroState.kind === "urgent" ? heroState.vaga : null;
+
+/* Datos de la barra de estado (solo si hay cuenta atrás). */
+const statusDate =
+  "vaga" in heroState ? formatDate(heroState.vaga.startsAt, lang) : "";
+const statusStart = "vaga" in heroState ? heroState.vaga.startsAt : "";
+---
+<BaseLayout {lang} {title} {description} {section} {noindex} {suffix}>
+  {isUrgent && urgentVaga && (
+    <UrgencyBanner
+      lang={lang}
+      startsAt={urgentVaga.startsAt}
+      title={urgentVaga.title}
+      href={route(lang, "calendar")}
+    />
+  )}
+
+  <Header lang={lang} current={section} state={hasStrike ? state : null} stateLabel={stateLabel} />
+
+  <ExampleNotice lang={lang} />
+
+  <main id="contingut" tabindex="-1">
+    <slot />
+  </main>
+
+  <Footer lang={lang} />
+
+  <Menu lang={lang} current={section} state={hasStrike ? state : null} stateLabel={stateLabel} />
+
+  {!hideStatusBar && statusStart && (heroState.kind === "urgent" || heroState.kind === "programada") && (
+    <StatusBar
+      lang={lang}
+      state={state}
+      stateLabel={stateLabel}
+      dateText={statusDate}
+      startsAt={statusStart}
+      countdownText=""
+      href={route(lang, "calendar")}
+    />
+  )}
+
+  <script>
+    // ── Menú móvil ───────────────────────────────────────────────────
+    const dialog = document.querySelector<HTMLDialogElement>("[data-menu]");
+    const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+    const closeBtn = document.querySelector<HTMLButtonElement>("[data-menu-close]");
+
+    if (dialog && toggle) {
+      const open = () => {
+        dialog.showModal();
+        toggle.setAttribute("aria-expanded", "true");
+      };
+      const close = () => {
+        dialog.close();
+        toggle.setAttribute("aria-expanded", "false");
+      };
+      toggle.addEventListener("click", open);
+      closeBtn?.addEventListener("click", close);
+      // El navegador cierra con Esc y devuelve el foco al botón.
+      dialog.addEventListener("close", () =>
+        toggle.setAttribute("aria-expanded", "false"),
+      );
+    }
+
+    // ── Banner de urgencia ──────────────────────────────────────────
+    const banner = document.querySelector<HTMLElement>("[data-banner]");
+    const bannerClose = document.querySelector<HTMLButtonElement>("[data-banner-close]");
+    if (banner && sessionStorage.getItem("ccv-banner-hidden") === "1") banner.hidden = true;
+    bannerClose?.addEventListener("click", () => {
+      if (banner) banner.hidden = true;
+      sessionStorage.setItem("ccv-banner-hidden", "1");
+    });
+
+    // ── Barra de estado ─────────────────────────────────────────────
+    // Aparece cuando el cartel sale de pantalla. Sin IntersectionObserver
+    // no hay barra: no se simula con scroll, que costaría más.
+    const bar = document.querySelector<HTMLElement>("[data-statusbar]");
+    const poster = document.querySelector("[data-hero-poster]");
+    if (bar && poster) {
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry) return;
+          bar.hidden = entry.isIntersecting;
+        },
+        { rootMargin: "-1px 0px 0px 0px", threshold: 0 },
+      );
+      io.observe(poster);
+
+      // Cuenta atrás compacta. Recalcula con la MISMA regla que el
+      // servidor (días/horas, resolución de minutos) cada 60 s.
+      const startsAt = bar.dataset.startsAt;
+      const lang = bar.dataset.lang === "es" ? "es" : "ca";
+      const countdown = bar.querySelector<HTMLElement>("[data-countdown]");
+      if (startsAt && countdown) {
+        const tick = () => {
+          const ms = Date.parse(startsAt) - Date.now();
+          if (Number.isNaN(ms)) return;
+          const minutes = Math.max(0, Math.floor(ms / 60000));
+          const days = Math.floor(minutes / 1440);
+          const hours = Math.floor((minutes % 1440) / 60);
+          const text =
+            days > 0
+              ? lang === "ca"
+                ? `Falten ${days} d i ${hours} h`
+                : `Quedan ${days} d y ${hours} h`
+              : lang === "ca"
+                ? `Falten ${hours} h`
+                : `Quedan ${hours} h`;
+          countdown.textContent = text;
+        };
+        tick();
+        setInterval(tick, 60_000);
+      }
+    }
+  </script>
+</BaseLayout>

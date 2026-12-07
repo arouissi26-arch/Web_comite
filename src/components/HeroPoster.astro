@@ -1,0 +1,180 @@
+---
+/**
+ * HeroPoster — cartel de estado de la home (elemento memorable).
+ *
+ * Composición asimétrica (ver DESIGN.md §9):
+ *   ≥768   fila 1  [ sello + frase · col 1-5 ]   [ datos + CTA · col 9-12 ]
+ *          fila 2  [ NÚMEROS gigantes · col 1-7 ]
+ *          fila 3  [ banda de marcador a sangre, cruzando la fecha ]
+ *   móvil  sello → números → banda → datos → CTA
+ *
+ * Máquina de estados: recibe `state` YA calculado (`computeHeroState`).
+ * Este componente no decide nada: solo pinta. La isla (hero-tick.ts) solo
+ * actualiza la cifra cada minuto; el HTML llega con el valor correcto.
+ *
+ * Superficies: paper (programada), --alert (urgent), tinta (en curs).
+ * Una sola banda de marcador por vista: la del cartel.
+ */
+import type { Lang } from "../i18n";
+import { t } from "../i18n";
+
+import { route } from "../design/routes";
+import { isMarked } from "../design/strike-state";
+import { stampFor, countdownLabel, formatDate, formatTime } from "../lib/hero-state";
+import type { HeroState } from "../lib/hero-state";
+import StatusStamp from "./StatusStamp.astro";
+import Button from "./Button.astro";
+
+interface Props {
+  lang: Lang;
+  state: HeroState;
+  /** Última actualización de contenido (ISO), para el estado sin vaga. */
+  lastUpdated: string;
+}
+const { lang, state, lastUpdated } = Astro.props;
+const d = t(lang);
+
+const surface =
+  state.kind === "urgent" ? "poster--urgent on-alert" : state.kind === "en_curs" ? "poster--curs on-ink" : "";
+
+const hasVaga = "vaga" in state;
+const vaga = hasVaga ? state.vaga : null;
+const stamp = hasVaga ? stampFor(state) : null;
+const marked = stamp ? isMarked(stamp) : false;
+
+/* Cuenta atrás: solo si el estado tiene cifra (convocada/urgent). */
+const countdown =
+  state.kind === "programada" || state.kind === "urgent"
+    ? { days: state.days, hours: state.hours }
+    : null;
+
+/** Cifra grande: días si hay más de 1, horas si es el último día. */
+const bigNumber = countdown
+  ? countdown.days >= 1
+    ? String(countdown.days)
+    : String(countdown.hours)
+  : null;
+const bigUnit = countdown ? (countdown.days >= 1 ? "dies" : "h") : null;
+
+/** Texto accesible de la cuenta atrás. */
+const srLabel = countdownLabel(state, d.hero);
+
+/** Frase de contexto: informa, no persuade. */
+const caption = (() => {
+  switch (state.kind) {
+    case "programada":
+    case "urgent":
+      return "";
+    case "en_curs":
+      return d.hero.underway;
+    case "finalitzada":
+      return d.hero.finished;
+    case "cancellada":
+      return d.hero.cancelled;
+    case "pendent":
+      return d.hero.pendingDetail;
+    case "sense_convocatoria":
+      return d.hero.noneDetail;
+  }
+})();
+
+const stampLabel = stamp ? d.common.strikeStates[stamp] : "";
+
+/** Datos del cartel. */
+const dateValue = vaga ? formatDate(vaga.startsAt, lang) : "";
+const timeValue = vaga ? `${formatTime(vaga.startsAt)} h` : "";
+const placeValue = vaga?.place ?? "";
+const vagaTitle = vaga?.title ?? "";
+
+const ctaHref = vaga ? route(lang, "calendar") : route(lang, "subscribe");
+const ctaLabel = vaga
+  ? state.kind === "urgent"
+    ? d.hero.ctaPending
+    : d.hero.cta
+  : d.hero.subscribeCta;
+---
+<section
+  class:list={["poster", surface]}
+  data-hero-poster
+  data-starts-at={vaga?.startsAt ?? ""}
+  data-lang={lang}
+  aria-labelledby="hero-title"
+>
+  <div class="container">
+    <div class="poster__grid">
+      <!-- Columna izquierda: sello + titular -->
+      <div class="poster__head">
+        {stamp ? (
+          <StatusStamp state={stamp} label={stampLabel} />
+        ) : (
+          <p class="poster__none">{d.hero.none}</p>
+        )}
+        <h1 id="hero-title" class="poster__title">
+          {vaga ? vagaTitle : d.hero.none}
+        </h1>
+        {caption && <p class="poster__caption">{caption}</p>}
+      </div>
+
+      <!-- Cifra gigante: SOLO si hay cuenta atrás -->
+      {countdown && (
+        <p class="poster__count num">
+          <span aria-hidden="true" data-hero-number>{bigNumber}</span>
+          <span class="poster__unit" aria-hidden="true">{bigUnit}</span>
+          <span class="sr-only" data-hero-sr aria-live="polite">{srLabel}</span>
+        </p>
+      )}
+
+      <!-- Banda de marcador: solo datos vigentes y confirmados -->
+      {vaga && (
+        <div class:list={["poster__band", !marked && "poster__band--plain"]}>
+          {marked ? (
+            <p class="mark-band mark-band--cross mark-band--enter num" data-hero-band>
+              <time datetime={vaga.startsAt}>{dateValue}</time>
+            </p>
+          ) : (
+            <p class:list={["poster__plain num", state.kind === "cancellada" && "poster__void"]}>
+              <time datetime={vaga.startsAt}>{dateValue}</time>
+            </p>
+          )}
+        </div>
+      )}
+
+      <!-- Columna derecha: datos + CTA -->
+      <div class="poster__aside">
+        {vaga ? (
+          <dl class="poster__data">
+            <div>
+              <dt>{d.hero.hours}</dt>
+              <dd class="num">{timeValue}</dd>
+            </div>
+            {placeValue && (
+              <div>
+                <dt>{d.hero.concentration}</dt>
+                <dd>{placeValue}</dd>
+              </div>
+            )}
+            {vaga.state === "pendent" && (
+              <div>
+                <dt>{d.calendar.requirementsPending.split(".")[0]}</dt>
+                <dd>{d.common.pending}</dd>
+              </div>
+            )}
+          </dl>
+        ) : (
+          <p class="poster__updated">
+            {d.common.lastUpdated}:
+            <time datetime={lastUpdated}> {formatDate(lastUpdated, lang)}</time>
+          </p>
+        )}
+        <Button
+          href={ctaHref}
+          variant={state.kind === "urgent" ? "alert" : "primary"}
+          lang={lang}
+        >
+          {ctaLabel}
+        </Button>
+      </div>
+    </div>
+
+  </div>
+</section>

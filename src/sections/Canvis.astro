@@ -1,0 +1,127 @@
+---
+/**
+ * Canvis — cuerpo de la página como componente.
+ *
+ * Vive en src/sections/ y no en src/pages/ porque la URL cambia de
+ * slug según el idioma (/ca/calendari ↔ /es/calendario) y Astro toma
+ * el nombre del archivo como segmento de ruta: el despachador
+ * src/pages/[lang]/[seccio].astro resuelve el slug y renderiza esto.
+ */
+/**
+ * Registre de canvis — todo lo publicado y modificado, con fecha.
+ *
+ * Es la prueba pública de la regla «un comunicado no se edita nunca en
+ * silencio»: se listan TODOS los cambios de todos los comunicados, del
+ * más reciente al más antiguo, con enlace al documento.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, localized, type Lang } from "../i18n";
+import { releasePath } from "../design/routes";
+import { getReleases } from "../lib/content";
+import Rule from "../components/Rule.astro";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const releases = await getReleases();
+
+/** Todos los cambios, aplanados y ordenados por fecha descendente. */
+const changes = releases
+  .flatMap((r) =>
+    r.canvis.map((c) => ({
+      date: c.date,
+      note: localized(c.note, lang),
+      number: r.number,
+      year: r.year,
+      title: localized(r.title, lang),
+    })),
+  )
+  .sort((a, b) => b.date.localeCompare(a.date));
+
+function fmt(date: string): string {
+  const [y, m, dd] = date.split("-");
+  return `${dd}.${m}.${y}`;
+}
+---
+<PageLayout lang={lang} section="changelog" title={d.changelog.title} description={d.changelog.meta}>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.changelog.title}</h1>
+    <p class="page-lead">{d.changelog.lead}</p>
+  </div>
+
+  <div class="container changelog">
+    {changes.length === 0 ? (
+      <p>{d.changelog.empty}</p>
+    ) : (
+      <ol class="cl">
+        {changes.map((c) => (
+          <li class="cl__item">
+            <time class="cl__date num" datetime={c.date}>{fmt(c.date)}</time>
+            <div class="cl__body">
+              <p class="cl__note">{c.note.text}</p>
+              <a class="cl__link" href={releasePath(lang, c.number)}>
+                {d.releases.number} {String(c.number).padStart(2, "0")}/{c.year} — {c.title.text}
+              </a>
+            </div>
+          </li>
+        ))}
+      </ol>
+    )}
+    <p class="cl__site-note">{d.changelog.siteNote}</p>
+  </div>
+</PageLayout>
+
+<style>
+  .changelog {
+    padding-block: var(--space-6) var(--section-m);
+    max-width: 52rem;
+  }
+  .cl {
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  .cl__item {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+  }
+  @media (max-width: 480px) {
+    .cl__item {
+      grid-template-columns: 1fr;
+      gap: var(--space-1);
+    }
+  }
+  .cl__date {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+  }
+  .cl__note {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+  }
+  .cl__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    margin-top: var(--space-1);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .cl__link:hover {
+    background: var(--mark);
+  }
+  .cl__site-note {
+    margin-top: var(--space-6);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+</style>

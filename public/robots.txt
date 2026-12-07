@@ -1,0 +1,11 @@
+# robots.txt — CCV
+# Se permite todo: es una web informativa pública y el objetivo es que
+# cualquier persona que busque «vaga institut» encuentre el dato oficial.
+# Un User-agent por familia solo para dejar claro que no hay nada que
+# excluir; el sitemap con alternates ca/es está en /sitemap-index.xml.
+
+User-agent: *
+Allow: /
+Disallow: /ca/_sistema
+
+Sitemap: https://ccv-institut.example/sitemap-index.xml

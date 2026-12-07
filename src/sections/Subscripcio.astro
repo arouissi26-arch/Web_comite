@@ -1,0 +1,112 @@
+---
+/**
+ * Subscripcio — cuerpo de la página como componente.
+ *
+ * Vive en src/sections/ y no en src/pages/ porque la URL cambia de
+ * slug según el idioma (/ca/calendari ↔ /es/calendario) y Astro toma
+ * el nombre del archivo como segmento de ruta: el despachador
+ * src/pages/[lang]/[seccio].astro resuelve el slug y renderiza esto.
+ */
+/**
+ * Subscripció — qué se recibe, consentimiento y estados de doble opt-in.
+ *
+ * La página explica el mecanismo ANTES del formulario: qué llega, con
+ * qué frecuencia (sin inventarla: «solo cuando hay contenido nuevo») y
+ * cómo se da uno de baja. Después, el formulario.
+ *
+ * Estados visibles (mock): pendiente / confirmada / error / baja. El
+ * contrato del servicio real está documentado en README.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, type Lang } from "../i18n";
+import { route } from "../design/routes";
+import SubscribeForm from "../islands/SubscribeForm.astro";
+import Rule from "../components/Rule.astro";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+---
+<PageLayout lang={lang} section="subscribe" title={d.subscribe.title} description={d.subscribe.meta}>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.subscribe.title}</h1>
+    <p class="page-lead">{d.subscribe.lead}</p>
+  </div>
+
+  <div class="container sub-page">
+    <section class="sub-page__what" aria-labelledby="what-title">
+      <h2 id="what-title" class="sub-page__subtitle">{d.subscribe.what}</h2>
+      <ol class="sub-page__list">
+        {d.subscribe.whatItems.map((item, i) => (
+          <li class="sub-page__item">
+            <span class="sub-page__n num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ol>
+      <p class="sub-page__note">{d.subscribe.frequencyNote}</p>
+      <p class="sub-page__note">{d.subscribe.unsubNote}</p>
+    </section>
+
+    <section class="sub-page__form" aria-labelledby="subs-title">
+      <h2 id="subs-title" class="sub-page__subtitle">{d.subscribe.consentLabel}</h2>
+      <SubscribeForm lang={lang} privacyHref={route(lang, "privacy")} />
+    </section>
+  </div>
+</PageLayout>
+
+<style>
+  .sub-page {
+    display: grid;
+    gap: var(--space-12);
+    padding-block: var(--space-6) var(--section-m);
+  }
+  @media (min-width: 1024px) {
+    .sub-page {
+      grid-template-columns: 1fr 1.1fr;
+      gap: var(--space-16);
+    }
+  }
+  .sub-page__subtitle {
+    font-family: var(--font-display);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-2);
+    margin-bottom: var(--space-4);
+  }
+  .sub-page__list {
+    display: grid;
+    border-top: var(--rule) solid var(--ink);
+  }
+  .sub-page__item {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+  }
+  .sub-page__n {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+  }
+  .sub-page__note {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: 46ch;
+  }
+  .sub-page__form {
+    border-top: var(--rule-heavy) solid var(--ink);
+    padding-top: var(--space-4);
+    align-self: start;
+  }
+</style>

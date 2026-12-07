@@ -1,0 +1,125 @@
+---
+/**
+ * StatusBar — barra de estado compacta.
+ *
+ * Aparece cuando el cartel del hero sale de pantalla (IntersectionObserver)
+ * y desaparece cuando vuelve. Regla inferior de 2 px, sin sombra: no es una
+ * tarjeta flotante, es una segunda línea de la cabecera.
+ *
+ * Contenido: sello + fecha + cuenta atrás compacta + enlace. La cuenta se
+ * recalcula en el cliente cada 60 s con la MISMA función pura del servidor
+ * (`tickHero`) para que no haya dos verdades.
+ *
+ * Accesibilidad:
+ * - No hay aria-live por tick. El texto accesible que cambia está en un
+ *   nodo con aria-live="polite" que solo se actualiza cuando cambia el
+ *   MINUTO, no cuando cambia el segundo (no hay segundos).
+ * - La barra en sí no roba el foco ni mueve el layout: se reserva su alto
+ *   con `padding-top` en el contenedor, así que CLS = 0.
+ */
+import type { Lang } from "../i18n";
+import type { StrikeState } from "../design/strike-state";
+import { t } from "../i18n";
+
+interface Props {
+  lang: Lang;
+  state: StrikeState;
+  stateLabel: string;
+  /** Texto de fecha ya formateado en servidor. */
+  dateText: string;
+  /** ISO del inicio, para que la isla recalcule. */
+  startsAt: string;
+  /** Texto de cuenta atrás ya formateado en servidor. */
+  countdownText: string;
+  href: string;
+}
+const { lang, state, stateLabel, dateText, startsAt, countdownText, href } =
+  Astro.props;
+const d = t(lang);
+---
+<div
+  class="statusbar"
+  data-statusbar
+  data-starts-at={startsAt}
+  data-lang={lang}
+  hidden
+>
+  <div class="container statusbar__inner">
+    <span class:list={["statusbar__stamp", `stamp`, `stamp--${state}`]}>
+      {stateLabel}
+    </span>
+    <p class="statusbar__data num">
+      <time datetime={startsAt}>{dateText}</time>
+      <span class="statusbar__sep" aria-hidden="true">—</span>
+      <span data-countdown aria-live="polite">{countdownText}</span>
+    </p>
+    <a class="statusbar__link" href={href}>
+      {state === "urgent" ? d.hero.ctaPending : d.hero.cta}
+    </a>
+  </div>
+</div>
+
+<style>
+  .statusbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: var(--paper);
+    border-bottom: var(--rule) solid var(--ink);
+    z-index: var(--z-bar);
+    min-height: var(--bar-h);
+  }
+  .statusbar[hidden] {
+    display: none;
+  }
+  /* 56 px INCLUYENDO la regla inferior: el hijo descuenta el borde, si no
+     la barra medía 58 y empujaba el contenido fijo 2 px de más. */
+  .statusbar__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: calc(var(--bar-h) - var(--rule));
+  }
+  /* Sello compacto: mismo componente, altura reducida. */
+  .statusbar__stamp {
+    min-height: 2rem;
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.75rem;
+  }
+  .statusbar__data {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    margin-right: auto;
+  }
+  .statusbar__sep {
+    color: var(--ink-mute);
+  }
+  .statusbar__link {
+    display: none;
+    min-height: var(--tap);
+    align-items: center;
+    padding-inline: var(--space-2);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: var(--rule);
+  }
+  .statusbar__link:hover {
+    background: var(--mark);
+  }
+  @media (min-width: 480px) {
+    .statusbar__link {
+      display: inline-flex;
+    }
+  }
+  .statusbar :focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: 2px;
+  }
+</style>

@@ -1,0 +1,10 @@
+---
+/**
+ * Raíz / → /ca/.
+ *
+ * Redirección real en servidor (meta refresh + canonical + enlace), sin
+ * JavaScript: funciona en cualquier hosting estático y en cualquier
+ * navegador. hreflang x-default ya apunta a /ca/ (ver BaseLayout).
+ */
+return Astro.redirect("/ca/", 301);
+---

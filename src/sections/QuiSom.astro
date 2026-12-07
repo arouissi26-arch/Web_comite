@@ -1,0 +1,192 @@
+---
+/**
+ * QuiSom — cuerpo de la página como componente.
+ *
+ * Vive en src/sections/ y no en src/pages/ porque la URL cambia de
+ * slug según el idioma (/ca/calendari ↔ /es/calendario) y Astro toma
+ * el nombre del archivo como segmento de ruta: el despachador
+ * src/pages/[lang]/[seccio].astro resuelve el slug y renderiza esto.
+ */
+/**
+ * Qui som — propósito, neutralidad y miembros.
+ *
+ * Privacidad por defecto: la lista de miembros solo se publica si
+ * la configuración lo permite Y todas las personas han dado su
+ * consentimiento. Si no, se explica por qué no está, en vez de mostrar
+ * una lista vacía sin motivo (que parece un fallo).
+ *
+ * Formato obligatorio: «Nom I. — curs». Sin fotos, sin apellidos
+ * completos, sin redes.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, type Lang } from "../i18n";
+import { route } from "../design/routes";
+import {
+  members,
+  membersListVisible,
+  publishableMembers,
+} from "../design/site-config";
+import Rule from "../components/Rule.astro";
+import Button from "../components/Button.astro";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+
+const purpose =
+  lang === "ca"
+    ? "Exercir d'enllaç informatiu per garantir que tots els estudiants disposin d'informació clara, veraç i actualitzada sobre les convocatòries de vaga estudiantil que es puguin produir durant el curs, així com dels procediments i requisits establerts pel centre per exercir aquest dret correctament."
+    : "Ejercer de enlace informativo para garantizar que todos los estudiantes dispongan de información clara, veraz y actualizada sobre las convocatorias de huelga estudiantil que puedan producirse durante el curso, así como de los procedimientos y requisitos establecidos por el centro para ejercer este derecho correctamente.";
+---
+<PageLayout lang={lang} section="who" title={d.who.title} description={d.who.meta}>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.who.title}</h1>
+    <p class="page-lead">{d.who.lead}</p>
+  </div>
+
+  <div class="container who">
+    <section class="who__purpose" aria-labelledby="who-purpose">
+      <h2 id="who-purpose" class="who__subtitle">{d.who.purposeTitle}</h2>
+      <blockquote class="who__quote">
+        <p>{purpose}</p>
+      </blockquote>
+    </section>
+
+    <section class="who__neutral" aria-labelledby="who-neutral">
+      <h2 id="who-neutral" class="who__subtitle">{d.home.neutralityTitle}</h2>
+      <ul class="who__list">
+        {d.home.neutrality.map((line) => (
+          <li>{line}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="who__members" aria-labelledby="who-members">
+      <h2 id="who-members" class="who__subtitle">{d.who.membersTitle}</h2>
+
+      {membersListVisible ? (
+        <>
+          <ol class="members">
+            {publishableMembers.map((m) => (
+              <li class="members__item">
+                <span class="members__name">{m.name}</span>
+                <span class="members__course">{m.course}</span>
+              </li>
+            ))}
+          </ol>
+          <p class="who__note">{d.who.membersNote}</p>
+        </>
+      ) : (
+        <div class="who__hidden">
+          <p>{d.who.membersHidden}</p>
+          <p class="who__note">{d.who.membersHiddenNote}</p>
+          {members.length > 0 && publishableMembers.length > 0 && (
+            <p class="who__note">{d.who.membersPending}</p>
+          )}
+        </div>
+      )}
+
+      <Button href={route(lang, "contact")} variant="secondary" lang={lang}>
+        {d.who.contactCta}
+      </Button>
+    </section>
+  </div>
+</PageLayout>
+
+<style>
+  .who {
+    display: grid;
+    gap: var(--space-12);
+    padding-block: var(--space-6) var(--section-m);
+  }
+  @media (min-width: 1024px) {
+    .who {
+      grid-template-columns: 1.2fr 1fr;
+      column-gap: var(--space-16);
+      align-items: start;
+    }
+    .who__purpose {
+      grid-row: span 2;
+    }
+  }
+  .who__subtitle {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+    margin-bottom: var(--space-3);
+  }
+  /* La cita va con tinta, NO con una barra amarilla: DESIGN.md §7 reserva
+     el marcador para subrayar un dato vigente y confirmado, y esto es una
+     frase, no un dato. Además el remake en amarillo como filete lateral es
+     justo el «poster» que el brief descarta. */
+  .who__quote {
+    border-left: var(--rule-heavy) solid var(--ink);
+    padding-left: var(--space-4);
+  }
+  .who__quote p {
+    font-family: var(--font-text);
+    font-size: var(--step-2);
+    line-height: 1.3;
+    max-width: 34ch;
+  }
+  .who__list {
+    display: grid;
+    gap: var(--space-3);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    max-width: var(--measure);
+  }
+  .who__list li {
+    padding-left: var(--space-3);
+    border-left: var(--hairline) solid var(--ink-mute);
+  }
+  .who__members {
+    border-top: var(--rule-heavy) solid var(--ink);
+    padding-top: var(--space-4);
+  }
+  .members {
+    display: grid;
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  .members__item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+    min-height: var(--tap);
+  }
+  .members__name {
+    font-family: var(--font-display);
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step-0);
+  }
+  .members__course {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    font-variant-numeric: tabular-nums;
+  }
+  .who__hidden {
+    display: grid;
+    gap: var(--space-2);
+    border: var(--rule) dashed var(--ink);
+    padding: var(--space-4);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    margin-bottom: var(--space-4);
+  }
+  .who__note {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: 46ch;
+    margin-top: var(--space-2);
+  }
+</style>

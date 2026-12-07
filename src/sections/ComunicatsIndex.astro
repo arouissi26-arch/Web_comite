@@ -1,0 +1,164 @@
+---
+/**
+ * ComunicatsIndex — cuerpo de la página como componente.
+ *
+ * Vive en src/sections/ y no en src/pages/ porque la URL cambia de
+ * slug según el idioma (/ca/calendari ↔ /es/calendario) y Astro toma
+ * el nombre del archivo como segmento de ruta: el despachador
+ * src/pages/[lang]/[seccio].astro resuelve el slug y renderiza esto.
+ */
+/**
+ * Comunicats de premsa — índice como registro.
+ *
+ * El número oficial va grande a la izquierda (Archivo condensado), el
+ * título y el resumen a la derecha. NO es una rejilla de tarjetas: es un
+ * registro, como un libro de actas, que es lo que son.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, localized, type Lang } from "../i18n";
+import { releasePath } from "../design/routes";
+import { getReleases } from "../lib/content";
+import { formatDate } from "../lib/hero-state";
+import Rule from "../components/Rule.astro";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const releases = await getReleases();
+---
+<PageLayout
+  lang={lang}
+  section="releases"
+  title={d.releases.title}
+  description={d.releases.meta}
+>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.releases.title}</h1>
+    <p class="page-lead">{d.releases.lead}</p>
+  </div>
+
+  <div class="container">
+    {releases.length === 0 ? (
+      <p class="registry__empty">{d.releases.empty}</p>
+    ) : (
+      <ol class="registry">
+        {releases.map((r) => {
+          const title = localized(r.title, lang);
+          return (
+            <li class="registry__item">
+              <a class="registry__link" href={releasePath(lang, r.number)}>
+                <span class="registry__number num" aria-hidden="true">
+                  {String(r.number).padStart(2, "0")}
+                </span>
+                <span class="registry__body">
+                  <span class="registry__meta num">
+                    {d.releases.number} {String(r.number).padStart(2, "0")}/{r.year} ·{" "}
+                    <time datetime={r.publishedAt}>{formatDate(r.publishedAt, lang)}</time>
+                    {r.updatedAt && ` · ${d.common.updated} ${formatDate(r.updatedAt, lang)}`}
+                  </span>
+                  <span class="registry__title">{title.text}</span>
+                  <span class="registry__summary">{localized(r.summary, lang).text}</span>
+                </span>
+                <span class="registry__arrow" aria-hidden="true"></span>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    )}
+  </div>
+</PageLayout>
+
+<style>
+  .registry {
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  .registry__item {
+    border-bottom: var(--hairline) solid var(--ink-mute);
+  }
+  .registry__link {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-6);
+    align-items: start;
+  }
+  @media (min-width: 768px) {
+    .registry__link {
+      grid-template-columns: 9rem 1fr 1.5rem;
+      gap: var(--space-8);
+    }
+  }
+  .registry__link:hover {
+    background: var(--mark);
+  }
+  .registry__link:hover .registry__summary,
+  .registry__link:hover .registry__meta {
+    color: var(--ink);
+  }
+  .registry__number {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-display);
+    font-stretch: 62%;
+    font-size: var(--step-4);
+    line-height: 0.8;
+    letter-spacing: -0.03em;
+  }
+  .registry__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .registry__meta {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    font-weight: var(--weight-ui-strong);
+  }
+  .registry__title {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-1);
+    line-height: 1.15;
+    max-width: 40ch;
+  }
+  .registry__summary {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+    max-width: 60ch;
+  }
+  .registry__arrow {
+    display: none;
+    position: relative;
+    width: 1.5rem;
+    height: var(--rule);
+    background: currentColor;
+    align-self: center;
+  }
+  .registry__arrow::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-top: var(--rule) solid currentColor;
+    border-right: var(--rule) solid currentColor;
+    transform: translateY(-50%) rotate(45deg);
+  }
+  @media (min-width: 768px) {
+    .registry__arrow {
+      display: block;
+    }
+  }
+  .registry__empty {
+    padding-block: var(--section-m);
+  }
+</style>

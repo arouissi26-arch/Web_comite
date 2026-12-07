@@ -1,0 +1,65 @@
+---
+/**
+ * 404 — una sola página, en catalán y castellano a la vez.
+ * No hay dos porque el usuario que llega aquí no quiere elegir idioma:
+ * quiere volver. Se muestran los dos textos en paralelo.
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Rule from "../components/Rule.astro";
+import { t } from "../i18n";
+
+const ca = t("ca");
+const es = t("es");
+---
+<BaseLayout
+  lang="ca"
+  section="home"
+  title={ca.notFound.title}
+  description={ca.notFound.meta}
+  noindex
+>
+  <Header lang="ca" current="home" state={null} stateLabel="" />
+  <main id="contingut" tabindex="-1">
+    <div class="page-head container">
+      <Rule size="heavy" />
+      <p class="nf__code num" aria-hidden="true">404</p>
+      <h1 class="page-title">{ca.notFound.title}</h1>
+      <p class="page-lead">{ca.notFound.lead}</p>
+      <p class="nf__alt">{es.notFound.lead}</p>
+      <ul class="nf__links">
+        <li><a class="btn btn--primary" href="/ca/">{ca.notFound.home}</a></li>
+        <li><a class="btn btn--primary" href="/es/">{es.notFound.home}</a></li>
+        <li><a class="btn btn--secondary" href="/ca/calendari/">{ca.notFound.calendar}</a></li>
+      </ul>
+    </div>
+  </main>
+  <Footer lang="ca" />
+</BaseLayout>
+
+<style>
+  .nf__code {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-display);
+    font-stretch: 62%;
+    font-size: var(--step-5);
+    line-height: 0.8;
+    letter-spacing: -0.03em;
+    margin-block: var(--space-4);
+  }
+  .nf__alt {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    margin-top: var(--space-3);
+    max-width: 46ch;
+    color: var(--ink-soft);
+  }
+  .nf__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+</style>

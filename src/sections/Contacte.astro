@@ -1,0 +1,290 @@
+---
+/**
+ * Contacte — cuerpo de la página como componente.
+ *
+ * Vive en src/sections/ y no en src/pages/ porque la URL cambia de
+ * slug según el idioma (/ca/calendari ↔ /es/calendario) y Astro toma
+ * el nombre del archivo como segmento de ruta: el despachador
+ * src/pages/[lang]/[seccio].astro resuelve el slug y renderiza esto.
+ */
+/**
+ * Contacte — formulario + correo genérico en dos columnas (escritorio).
+ *
+ * Validación accesible: resumen de errores al principio (con enlaces a
+ * cada campo), errores asociados por aria-describedby y aria-invalid,
+ * foco al primer error. Nunca valida solo en rojo: el rojo es urgencia.
+ *
+ * Envío: servicio mock. No guarda nada, no envía nada. Se declara.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, type Lang } from "../i18n";
+import { route } from "../design/routes";
+import { contactEmail } from "../design/site-config";
+import Rule from "../components/Rule.astro";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const privacyHref = route(lang, "privacy");
+---
+<PageLayout lang={lang} section="contact" title={d.contact.title} description={d.contact.meta}>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.contact.title}</h1>
+    <p class="page-lead">{d.contact.lead}</p>
+  </div>
+
+  <div class="container contact">
+    <section class="contact__form-col" aria-labelledby="form-title">
+      <h2 id="form-title" class="contact__subtitle">{d.contact.formTitle}</h2>
+
+      <div class="errors" data-errors hidden role="alert" tabindex="-1">
+        <p class="errors__title">{d.contact.errorSummary}</p>
+        <ul class="errors__list" data-errors-list></ul>
+      </div>
+
+      <form class="form" data-contact novalidate>
+        <div class="field">
+          <label class="field-label" for="c-name">
+            {d.contact.name} <span class="field-req">({d.contact.required})</span>
+          </label>
+          <input class="input" id="c-name" name="name" type="text" autocomplete="name" required aria-describedby="c-name-hint" />
+          <p class="field-hint" id="c-name-hint">{d.contact.nameHint}</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="c-email">
+            {d.contact.email} <span class="field-req">({d.contact.required})</span>
+          </label>
+          <input class="input" id="c-email" name="email" type="email" autocomplete="email" required aria-describedby="c-email-hint" />
+          <p class="field-hint" id="c-email-hint">{d.contact.emailHint}</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="c-course">{d.contact.course}</label>
+          <input class="input" id="c-course" name="course" type="text" aria-describedby="c-course-hint" />
+          <p class="field-hint" id="c-course-hint">{d.contact.courseHint}</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="c-message">
+            {d.contact.message} <span class="field-req">({d.contact.required})</span>
+          </label>
+          <textarea class="textarea" id="c-message" name="message" rows="6" required aria-describedby="c-message-hint"></textarea>
+          <p class="field-hint" id="c-message-hint">{d.contact.messageHint}</p>
+        </div>
+
+        <div class="contact__consent">
+          <input type="checkbox" id="c-consent" name="consent" required />
+          <label for="c-consent">
+            {d.contact.consent}{" "}
+            <a class="link" href={privacyHref}>{d.contact.consentLink}</a>
+          </label>
+        </div>
+
+        <div class="contact__submit">
+          <button class="btn btn--primary" type="submit">{d.contact.submit}</button>
+          <p class="contact__status" data-contact-status role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </section>
+
+    <aside class="contact__aside">
+      <h2 class="contact__subtitle">{d.contact.directTitle}</h2>
+      <p class="contact__lead">{d.contact.directLead}</p>
+      {contactEmail ? (
+        <a class="contact__mail" href={`mailto:${contactEmail}`}>{contactEmail}</a>
+      ) : (
+        <p class="contact__pending">{d.contact.emailPending}</p>
+      )}
+      <p class="contact__note">{d.contact.responseTime}</p>
+      <p class="contact__note">{d.contact.privacyNote}</p>
+    </aside>
+  </div>
+</PageLayout>
+
+<script>
+  // Validación accesible + envío mock. Sin datos guardados, sin red.
+  const form = document.querySelector<HTMLFormElement>("[data-contact]");
+  const status = document.querySelector<HTMLElement>("[data-contact-status]");
+  const errorsBox = document.querySelector<HTMLElement>("[data-errors]");
+  const errorsList = document.querySelector<HTMLElement>("[data-errors-list]");
+
+  const fieldLabels: Record<string, string> = {
+    name: "Nom",
+    email: "Correu",
+    message: "Missatge",
+    consent: "Consentiment",
+  };
+  const REQUIRED_MSG = "Camp obligatori";
+  const EMAIL_MSG = "El correu no sembla vàlid";
+  const CONSENT_MSG = "Cal acceptar el consentiment";
+
+  const clearErrors = () => {
+    form?.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+    if (errorsList) errorsList.textContent = "";
+    if (errorsBox) errorsBox.hidden = true;
+  };
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form) return;
+    clearErrors();
+
+    const fields = ["name", "email", "message", "consent"] as const;
+    const issues: { id: string; label: string; message: string }[] = [];
+
+    for (const name of fields) {
+      const el = form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | null;
+      if (!el) continue;
+      const value = name === "consent" ? (el as HTMLInputElement).checked : el.value.trim();
+      if (!value) {
+        issues.push({ id: el.id, label: fieldLabels[name] ?? name, message: name === "consent" ? CONSENT_MSG : REQUIRED_MSG });
+        el.setAttribute("aria-invalid", "true");
+      } else if (name === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value)) {
+        issues.push({ id: el.id, label: fieldLabels[name] ?? name, message: EMAIL_MSG });
+        el.setAttribute("aria-invalid", "true");
+      }
+    }
+
+    if (issues.length && errorsBox && errorsList) {
+      errorsList.textContent = "";
+      for (const issue of issues) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `#${issue.id}`;
+        a.className = "link";
+        a.textContent = `${issue.label}: ${issue.message}`;
+        li.append(a);
+        errorsList.append(li);
+      }
+      errorsBox.hidden = false;
+      errorsBox.focus();
+      return;
+    }
+
+    if (status) status.textContent = "Enviant…";
+    await new Promise((r) => setTimeout(r, 700));
+    if (status) {
+      status.textContent =
+        "Missatge preparat. Aquesta demostració no l'ha enviat enlloc: encara no hi ha servei connectat.";
+      status.dataset.state = "done";
+    }
+    form.reset();
+  });
+</script>
+
+<style>
+  .contact {
+    display: grid;
+    gap: var(--space-12);
+    padding-block: var(--space-6) var(--section-m);
+  }
+  @media (min-width: 1024px) {
+    .contact {
+      grid-template-columns: 1.4fr 1fr;
+      gap: var(--space-16);
+    }
+  }
+  .contact__subtitle {
+    font-family: var(--font-display);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-2);
+    margin-bottom: var(--space-4);
+  }
+  .form {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 36rem;
+  }
+  .field-req {
+    font-weight: var(--weight-ui);
+    color: var(--ink-mute);
+  }
+  .contact__consent {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    font-size: var(--step--1);
+    max-width: 46ch;
+  }
+  .contact__consent input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.15em;
+    accent-color: var(--ink);
+    flex: none;
+  }
+  .contact__submit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .contact__status:not(:empty) {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    border-left: var(--rule-heavy) solid var(--ink);
+    padding-left: var(--space-3);
+    max-width: 34ch;
+  }
+  /* Resumen de errores: marco de tinta, no rojo. */
+  .errors {
+    border: var(--rule) solid var(--ink);
+    border-left-width: var(--rule-heavy);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-6);
+    max-width: 36rem;
+  }
+  .errors__title {
+    font-weight: var(--weight-ui-strong);
+    margin-bottom: var(--space-2);
+  }
+  .errors__list {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--step--1);
+  }
+  .contact__aside {
+    border-top: var(--rule-heavy) solid var(--ink);
+    padding-top: var(--space-4);
+    align-self: start;
+    display: grid;
+    gap: var(--space-3);
+  }
+  .contact__lead {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    max-width: 34ch;
+  }
+  .contact__mail {
+    font-family: var(--font-display);
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step-1);
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 4px;
+    word-break: break-word;
+    min-height: var(--tap);
+    display: inline-flex;
+    align-items: center;
+  }
+  .contact__mail:hover {
+    background: var(--mark);
+  }
+  .contact__pending {
+    font-size: var(--step--1);
+    border: var(--rule) dashed var(--ink);
+    padding: var(--space-2) var(--space-3);
+  }
+  .contact__note {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: 40ch;
+  }
+</style>

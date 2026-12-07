@@ -1,0 +1,15 @@
+# VAGA · exemple d'estat finalitzat, perquè el calendari tingui passat.
+id: vaga-transport-novembre
+title:
+  ca: Aturada del transport públic
+  es: Paro del transporte público
+convocant: Comitès de transport
+state: finalitzada
+startsAt: 2026-11-28T00:00:00+01:00
+endsAt: 2026-11-28T23:59:00+01:00
+causes:
+  - ca: Aturada convocada pels comitès de transport; afecta els desplaçaments al centre.
+    es: Paro convocado por los comités de transporte; afecta los desplazamientos al centro.
+points: []
+example: true
+updatedAt: 2026-11-29T10:00:00+01:00

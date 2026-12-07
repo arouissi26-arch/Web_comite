@@ -1,0 +1,177 @@
+---
+/**
+ * Mapa — cuerpo de la página como componente.
+ *
+ * La URL cambia de idioma a idioma (/ca/mapa ↔ /es/mapa, mismo slug
+ * en este caso) y Astro toma el nombre del archivo como segmento, así
+ * que el despachador src/pages/[lang]/[seccio].astro resuelve la ruta.
+ */
+/**
+ * Mapa de punts de concentració.
+ *
+ * El mapa ocupa la cabecera (a sangre) y la lista va en paralelo en
+ * escritorio, debajo en móvil. La lista es el equivalente accesible y
+ * funciona SIN JavaScript: cada punto tiene su nombre, hora y
+ * coordenadas, y un enlace a OpenStreetMap.
+ *
+ * Leaflet SOLO aquí y como isla client:visible: no cuesta nada en el
+ * resto del sitio. Se carga desde npm (no CDN) y las teselas se piden
+ * solo cuando el usuario ha hecho scroll hasta el mapa.
+ *
+ * Marcadores: L.divIcon con un cuadrado numerado (tinta sobre --mark),
+ * nunca el icono por defecto (rompe rutas de assets en bundlers).
+ * Teselas en escala de grises por CSS para casar con la paleta.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, localized, type Lang } from "../i18n";
+import { getPoints } from "../lib/content";
+import Rule from "../components/Rule.astro";
+import MapIsland from "../islands/MapIsland.astro";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const points = await getPoints();
+
+/** Props serializables para la isla: sin clases ni funciones. */
+const mapPoints = points.map((p, i) => ({
+  n: i + 1,
+  name: localized(p.name, lang).text,
+  lat: p.lat,
+  lng: p.lng,
+  ...(p.time ? { time: p.time } : {}),
+  ...(p.address ? { address: localized(p.address, lang).text } : {}),
+}));
+---
+<PageLayout lang={lang} section="map" title={d.map.title} description={d.map.meta}>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.map.title}</h1>
+    <p class="page-lead">{d.map.lead}</p>
+  </div>
+
+  {mapPoints.length === 0 ? (
+    <p class="container map__empty">{d.map.noPoints}</p>
+  ) : (
+    <div class="map">
+      <!-- El mapa ocupa la cabecera a sangre. Altura reservada: CLS = 0. -->
+      <MapIsland
+        lang={lang}
+        points={mapPoints}
+        height={`var(--map-h)`}
+        client:visible
+        loadingLabel={d.map.loadingMap}
+      />
+
+      <div class="container map__body">
+        <div class="map__list">
+          <h2 class="map__list-title">{d.map.listTitle}</h2>
+          <ol class="points">
+            {mapPoints.map((p) => (
+              <li class="points__item" id={`punt-${p.n}`}>
+                <span class="points__n num" aria-hidden="true">{p.n}</span>
+                <div class="points__body">
+                  <p class="points__name">{p.name}</p>
+                  <p class="points__meta num">
+                    {p.time && <>{p.time} h · </>}
+                    {p.lat.toFixed(4)}, {p.lng.toFixed(4)}
+                    {p.address && <> · {p.address}</>}
+                  </p>
+                  <a
+                    class="points__osm"
+                    href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {d.map.openMap}
+                    <span class="sr-only"> ({d.common.externalLink})</span>
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p class="map__attribution">{d.map.attribution}</p>
+        </div>
+      </div>
+    </div>
+  )}
+</PageLayout>
+
+<style>
+  .map {
+    border-top: var(--rule) solid var(--ink);
+  }
+  .map__body {
+    padding-block: var(--space-8) var(--section-m);
+  }
+  .map__list {
+    max-width: 44rem;
+  }
+  .map__list-title {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    margin-bottom: var(--space-3);
+  }
+  .points {
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  .points__item {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+    scroll-margin-top: var(--scroll-offset);
+  }
+  .points__item:target {
+    background: var(--paper-sunk);
+  }
+  .points__n {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    background: var(--mark);
+    color: var(--ink);
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step--1);
+  }
+  .points__name {
+    font-family: var(--font-display);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-1);
+  }
+  .points__meta {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    margin-top: var(--space-1);
+  }
+  .points__osm {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .points__osm:hover {
+    background: var(--mark);
+  }
+  .map__attribution {
+    margin-top: var(--space-4);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    max-width: var(--measure);
+  }
+  .map__empty {
+    padding-block: var(--section-m);
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+  }
+</style>

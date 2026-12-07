@@ -38,6 +38,10 @@
        Texto largo: Newsreader Variable (wght 200–800).
        Ver fonts.css para los @font-face y DESIGN.md §3. */
     --font-display: "Archivo Variable", "Archivo Fallback", sans-serif;
+    /* Titulares condensados: misma fuente real, reserva con métricas de
+       condensada (evita el salto de líneas antes de cargar). */
+    --font-display-cond: "Archivo Variable", "Archivo Condensed Fallback",
+      "Archivo Fallback", sans-serif;
     --font-text: "Newsreader Variable", "Newsreader Fallback", serif;
 
     /* ── Tipografía · pesos permitidos ─────────────────────────────── */
@@ -119,6 +123,27 @@
 
     /* ── Objetivo táctil mínimo ────────────────────────────────────── */
     --tap: 44px;
+
+    /* ── Estructura de interfaz (tanda 2) ────────────────────────────
+       Alturas de piezas persistentes y de filas de registro. Existen para
+       que la barra de estado, la cabecera y las filas de lista compartan
+       el mismo ritmo vertical y reserven altura desde el primer píxel
+       (CLS = 0). */
+    --header-h: 4rem; /* 64 px, cabecera mínima */
+    --row-h: 3.5rem; /* 56 px, fila de registro enlazada entera */
+    --bar-h: 3.5rem; /* 56 px, barra de estado compacta */
+    --banner-h: auto; /* banner de urgencia: alto según contenido (2 líneas) */
+    --menu-h: 100dvh; /* menú móvil a pantalla completa */
+    --map-h: clamp(22rem, 62vh, 42rem); /* mapa a sangre en la cabecera */
+    --sheet-max: 46rem; /* comunicado como hoja A4 (proporción de lectura) */
+    --scroll-offset: 5rem; /* hueco para anclas con cabecera fija */
+
+    /* ── Capas (z-index) ─────────────────────────────────────────────
+       Escala corta y explícita: evita el 9999 de emergencia. */
+    --z-bar: 20;
+    --z-header: 30;
+    --z-banner: 40;
+    --z-menu: 50;
   }
 
   @media (min-width: 768px) {

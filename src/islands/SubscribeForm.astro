@@ -1,0 +1,157 @@
+---
+/**
+ * SubscribeForm — formulario de subscripción (isla con JS propio).
+ *
+ * Se renderiza completo en servidor y funciona sin JS hasta el submit:
+ * sin JavaScript, el botón muestra el estado "demo" (no envía nada).
+ *
+ * Con JS: valida, llama a SubscriptionService (mock) y pinta el estado
+ * de doble opt-in (pendiente / confirmada / error / baja).
+ *
+ * Sin framework: es un formulario con 4 estados. Una isla de Preact
+ * costaría más KB que este script.
+ */
+import type { Lang } from "../i18n";
+import { t } from "../i18n";
+
+interface Props {
+  lang: Lang;
+  privacyHref: string;
+}
+const { lang, privacyHref } = Astro.props;
+const d = t(lang);
+---
+<form
+  class="sub"
+  data-sub
+  novalidate
+  data-messages={JSON.stringify(d.subscribe.states)}
+>
+  <div class="sub__row">
+    <div class="field sub__field">
+      <label class="field-label" for="sub-email">{d.subscribe.consentLabel}</label>
+      <input
+        class="input"
+        id="sub-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        aria-describedby="sub-consent-hint"
+        placeholder="nom@exemple.cat"
+      />
+    </div>
+    <button class="btn btn--primary sub__submit" type="submit">{d.subscribe.submit}</button>
+  </div>
+
+  <div class="sub__check">
+    <input type="checkbox" id="sub-consent" name="consent" required />
+    <label for="sub-consent">
+      {d.subscribe.consent}{" "}
+      <a class="link" href={privacyHref}>{d.subscribe.consentLink}</a>
+    </label>
+  </div>
+
+  <p class="sub__age" id="sub-consent-hint">
+    {d.subscribe.ageNotice}
+    <span class="sub__pending">{d.subscribe.agePending}</span>
+  </p>
+
+  <p class="sub__status" data-sub-status role="status" aria-live="polite"></p>
+
+  <p class="sub__demo">{d.subscribe.demoNotice}</p>
+</form>
+
+<style>
+  .sub {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 38rem;
+  }
+  .sub__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: flex-end;
+  }
+  .sub__field {
+    flex: 1 1 16rem;
+  }
+  .sub__submit {
+    flex: 0 0 auto;
+  }
+  .sub__check {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    font-size: var(--step--1);
+    max-width: 44ch;
+  }
+  .sub__check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.15em;
+    accent-color: var(--ink);
+    flex: none;
+  }
+  .sub__age,
+  .sub__demo {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: 52ch;
+  }
+  /* El aviso de texto legal pendiente NO se subraya: un subrayado se lee
+     como enlace y aquí no hay nada que clicar. Se marca con corchetes. */
+  .sub__pending::before {
+    content: "[";
+  }
+  .sub__pending::after {
+    content: "]";
+  }
+  /* Estado del envío: marco de tinta, sin color de éxito/error.
+     El rojo está reservado a la urgencia de huelga. */
+  .sub__status:not(:empty) {
+    border-left: var(--rule-heavy) solid var(--ink);
+    padding-left: var(--space-3);
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step-0);
+  }
+  .sub__status[data-state="error"] {
+    border-left-style: dashed;
+  }
+</style>
+
+<script>
+  type State = "idle" | "sending" | "pending" | "confirmed" | "error" | "unsubscribed";
+
+  const form = document.querySelector<HTMLFormElement>("[data-sub]");
+  const status = form?.querySelector<HTMLElement>("[data-sub-status]");
+
+  // Los textos vienen del servidor (i18n): el script no tiene cadenas.
+  const messages = JSON.parse(form?.dataset.messages ?? "{}") as Record<
+    Exclude<State, "idle">,
+    string
+  >;
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form || !status) return;
+    const data = new FormData(form);
+    const email = String(data.get("email") ?? "").trim();
+    const consent = data.get("consent") === "on";
+
+    if (!email || !email.includes("@") || !consent) {
+      status.dataset.state = "error";
+      status.textContent = messages.error;
+      return;
+    }
+
+    status.dataset.state = "sending";
+    status.textContent = messages.sending;
+
+    // Mock del servicio (el real está documentado en README, no conectado).
+    await new Promise((r) => setTimeout(r, 600));
+    status.dataset.state = "pending";
+    status.textContent = messages.pending;
+  });
+</script>

@@ -1,0 +1,30 @@
+---
+/**
+ * Ficha de un comunicado: /ca/comunicats/02/ y /es/comunicados/02/.
+ *
+ * El número va con dos cifras en la URL (02) y el slug de la sección sale
+ * de `slugs.releases`, igual que en el índice: una sola fuente de rutas.
+ */
+import type { GetStaticPaths } from "astro";
+import { getCollection } from "astro:content";
+import { languages, type Lang } from "../../../i18n";
+import { slugs } from "../../../design/routes";
+import ComunicatDetall from "../../../sections/ComunicatDetall.astro";
+
+export const getStaticPaths = (async () => {
+  const releases = await getCollection("comunicats");
+  return languages.flatMap((lang) =>
+    releases.map((r) => ({
+      params: {
+        lang,
+        seccio: slugs.releases[lang],
+        num: String(r.data.number).padStart(2, "0"),
+      },
+    })),
+  );
+}) satisfies GetStaticPaths;
+
+const lang = Astro.params.lang as Lang;
+const num = Astro.params.num;
+---
+<ComunicatDetall lang={lang} num={num} />

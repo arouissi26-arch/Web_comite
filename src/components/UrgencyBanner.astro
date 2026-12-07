@@ -1,0 +1,140 @@
+---
+/**
+ * UrgencyBanner — aviso global de convocatoria (<48 h).
+ *
+ * Va ANTES del header, empuja el contenido (no es fijo: no tapa nada).
+ * Fondo --alert con texto --on-alert (5,02:1). La fecha y la hora van
+ * marcadas (único dato de la banda). No persuade: dice qué pasa y cuándo.
+ *
+ * Se puede cerrar durante la sesión (sessionStorage). Si no hay JS, se
+ * queda visible: es información, no un estorbo.
+ */
+import { t, type Lang } from "../i18n";
+import { formatDate, formatTime } from "../lib/hero-state";
+
+interface Props {
+  lang: Lang;
+  /** ISO del inicio de la convocatoria urgente. */
+  startsAt: string;
+  title: string;
+  href: string;
+}
+const { lang, startsAt, title, href } = Astro.props;
+const d = t(lang);
+---
+<div class="banner on-alert" data-banner role="region" aria-label={d.urgency.label}>
+  <div class="container banner__inner">
+    <p class="banner__lead">
+      <span class="banner__tag">{d.urgency.label}</span>
+      <span class="banner__text">{d.urgency.lead}: {title}</span>
+    </p>
+    <p class="banner__when num">
+      <time datetime={startsAt}>{formatDate(startsAt, lang)}</time>
+      <span aria-hidden="true"> · </span>
+      <span>{formatTime(startsAt)} h</span>
+    </p>
+    <a class="banner__link" href={href}>{d.urgency.action}</a>
+    <button class="banner__close" type="button" data-banner-close>
+      <span class="banner__close-label">{d.urgency.dismiss}</span>
+      <span class="banner__close-x" aria-hidden="true"></span>
+    </button>
+  </div>
+</div>
+
+<style>
+  .banner {
+    border-bottom: var(--rule) solid var(--on-alert);
+    position: relative;
+    z-index: var(--z-banner);
+  }
+  .banner[hidden] {
+    display: none;
+  }
+  .banner__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-3);
+  }
+  .banner__lead {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step-0);
+  }
+  /* La etiqueta va en blanco con borde, no en marcador: el amarillo no
+     entra aquí porque solo subraya datos. */
+  .banner__tag {
+    font-size: var(--step--1);
+    border: var(--rule) solid var(--on-alert);
+    padding: 0 var(--space-2);
+  }
+  .banner__when {
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step-0);
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 3px;
+  }
+  .banner__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background: var(--on-alert);
+    color: var(--alert);
+    font-weight: var(--weight-ui-strong);
+    border-radius: var(--radius-ui);
+  }
+  .banner__link:hover {
+    background: var(--alert);
+    color: var(--on-alert);
+    outline: var(--rule) solid var(--on-alert);
+  }
+  .banner__close {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: var(--space-2);
+    margin-left: auto;
+    border: var(--rule) solid var(--on-alert);
+    border-radius: var(--radius-ui);
+    color: var(--on-alert);
+  }
+  .banner__close:hover {
+    background: var(--on-alert);
+    color: var(--alert);
+  }
+  .banner__close-label {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+  }
+  /* X de dos reglas giradas: icono propio. */
+  .banner__close-x {
+    position: relative;
+    width: 0.875rem;
+    height: var(--rule);
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+  .banner__close-x::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    transform: rotate(90deg);
+  }
+  @media (max-width: 640px) {
+    .banner__close-label {
+      display: none;
+    }
+    .banner__inner {
+      gap: var(--space-2);
+    }
+  }
+</style>

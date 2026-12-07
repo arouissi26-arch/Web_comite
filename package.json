@@ -10,7 +10,13 @@
     "check": "astro check",
     "lint": "eslint .",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "shots": "node scripts/shot.mjs"
+    "check:content": "node scripts/content-check.mjs",
+    "shots": "node scripts/_shoot.mjs",
+    "shots:flow": "node scripts/_flow.mjs",
+    "perf": "node scripts/_perf.mjs",
+    "og": "node scripts/og.mjs",
+    "test": "vitest run",
+    "verify": "npm run lint && npm run check && npm run test && npm run check:tokens && npm run check:content && npm run build"
   },
   "repository": {
     "type": "git",
@@ -27,16 +33,19 @@
     "@astrojs/check": "^0.9.12",
     "@astrojs/sitemap": "^3.7.7",
     "astro": "^7.4.1",
+    "leaflet": "^1.9.4",
     "typescript": "^6.0.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@sparticuz/chromium": "^131.0.1",
+    "@types/leaflet": "^1.9.23",
     "eslint": "^10.16.0",
     "eslint-plugin-astro": "^3.2.3",
     "globals": "^17.15.0",
     "puppeteer-core": "^23.11.1",
     "serve": "^14.2.4",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   }
 }

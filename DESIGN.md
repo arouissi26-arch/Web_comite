@@ -260,6 +260,34 @@ del espécimen (`docs/DISENO.md` §5).
    finalizada y cancelada van sin amarillo; la cancelada, tachada.
 7. **Tablas de más de 3 columnas se apilan por debajo de 768 px.**
 
+Correcciones de la tanda 2 (revisar las capturas a 320/390/768/1024/1440):
+
+8. **La cabecera de página interior es un componente, no un accidente.**
+   `.page-head` + `.page-title` + `.page-lead`: regla gruesa, titular en
+   condensada `--step-3/4` y entradilla a `--measure`. Sin ella, diez
+   páginas abrían con un H1 del tamaño del cuerpo pegado a la regla.
+9. **Los rótulos de sección van en caja baja.** Ni `text-transform:
+   uppercase` ni `letter-spacing` de eyebrow: el sistema no usa versalitas
+   de adorno (§13). Excepción: los sellos de estado, que son un timbre.
+10. **El amarillo nunca es texto ni filete lateral.** Solo relleno detrás
+    de un dato, o subrayado de un dato (§7). Ni citas, ni rótulos, ni
+    avisos legales: para eso, papel sobre tinta o `--ink-mute`.
+11. **Nada de aforo doble en el cierre de sección.** El cartel no repite
+    `--section-m` abajo si la sección siguiente ya trae su padding: la
+    suma (224 px) se lee como un hueco, no como ritmo.
+12. **A ≥1024 una sección no puede quedarse en media pantalla.** Si la
+    pieza es una hoja (comunicado) o una cita larga, ocupa la rejilla y
+    el rótulo pasa al margen; nunca una columna de 40ch con 600 px vacíos
+    a su derecha.
+13. **Los datos que viajan a una isla no llevan funciones.** La isla los
+    recibe por `JSON.stringify`, que borra las funciones: las plantillas
+    de texto usan `{marcador}` + `fill()`. Un `nextStrike: (d) => …` hacía
+    que el xat contestara siempre «no tengo esa información».
+14. **Toda cifra de rendimiento se mide, no se estima.** `_perf.mjs`
+    (js gzip por página, LCP, CLS) y `_flow.mjs` (menú abierto, xat,
+    errores de formulario, mapa) forman el bucle; si una medición no se
+    puede hacer en el entorno, se declara pendiente en vez de suponerla.
+
 <!-- Ejemplo de formato:
 - **Defecto:** el CTA desaparecía sobre la sección invertida.
   **Regla:** las superficies de sección usan `.on-ink`/`.on-alert`, que ya

@@ -1,0 +1,56 @@
+---
+/**
+ * ExampleNotice — aviso global de datos de muestra.
+ *
+ * Fuera de producción, cualquier página con `example: true` muestra este
+ * aviso: la web funciona con datos reales o no funciona.
+ * En producción este componente no renderiza nada (`dataMode === "real"`),
+ * y además el build ya ha fallado si quedaba algún dato de ejemplo.
+ *
+ * Forma: banda de papel hundido, regla superior de 2 px y una marca a la
+ * izquierda. NO es amarilla: el marcador no se gasta en metadatos.
+ */
+import { t, type Lang } from "../i18n";
+import { isExample } from "../design/site-config";
+
+interface Props {
+  lang: Lang;
+  /** Texto alternativo (p. ej. el aviso largo de una página concreta). */
+  text?: string;
+}
+const { lang, text } = Astro.props;
+const d = t(lang);
+---
+{isExample && (
+  <div class="example on-sunk" role="status">
+    <div class="container example__inner">
+      <span class="example__tag">{d.common.exampleBadge}</span>
+      <p class="example__text">{text ?? d.common.exampleNotice}</p>
+    </div>
+  </div>
+)}
+
+<style>
+  .example {
+    border-bottom: var(--rule) solid var(--ink);
+  }
+  .example__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-2);
+  }
+  .example__tag {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    border: var(--rule) solid var(--ink);
+    padding: 0 var(--space-2);
+  }
+  .example__text {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+  }
+</style>

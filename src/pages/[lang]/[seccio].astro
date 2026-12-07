@@ -1,0 +1,77 @@
+---
+/**
+ * Despachador de secciones: una sola ruta dinámica para todo el sitio.
+ *
+ * Por qué: cada sección tiene un slug distinto por idioma
+ * (/ca/calendari ↔ /es/calendario) y Astro deriva la URL del NOMBRE del
+ * archivo. Con un archivo por página, el castellano salía con slugs
+ * catalanes (/es/calendari/). Aquí el slug sale de `slugs` en
+ * src/design/routes.ts, que es la única fuente de las rutas.
+ *
+ * La home NO pasa por aquí: vive en [lang]/index.astro (no tiene segmento
+ * de sección y un parámetro dinámico obligatorio no puede quedarse vacío).
+ *
+ * Lo que NO se hace aquí: calcular datos. Cada sección es un componente
+ * de src/sections/ que recibe `lang` y resuelve lo suyo en servidor.
+ *
+ * Un slug que no existe en ese idioma no genera página (404 real), nunca
+ * una página catalana servida bajo una URL castellana.
+ */
+import type { GetStaticPaths } from "astro";
+import { languages, type Lang } from "../../i18n";
+import { sections, slugs, type Section } from "../../design/routes";
+import Calendari from "../../sections/Calendari.astro";
+import Mapa from "../../sections/Mapa.astro";
+import Xat from "../../sections/Xat.astro";
+import Contacte from "../../sections/Contacte.astro";
+import Subscripcio from "../../sections/Subscripcio.astro";
+import QuiSom from "../../sections/QuiSom.astro";
+import Privacitat from "../../sections/Privacitat.astro";
+import AvisLegal from "../../sections/AvisLegal.astro";
+import Canvis from "../../sections/Canvis.astro";
+
+/** Sección sin ficha de detalle (los comunicados se sirven aparte). */
+// Los comunicados se sirven desde [seccio]/index.astro y [seccio]/[num].astro
+// porque tienen dos niveles de URL; aquí no pintamos nada de esa sección.
+const rendered = {
+  calendar: Calendari,
+  map: Mapa,
+  chat: Xat,
+  contact: Contacte,
+  subscribe: Subscripcio,
+  who: QuiSom,
+  privacy: Privacitat,
+  legal: AvisLegal,
+  changelog: Canvis,
+} as const;
+
+type RenderedSection = Exclude<Section, "releases" | "home">;
+
+interface StaticPath {
+  params: { lang: Lang; seccio: string };
+  props: { section: RenderedSection; lang: Lang };
+}
+
+export const getStaticPaths = (() => {
+  const paths: StaticPath[] = [];
+  for (const lang of languages) {
+    for (const section of sections) {
+      if (section === "home" || section === "releases") continue;
+      paths.push({
+        params: { lang, seccio: slugs[section][lang] },
+        props: { section, lang },
+      });
+    }
+  }
+  return paths;
+}) satisfies GetStaticPaths;
+
+interface Props {
+  section: RenderedSection;
+  lang: Lang;
+}
+const { section, lang } = Astro.props;
+const Page = rendered[section];
+---
+
+<Page lang={lang} />

@@ -1,0 +1,152 @@
+---
+/**
+ * Summary — sumario de acceso rápido 01–05.
+ *
+ * Filas a ancho completo separadas por reglas (NO tarjetas: eso sería el
+ * patrón genérico que este sistema evita). Cada fila:
+ *   [número] [título] ............ [dato vivo] [flecha]
+ * La fila ENTERA es el enlace (≥56 px de alto, todo el ancho).
+ *
+ * El dato vivo es lo que hace útil el bloque: próxima fecha, último
+ * número de comunicado, punto de concentración principal.
+ */
+import type { Lang } from "../i18n";
+import { t } from "../i18n";
+
+export interface SummaryRow {
+  n: string;
+  title: string;
+  hint: string;
+  value: string;
+  href: string;
+  /** Ancho del dato: fechas largas no deben romper la fila. */
+  numeric?: boolean;
+}
+
+interface Props {
+  lang: Lang;
+  rows: SummaryRow[];
+}
+const { lang, rows } = Astro.props;
+const d = t(lang);
+---
+<nav class="summary" aria-label={d.home.summaryLabel}>
+  <ol class="summary__list">
+    {rows.map((row) => (
+      <li>
+        <a class="summary__row" href={row.href}>
+          <span class="summary__num num" aria-hidden="true">{row.n}</span>
+          <span class="summary__body">
+            <span class="summary__title">{row.title}</span>
+            <span class="summary__hint">{row.hint}</span>
+          </span>
+          {row.value && (
+            <span class:list={["summary__value", row.numeric && "num"]}>{row.value}</span>
+          )}
+          <span class="summary__arrow" aria-hidden="true"></span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  /* Regla de 6 px: es la apertura del bloque, no un adorno. */
+  .summary__list {
+    border-top: var(--rule-heavy) solid var(--ink);
+  }
+  .summary__row {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr auto 1.25rem;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--row-h);
+    padding-block: var(--space-3);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+  }
+  .summary__row:hover,
+  .summary__row:focus-visible {
+    background: var(--mark);
+  }
+  .summary__row:hover .summary__hint,
+  .summary__row:hover .summary__num {
+    color: var(--ink);
+  }
+  .summary__num {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+    align-self: start;
+    padding-top: 0.35em;
+  }
+  .summary__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .summary__title {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-1);
+    line-height: 1.15;
+  }
+  .summary__hint {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+  .summary__value {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    text-align: right;
+    max-width: 12rem;
+  }
+  /* Flecha dibujada con reglas: 2 px, sin librería de iconos. */
+  .summary__arrow {
+    position: relative;
+    width: 1.25rem;
+    height: var(--rule);
+    background: currentColor;
+    justify-self: end;
+  }
+  .summary__arrow::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-top: var(--rule) solid currentColor;
+    border-right: var(--rule) solid currentColor;
+    transform: translateY(-50%) rotate(45deg);
+    transform-origin: center;
+  }
+  /* En móvil el dato vivo baja a una segunda línea: no se comprime el
+     título ni se parte la fecha. */
+  @media (max-width: 560px) {
+    .summary__row {
+      grid-template-columns: 2rem 1fr 1.25rem;
+      grid-template-areas:
+        "n body arrow"
+        ". value arrow";
+      row-gap: var(--space-1);
+    }
+    .summary__num {
+      grid-area: n;
+    }
+    .summary__body {
+      grid-area: body;
+    }
+    .summary__value {
+      grid-area: value;
+      text-align: left;
+      max-width: none;
+    }
+    .summary__arrow {
+      grid-area: arrow;
+    }
+  }
+</style>

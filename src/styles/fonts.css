@@ -19,6 +19,10 @@
  * - Sin itálica de Archivo (display/UI nunca va en itálica: ahorra ~190 KB).
  *   Newsreader sí lleva itálica (citas en comunicados).
  *
+ * Fallbacks: dos familias sinápticas, una para texto (Archivo Fallback,
+ * size-adjust 100 %) y otra para titulares condensados (Archivo
+ * Condensed Fallback, 67 %). Ver tokens.css --font-display-cond.
+ *
  * Precarga: solo 2 woff2 (Archivo latin + Newsreader latin), en BaseLayout.
  * Los latin-ext se descargan únicamente si aparece ŀ en la página.
  */
@@ -99,16 +103,47 @@
   @font-face {
     font-family: "Archivo Fallback";
     font-display: swap;
-    src: local("Arial"), local("Helvetica Neue"), sans-serif;
+    /* Varios nombres: Arial (Windows/macOS), Roboto (Android), Liberation
+       Sans y Noto (Linux). Si ninguno existe, el navegador ignora el
+       @font-face entero —y con él los overrides—, así que cuantos más
+       nombres, más casos cubiertos. */
+    src: local("Arial"), local("Helvetica Neue"), local("Roboto"),
+      local("Liberation Sans"), local("Noto Sans"), sans-serif;
     ascent-override: 87.8%;
     descent-override: 21%;
     line-gap-override: 0%;
     size-adjust: 100%;
   }
+  /* Fallback MEDIDO para el Archivo condensado (wdth 62–85 %, el de los
+     titulares de cartel). Con el ajuste normal, un titular condensado
+     ocupa ~1,48 veces más ancho en Arial que en Archivo: el h2 «Per a què
+     existeix aquest web» pasaba de 4 líneas a 2 al cargar la fuente y
+     empujaba la sección 85 px (el único CLS de la web: 0,053 en /ca/).
+     Medido con el mismo texto a wdth 75 % y 40 px: 481 px con Archivo
+     frente a 680 px con la sans genérica que usa Chromium cuando no hay
+     Arial/Roboto instalados → 481/680 = 71 %. En Windows/macOS el
+     fallback real es Arial (algo más estrecha que DejaVu), así que 71 %
+     es una reserva conservadora.
+     LÍMITE CONOCIDO: el Chromium del entorno de capturas ignora
+     ascent-override/descent-override/size-adjust (comprobado: cambiar
+     size-adjust de 50 % a 100 % no altera el ancho), así que aquí NO se
+     puede verificar que la reserva funcione. Es la técnica estándar y en
+     navegadores reales sí aplica; queda como pendiente de comprobar en un
+     equipo con Arial o Roboto instalados. */
+  @font-face {
+    font-family: "Archivo Condensed Fallback";
+    font-display: swap;
+    src: local("Arial"), local("Helvetica Neue"), local("Roboto"),
+      local("Liberation Sans"), local("Noto Sans"), sans-serif;
+    ascent-override: 87.8%;
+    descent-override: 21%;
+    line-gap-override: 0%;
+    size-adjust: 71%;
+  }
   @font-face {
     font-family: "Newsreader Fallback";
     font-display: swap;
-    src: local("Georgia"), local("Times New Roman"), serif;
+    src: local("Georgia"), local("Times New Roman"), local("Noto Serif"), serif;
     ascent-override: 73.5%;
     descent-override: 26.5%;
     line-gap-override: 0%;

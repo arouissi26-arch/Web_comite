@@ -1,0 +1,216 @@
+---
+/**
+ * Home (/ca/ y /es/).
+ *
+ * Ritmo vertical deliberado (DESIGN.md §4), cinco bloques, cada uno con
+ * padding distinto: repetir el mismo espaciado cuatro veces seguidas es
+ * justo el anti-patrón que el sistema evita.
+ *   1. HERO-CARTEL          --section-s → --space-8   (grande)
+ *   2. SUMARI 01–05         --section-m                (medio)
+ *   3. ÚLTIM COMUNICAT      --section-l + hoja         (hoja)
+ *   4. PROPÒSIT             a sangre invertida (tinta) (a sangre)
+ *   5. SUBSCRIPCIÓ          --section-xs               (corta)
+ *
+ * La lógica de datos (estado del cartel, próxima fecha, último comunicado)
+ * se resuelve en servidor: cero JS para pintar la home.
+ *
+ * Vive en src/sections/ porque la URL de la home es la raíz de cada idioma
+ * y el despachador src/pages/[lang]/[seccio].astro la sirve cuando no hay
+ * segmento de sección.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import HeroPoster from "../components/HeroPoster.astro";
+import Summary, { type SummaryRow } from "../components/Summary.astro";
+import ReleaseSheet from "../components/ReleaseSheet.astro";
+import PurposeSection from "../components/PurposeSection.astro";
+import SubscribeForm from "../islands/SubscribeForm.astro";
+import { t, localized, type Lang } from "../i18n";
+import { route } from "../design/routes";
+import {
+  getVagues,
+  getReleases,
+  getPoints,
+  getLastUpdated,
+  heroStateFor,
+} from "../lib/content";
+import { formatDate } from "../lib/hero-state";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+
+const [allVagues, releases, points, lastUpdated] = await Promise.all([
+  getVagues(),
+  getReleases(),
+  getPoints(),
+  getLastUpdated(),
+]);
+const now = new Date();
+const heroState = heroStateFor(lang, allVagues, Astro.url, now);
+
+const next = allVagues.find(
+  (v) => Date.parse(v.startsAt) > now.getTime() && v.state !== "cancelada",
+);
+const latest = releases[0];
+const mainPoint = points[0];
+
+/**
+ * El propósito se cita literal: es el texto que la comisión quiere que se
+ * pueda copiar en un comunicado, no un eslogan de portada.
+ */
+const purpose =
+  lang === "ca"
+    ? "Exercir d'enllaç informatiu per garantir que tots els estudiants disposin d'informació clara, veraç i actualitzada sobre les convocatòries de vaga estudiantil que es puguin produir durant el curs, així com dels procediments i requisits establerts pel centre per exercir aquest dret correctament."
+    : "Ejercer de enlace informativo para garantizar que todos los estudiantes dispongan de información clara, veraz y actualizada sobre las convocatorias de huelga estudiantil que puedan producirse durante el curso, así como de los procedimientos y requisitos establecidos por el centro para ejercer este derecho correctamente.";
+const process =
+  lang === "ca"
+    ? "Quan organitzacions com el Sindicat d'Estudiants convoquen una vaga, la comissió s'encarrega d'informar i comunicar a tot l'alumnat sobre la vaga i els objectius i causes que té."
+    : "Cuando organizaciones como el Sindicato de Estudiantes convoquen una huelga, la comisión se encarga de informar y comunicar a todo el alumnado sobre la huelga y los objetivos y causas que tiene.";
+
+const rows: SummaryRow[] = [
+  {
+    n: "01",
+    title: d.home.rows.calendar.title,
+    hint: d.home.rows.calendar.hint,
+    value: next ? formatDate(next.startsAt, lang) : d.common.pending,
+    href: route(lang, "calendar"),
+    numeric: true,
+  },
+  {
+    n: "02",
+    title: d.home.rows.releases.title,
+    hint: d.home.rows.releases.hint,
+    value: latest
+      ? `${d.releases.number} ${String(latest.number).padStart(2, "0")}/${latest.year}`
+      : d.common.pending,
+    href: route(lang, "releases"),
+    numeric: true,
+  },
+  {
+    n: "03",
+    title: d.home.rows.map.title,
+    hint: d.home.rows.map.hint,
+    value: mainPoint ? localized(mainPoint.name, lang).text : d.common.pending,
+    href: route(lang, "map"),
+  },
+  {
+    n: "04",
+    title: d.home.rows.chat.title,
+    hint: d.home.rows.chat.hint,
+    value: d.chat.simulated,
+    href: route(lang, "chat"),
+  },
+  {
+    n: "05",
+    title: d.home.rows.contact.title,
+    hint: d.home.rows.contact.hint,
+    value: d.home.rows.contact.value,
+    href: route(lang, "contact"),
+  },
+];
+---
+<PageLayout lang={lang} section="home" title={d.siteName} description={d.home.metaDescription}>
+  <HeroPoster lang={lang} state={heroState} lastUpdated={lastUpdated} />
+
+  <section class="home-summary section-m" aria-labelledby="sumari-title">
+    <div class="container">
+      {/* Sin regla propia: la lista de filas ya abre con su regla de 6 px.
+          Poner las dos dejaba dos filetes gruesos a 40 px uno de otro. */}
+      <h2 id="sumari-title" class="home-summary__title">{d.home.summaryLabel}</h2>
+      <Summary lang={lang} rows={rows} />
+    </div>
+  </section>
+
+  {latest && (
+    <section class="home-latest section-l" aria-labelledby="latest-title">
+      <div class="container home-latest__inner">
+        <h2 id="latest-title" class="home-latest__title">{d.home.lastRelease}</h2>
+        <ReleaseSheet lang={lang} release={latest} />
+      </div>
+    </section>
+  )}
+
+  <PurposeSection lang={lang} purpose={purpose} process={process} />
+
+  <section class="home-sub section-xs on-sunk" aria-labelledby="sub-title">
+    <div class="container home-sub__inner">
+      <div class="home-sub__text">
+        <h2 id="sub-title" class="home-sub__title">{d.home.subscribeTitle}</h2>
+        <p class="home-sub__lead">{d.home.subscribeLead}</p>
+        <p class="home-sub__minor">{d.subscribe.frequencyNote} {d.subscribe.unsubNote}</p>
+      </div>
+      <SubscribeForm lang={lang} privacyHref={route(lang, "privacy")} />
+    </div>
+  </section>
+</PageLayout>
+
+<style>
+  /* Cada sección con su ritmo: el título no repite el padding de la
+     sección, solo lo abre. */
+  .home-summary__title,
+  .home-latest__title {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    margin-block: 0 var(--space-3);
+  }
+  .home-latest__title {
+    color: var(--ink-soft);
+  }
+  /* A ≥1024 el rótulo de la sección pasa al margen derecho y la hoja ocupa
+     8 columnas: antes la hoja medía 736 px en una pantalla de 1440 y la
+     mitad derecha quedaba vacía (defecto visto en las capturas). El rótulo
+     en el margen es gesto editorial, no relleno. */
+  @media (min-width: 1024px) {
+    .home-latest__inner {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      grid-auto-rows: min-content;
+      column-gap: var(--gutter);
+      align-items: start;
+    }
+    .home-latest__inner > .home-latest__title {
+      grid-column: 9 / -1;
+      grid-row: 1;
+      margin-block: 0 var(--space-4);
+    }
+    .home-latest__inner > :global(.sheet) {
+      grid-column: 1 / span 8;
+      grid-row: 2;
+      max-width: none;
+    }
+  }
+  .home-sub__inner {
+    display: grid;
+    gap: var(--space-6);
+  }
+  @media (min-width: 1024px) {
+    .home-sub__inner {
+      grid-template-columns: 1fr 1.15fr;
+      gap: var(--space-12);
+      align-items: start;
+    }
+  }
+  .home-sub__title {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-2);
+    line-height: 1.1;
+    max-width: 18ch;
+  }
+  .home-sub__lead {
+    margin-top: var(--space-3);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    max-width: 46ch;
+  }
+  .home-sub__minor {
+    margin-top: var(--space-4);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    max-width: 46ch;
+  }
+</style>

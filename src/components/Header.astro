@@ -1,0 +1,235 @@
+---
+/**
+ * Header — cabecera del sitio.
+ *
+ * Composición: wordmark «CCV» con UNA banda de marcador plana detrás de
+ * las letras (la única del sitio fuera del cartel), nombre completo en
+ * --step--1 al lado, y a la derecha el sello de estado compacto + botón
+ * de menú (≥44 px). Regla inferior de 2 px.
+ *
+ * ≥1024: navegación horizontal numerada 01–06 y enlaces legales al pie.
+ * <1024: solo botón de menú (abre Menu.astro).
+ *
+ * No es sticky: la barra de estado (StatusBar) es la que acompaña.
+ */
+import { t, type Lang } from "../i18n";
+import { menuSections, menuIndex, route, type Section } from "../design/routes";
+import StatusStamp from "./StatusStamp.astro";
+import type { StrikeState } from "../design/strike-state";
+
+interface Props {
+  lang: Lang;
+  /** Sección actual, para marcar `aria-current`. */
+  current: Section;
+  /** Estado de la convocatoria vigente (sello compacto). */
+  state: StrikeState | null;
+  stateLabel: string;
+}
+const { lang, current, state, stateLabel } = Astro.props;
+const d = t(lang);
+---
+<header class="site-header">
+  <div class="container header__inner">
+    <a class="brand" href={route(lang, "home")} aria-label={`${d.siteShort} — ${d.siteName}`}>
+      <span class="brand__mark"><span class="brand__word">CCV</span></span>
+      <span class="brand__full">{d.siteName}</span>
+    </a>
+
+    <nav class="nav" aria-label={d.nav.home}>
+      <ul class="nav__list">
+        {menuSections.map((s) => (
+          <li>
+            <a
+              class:list={["nav__link"]}
+              href={route(lang, s)}
+              aria-current={s === current ? "page" : undefined}
+            >
+              <span class="nav__num num" aria-hidden="true">{menuIndex(s)}</span>
+              {d.nav[s]}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="header__tools">
+      {state && (
+        <span class="header__state">
+          <StatusStamp state={state} label={stateLabel} />
+        </span>
+      )}
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="menu-principal"
+        data-menu-toggle
+      >
+        <span class="menu-toggle__label">{d.common.openMenu}</span>
+        <span class="menu-toggle__bars" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    background: var(--paper);
+    border-bottom: var(--rule) solid var(--ink);
+    position: relative;
+    z-index: var(--z-header);
+  }
+  .header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: var(--header-h);
+  }
+
+  /* ── Marca ───────────────────────────────────────────────────────
+     La banda de marcador va DETRÁS de las letras, plana y del ancho
+     del texto: es la única banda del sitio fuera del cartel. */
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+    margin-right: auto;
+  }
+  .brand__mark {
+    position: relative;
+    display: inline-block;
+    padding: 0 var(--space-1);
+  }
+  .brand__mark::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.12em;
+    height: 0.5em;
+    background: var(--mark);
+    z-index: 0;
+  }
+  .brand__word {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-display);
+    font-stretch: 62%;
+    font-size: var(--step-2);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .brand__full {
+    display: none;
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    max-width: 11rem;
+    line-height: 1.2;
+  }
+  @media (min-width: 768px) {
+    .brand__full {
+      display: block;
+    }
+  }
+
+  /* ── Navegación de escritorio ─────────────────────────────────── */
+  .nav {
+    display: none;
+  }
+  .nav__list {
+    display: flex;
+    gap: var(--space-4);
+  }
+  .nav__link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-height: var(--tap);
+    padding: var(--space-2) 0;
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    border-bottom: var(--rule) solid transparent;
+  }
+  .nav__link:hover {
+    border-bottom-color: var(--ink);
+  }
+  .nav__link[aria-current="page"] {
+    border-bottom-color: var(--ink);
+    border-bottom-width: var(--rule-heavy);
+  }
+  .nav__num {
+    font-size: 0.75em;
+    color: var(--ink-mute);
+  }
+  @media (min-width: 1024px) {
+    .nav {
+      display: block;
+    }
+  }
+
+  /* ── Herramientas ─────────────────────────────────────────────── */
+  .header__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  /* El sello compacto solo a partir de 768: en móvil ya está el cartel. */
+  .header__state {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .header__state {
+      display: inline-flex;
+    }
+  }
+
+  /* Botón de menú: ≥44 px, dos barras de 2 px, sin icono de librería. */
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step--1);
+  }
+  .menu-toggle:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .menu-toggle__label {
+    display: none;
+  }
+  .menu-toggle__bars,
+  .menu-toggle__bars::before {
+    display: block;
+    width: 1.25rem;
+    height: var(--rule);
+    background: currentColor;
+  }
+  .menu-toggle__bars {
+    position: relative;
+  }
+  .menu-toggle__bars::before {
+    content: "";
+    position: absolute;
+    top: -0.4rem;
+    left: 0;
+  }
+  @media (min-width: 1024px) {
+    .menu-toggle {
+      display: none;
+    }
+  }
+  @media (min-width: 480px) {
+    .menu-toggle__label {
+      display: inline;
+    }
+  }
+</style>

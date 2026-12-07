@@ -1,0 +1,20 @@
+---
+/**
+ * Índice de comunicados: /ca/comunicats/ y /es/comunicados/.
+ *
+ * Comparte carpeta con [num].astro porque la sección tiene dos niveles de
+ * URL. El slug sale de `slugs.releases`, la única fuente de rutas.
+ */
+import type { GetStaticPaths } from "astro";
+import { languages, type Lang } from "../../../i18n";
+import { slugs } from "../../../design/routes";
+import ComunicatsIndex from "../../../sections/ComunicatsIndex.astro";
+
+export const getStaticPaths = (() =>
+  languages.map((lang) => ({
+    params: { lang, seccio: slugs.releases[lang] },
+  }))) satisfies GetStaticPaths;
+
+const lang = Astro.params.lang as Lang;
+---
+<ComunicatsIndex lang={lang} />

@@ -25,6 +25,46 @@
     padding-inline: var(--margin);
   }
 
+  /* ── Cabecera de página interior ───────────────────────────────────
+     Diez páginas abren con esta pieza y no existía: el H1 salía pegado a
+     la regla y con el tamaño del cuerpo, así que cada página interior
+     empezaba sin jerarquía. Regla gruesa, título de cartel y entradilla
+     a medida de lectura. En ≥768 el título y la entradilla se alinean
+     con la rejilla (5 / 7 columnas), no en un bloque centrado. */
+  .page-head {
+    padding-block: var(--section-s) var(--space-8);
+  }
+  .page-head > .rule-heavy,
+  .page-head > .rule {
+    margin-bottom: var(--space-6);
+  }
+  .page-title {
+    margin: 0;
+    font-family: var(--font-display-cond);
+    font-stretch: 70%;
+    font-weight: var(--weight-display);
+    font-size: var(--step-3);
+    line-height: 0.94;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .page-lead {
+    margin-top: var(--space-4);
+    max-width: var(--measure);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+  }
+  @media (min-width: 768px) {
+    .page-title {
+      font-size: var(--step-4);
+    }
+    .page-lead {
+      margin-top: var(--space-6);
+    }
+  }
+
   /* ── Rule ──────────────────────────────────────────────────────────
      Jerarquía por reglas: heavy 6 px, media 2 px, hairline 1 px.
      Las reglas usan tinta; las divisorias suaves, ink-mute. */
@@ -56,7 +96,7 @@
      Titulares: Archivo condensado 800–900. Texto largo: Newsreader.
      Prohibido: eyebrows en mayúsculas sobre los títulos. */
   .h-display {
-    font-family: var(--font-display);
+    font-family: var(--font-display-cond);
     font-weight: var(--weight-display);
     font-stretch: 68%;
     font-size: var(--step-4);
@@ -64,7 +104,7 @@
     letter-spacing: -0.01em;
   }
   .h-hero {
-    font-family: var(--font-display);
+    font-family: var(--font-display-cond);
     font-weight: var(--weight-display);
     font-stretch: 62%;
     font-size: var(--step-5);
@@ -72,7 +112,7 @@
     letter-spacing: -0.02em;
   }
   .h-1 {
-    font-family: var(--font-display);
+    font-family: var(--font-display-cond);
     font-weight: var(--weight-heading);
     font-stretch: 75%;
     font-size: var(--step-3);
@@ -80,7 +120,7 @@
     letter-spacing: -0.01em;
   }
   .h-2 {
-    font-family: var(--font-display);
+    font-family: var(--font-display-cond);
     font-weight: var(--weight-heading);
     font-stretch: 85%;
     font-size: var(--step-2);
@@ -161,8 +201,7 @@
     font-family: var(--font-display);
     font-weight: var(--weight-ui-strong);
     font-size: var(--step--1);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     line-height: 1.2;
     white-space: nowrap;
   }
@@ -174,7 +213,7 @@
     background: var(--alert);
     color: var(--on-alert);
   }
-  .stamp--curs {
+  .stamp--en_curs {
     background: var(--mark);
     color: var(--ink);
   }
@@ -367,7 +406,10 @@
   .poster {
     background: var(--paper);
     color: var(--ink);
-    padding-block: var(--section-s) var(--section-m);
+    /* Abajo no se repite el padding de sección: el bloque siguiente ya
+       trae el suyo y la suma (112 + 112 px) dejaba un vacío de 224 px
+       entre el botón del cartel y «Accés ràpid». */
+    padding-block: var(--section-s) var(--space-8);
   }
   .poster--urgent {
     background: var(--alert);
@@ -390,7 +432,7 @@
   /* Fechas sin marcador: dato no vigente (pendiente de confirmar,
      finalizada o cancelada). Regla superior de 2 px en vez de amarillo. */
   .poster__plain {
-    font-family: var(--font-display);
+    font-family: var(--font-display-cond);
     font-size: var(--step-1);
     font-weight: var(--weight-heading);
     font-stretch: 75%;
@@ -423,7 +465,7 @@
   }
   /* Cifra del cartel: 3 dígitos deben caber a 320 px (--step-6). */
   .poster__count {
-    font-family: var(--font-display);
+    font-family: var(--font-display-cond);
     font-weight: var(--weight-display);
     font-stretch: 62%;
     font-size: var(--step-6);
@@ -480,7 +522,7 @@
     font-weight: var(--weight-ui-strong);
   }
   .poster__data dd {
-    font-family: var(--font-display);
+    font-family: var(--font-display-cond);
     font-size: var(--step-1);
     font-weight: var(--weight-heading);
     font-stretch: 75%;
@@ -551,6 +593,147 @@
     }
     .poster__aside {
       grid-column: 9 / span 4;
+    }
+  }
+}
+
+@layer components {
+  /* ── HeroPoster (tanda 2) ──────────────────────────────────────────
+     Variante del cartel con titular real (h1), sin duplicar el dato de
+     fecha y con banda de marcador que sangra a todo el ancho de la
+     ventana. Reutiliza .poster, .poster__count, .poster__aside. */
+  .poster__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5, var(--space-4));
+  }
+  .poster__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .poster__title {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-display);
+    font-stretch: 68%;
+    font-size: var(--step-3);
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    max-width: 22ch;
+    text-wrap: balance;
+  }
+  .poster__none {
+    font-family: var(--font-display);
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step-1);
+  }
+  .poster__updated {
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Banda: única pieza que sangra dentro del cartel. */
+  .poster__band {
+    margin-inline: calc(var(--margin) * -1);
+  }
+  .poster__band .mark-band--cross {
+    display: block;
+    padding-inline: var(--margin);
+    padding-block: var(--space-3);
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-1);
+    line-height: 1.2;
+    background: var(--mark);
+    color: var(--ink);
+  }
+  .poster--urgent .mark-band--cross {
+    background: var(--on-alert);
+    color: var(--alert);
+  }
+  .poster--curs .mark-band--cross {
+    background: var(--mark);
+    color: var(--ink);
+  }
+  /* Fecha no vigente: regla de 2 px en vez de amarillo. */
+  .poster__plain {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 75%;
+    font-size: var(--step-1);
+    padding-block: var(--space-3);
+    padding-inline: var(--margin);
+    border-top: var(--rule) solid var(--ink);
+  }
+  .on-ink .poster__plain {
+    border-top-color: var(--paper);
+  }
+  .poster__void {
+    color: var(--ink-mute);
+    text-decoration: line-through;
+    text-decoration-thickness: var(--rule);
+  }
+
+  /* Banda que entra de izquierda a derecha UNA vez, solo si el usuario
+     no ha pedido menos movimiento. Si clip-path no existe, la banda
+     aparece completa: no hay estado intermedio roto. */
+  @keyframes mark-swipe {
+    from {
+      -webkit-clip-path: inset(0 100% 0 0);
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      -webkit-clip-path: inset(0 0 0 0);
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mark-band--enter {
+      animation: mark-swipe var(--dur-slow) var(--ease-out) both;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .poster__grid {
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      column-gap: var(--gutter);
+      row-gap: var(--space-2);
+      align-items: start;
+    }
+    .poster__head {
+      grid-column: 1 / span 6;
+      grid-row: 1;
+    }
+    .poster__count {
+      grid-column: 1 / span 7;
+      grid-row: 2;
+      margin-top: var(--space-2);
+    }
+    .poster__band {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      margin-top: var(--space-3);
+    }
+    .poster__aside {
+      grid-column: 9 / span 4;
+      grid-row: 1 / span 2;
+      align-self: end;
+    }
+  }
+  @media (min-width: 1024px) {
+    .poster__head {
+      grid-column: 1 / span 5;
+    }
+    .poster__count {
+      grid-column: 1 / span 7;
+    }
+    .poster__aside {
+      grid-column: 9 / span 4;
+    }
+    .poster__title {
+      font-size: var(--step-4);
     }
   }
 }

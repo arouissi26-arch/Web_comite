@@ -1,0 +1,142 @@
+---
+/**
+ * PurposeSection — la ÚNICA sección a sangre invertida de la home.
+ *
+ * El propósito y el proceso van verbatim y a gran tamaño sobre tinta:
+ * son la razón de existir de la comisión y el texto que hay que poder
+ * citar. La declaración de neutralidad va debajo, en texto legible.
+ *
+ * Tipografía: el propósito en Newsreader a --step-2 (documento), no en
+ * display: es un texto legal, no un eslogan.
+ */
+import type { Lang } from "../i18n";
+import { t } from "../i18n";
+import Rule from "./Rule.astro";
+
+interface Props {
+  lang: Lang;
+  purpose: string;
+  process: string;
+}
+const { lang, purpose, process } = Astro.props;
+const d = t(lang);
+---
+<section class="purpose on-ink section-l" aria-labelledby="purpose-title">
+  <div class="container">
+    <Rule size="heavy" />
+    <h2 id="purpose-title" class="purpose__title">{d.home.purposeTitle}</h2>
+
+    <div class="purpose__grid">
+      <blockquote class="purpose__quote">
+        <p>{purpose}</p>
+      </blockquote>
+
+      <div class="purpose__body">
+        <div class="purpose__process">
+          <h3 class="purpose__subtitle">{d.home.purposeProcessTitle}</h3>
+          <p class="purpose__process-text">{process}</p>
+        </div>
+
+        <div class="purpose__neutral">
+          <h3 class="purpose__subtitle">{d.home.neutralityTitle}</h3>
+          <ul class="purpose__list">
+            {d.home.neutrality.map((line) => (
+              <li>{line}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .purpose__title {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 75%;
+    font-size: var(--step-3);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    margin-block: var(--space-4) var(--space-8);
+    max-width: 20ch;
+  }
+  /* La cita no lleva barra amarilla: sobre tinta, el marcador es el
+     subrayado del DATO, y aquí es una frase entera. Se separa por tamaño
+     (serif grande) y por la regla estructural, como el resto de bloques
+     invertidos. */
+  .purpose__quote {
+    border-left: var(--rule-heavy) solid var(--paper);
+    padding-left: var(--space-4);
+    max-width: 40ch;
+  }
+  .purpose__quote p {
+    font-family: var(--font-text);
+    font-weight: var(--weight-body);
+    font-size: var(--step-2);
+    line-height: 1.32;
+    text-wrap: pretty;
+  }
+  /* A partir de 1024 la sección se reparte: la cita a la izquierda y los
+     dos bloques a la derecha. Antes quedaba una columna de ~40ch pegada al
+     margen y media pantalla vacía a 1440 (fallo del bucle de capturas). */
+  @media (min-width: 1024px) {
+    .purpose__grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: start;
+    }
+    .purpose__quote {
+      grid-column: 1 / span 5;
+    }
+    .purpose__body {
+      grid-column: 7 / -1;
+    }
+    .purpose__body .purpose__process:first-child {
+      margin-top: var(--space-6);
+    }
+  }
+  .purpose__process,
+  .purpose__neutral {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-12);
+    padding-top: var(--space-4);
+    border-top: var(--rule) solid var(--paper);
+  }
+  @media (min-width: 768px) {
+    .purpose__process,
+    .purpose__neutral {
+      grid-template-columns: 14rem 1fr;
+      gap: var(--space-8);
+      align-items: start;
+    }
+  }
+  /* Rótulo de bloque, no acento: sobre tinta va en papel (17:1), nunca en
+     amarillo como texto (DESIGN.md §7 prohíbe --mark como texto). */
+  .purpose__subtitle {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--paper);
+  }
+  .purpose__process-text {
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+    line-height: var(--leading-body);
+    max-width: var(--measure);
+  }
+  .purpose__list {
+    display: grid;
+    gap: var(--space-3);
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+    line-height: 1.45;
+    max-width: var(--measure);
+  }
+  .purpose__list li {
+    padding-left: var(--space-4);
+    border-left: var(--hairline) solid var(--ink-mute-on-ink);
+  }
+</style>

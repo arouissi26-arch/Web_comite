@@ -28,23 +28,45 @@ Espécimen del sistema (noindex, fuera del sitemap):
 | `npm run check` | Astro + TypeScript estricto |
 | `npm run lint` | ESLint |
 | `npm run check:tokens` | falla si hay hex fuera de `tokens.css`, si el espejo TS diverge o si un contraste no cumple WCAG |
-| `npm run shots` | capturas del espécimen a 390 y 1440 (`screenshots/`); requiere Chromium con `libnss3`/`libnspr4` |
+| `npm run shots` | capturas a los anchos que se indiquen (`node scripts/_shoot.mjs /ca/ casa 390 1440`); requiere Chromium |
+| `npm run shots:flow` | capturas de estados interactivos: menú abierto, xat con respuesta, errores del formulario, mapa, barra de estado |
+| `npm run perf` | mide JS por página (gzip), LCP, CLS e interacción sobre el build servido |
+| `npm run og` | regenera `public/og-ca.png` y `public/og-es.png` (1200×630, tipográficas, desde `tokens.css`) |
+| `npm run test` | tests puros (máquina de estados del cartel, lógica del xat) |
+| `npm run verify` | lint → check → test → check:tokens → check:content → build (lo que corre el CI) |
 
-El CI (`.github/workflows/ci.yml`) ejecuta en este orden:
-`check:tokens → lint → check → build`.
+El CI (`.github/workflows/ci.yml`) ejecuta `npm run verify`.
 
 ## Estructura
 
 ```
+src/pages/      [lang]/index.astro (home), [lang]/[seccio].astro (despachador),
+                [lang]/[seccio]/index.astro + [num].astro (comunicados), 404, / → /ca/
+src/sections/   cuerpo de cada página como componente (Home, Calendari, ComunicatsIndex,
+                ComunicatDetall, Mapa, Xat, Contacte, Subscripcio, QuiSom, Privacitat,
+                AvisLegal, Canvis)
 src/styles/     tokens.css (única fuente de verdad), fonts.css, reset, base, components
-src/components/ Container, Grid, Button, StatusStamp, MarkBand, Rule, Field, Heading, Text, PosterHero
-src/layouts/    BaseLayout.astro (lang, hreflang, OG, skip link, precarga de fuentes)
+src/components/ Header, Menu, UrgencyBanner, StatusBar, Footer, HeroPoster, Summary,
+                ReleaseSheet, PurposeSection, Button, MarkBand, StatusStamp, Rule…
+src/islands/    SubscribeForm, MapIsland (Leaflet, client:visible), Chat
+src/layouts/    BaseLayout.astro (lang, hreflang, canonical, OG, precarga de fuentes)
+src/lib/        hero-state (+test), chat (+test), content, simulation
 src/i18n/       ca (por defecto) y es, tipado
-src/design/     espejo de colores para atributos HTML + cálculo de contraste
+src/design/     routes.ts (única fuente de slugs), site-config, strike-state, tokens
+src/content/    vagues y comunicats (zod), _plantillas/
 src/specimen/   página-espécimen montada en /ca/_sistema
 public/fonts/   Archivo y Newsreader (woff2, OFL, autoalojadas)
-scripts/        check-tokens.mjs, shot.mjs
+scripts/        check-tokens, content-check, _shoot, _flow, _perf, og
 ```
+
+### Por qué las páginas viven en `src/sections/`
+
+Cada sección tiene un slug distinto por idioma (`/ca/calendari` ↔
+`/es/calendario`) y Astro deriva la URL del nombre del archivo. Con un
+archivo por página, el castellano salía con slugs catalanes. Ahora hay un
+despachador (`src/pages/[lang]/[seccio].astro`) que resuelve el slug desde
+`src/design/routes.ts` y renderiza el componente de `src/sections/`. Un slug
+inexistente en un idioma da 404, nunca una página catalana en URL castellana.
 
 ## Antes de tocar estilos
 

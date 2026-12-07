@@ -1,0 +1,69 @@
+---
+/**
+ * Xat — cuerpo de la página como componente.
+ *
+ * Vive en src/sections/ y no en src/pages/ porque la URL cambia de
+ * slug según el idioma (/ca/calendari ↔ /es/calendario) y Astro toma
+ * el nombre del archivo como segmento de ruta: el despachador
+ * src/pages/[lang]/[seccio].astro resuelve el slug y renderiza esto.
+ */
+/**
+ * Xat amb IA (/ca/xat, /es/chat).
+ *
+ * Todo lo que la isla necesita se resuelve aquí, en servidor: la isla no
+ * consulta datos, solo responde con reglas sobre estos hechos.
+ * El bloque de transparencia y el aviso de «mode simulat» son contenido
+ * de la página, no un truco de la interfaz.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, localized, type Lang } from "../i18n";
+import { getVagues, getReleases } from "../lib/content";
+import { formatDate } from "../lib/hero-state";
+import { contactEmail } from "../design/site-config";
+import Chat from "../islands/Chat.astro";
+import Rule from "../components/Rule.astro";
+import type { ChatFacts } from "../lib/chat";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+
+const [vagues, releases] = await Promise.all([getVagues(), getReleases()]);
+const now = Date.now();
+const next = [...vagues]
+  .filter((v) => Date.parse(v.startsAt) > now && v.state !== "cancelada")
+  .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+const procedureRelease = releases.find((r) => r.number === 3);
+
+const facts: ChatFacts = {
+  hasStrike: Boolean(next),
+  ...(next ? { nextDate: formatDate(next.startsAt, lang) } : {}),
+  ...(next?.points[0] ? { nextPlace: localized(next.points[0].name, lang).text } : {}),
+  procedurePublished: procedureRelease?.canvis.some((c) =>
+    /confirmaci|confirmación|publicat|publicado/i.test(localized(c.note, lang).text),
+  ) ?? false,
+  ...(procedureRelease ? { procedureRelease: procedureRelease.number } : {}),
+  ...(contactEmail ? { contactEmail } : {}),
+};
+---
+<PageLayout lang={lang} section="chat" title={d.chat.title} description={d.chat.meta}>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.chat.title}</h1>
+    <p class="page-lead">{d.chat.lead}</p>
+  </div>
+
+  <div class="container chat-wrap">
+    <Chat lang={lang} facts={facts} />
+  </div>
+</PageLayout>
+
+<style>
+  .chat-wrap {
+    padding-top: var(--space-6);
+    padding-bottom: var(--section-m);
+  }
+</style>

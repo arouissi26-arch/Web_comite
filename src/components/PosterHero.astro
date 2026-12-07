@@ -20,6 +20,7 @@ import StatusStamp, { type StrikeState } from "./StatusStamp.astro";
 import MarkBand from "./MarkBand.astro";
 import Button from "./Button.astro";
 import type { Lang } from "../i18n";
+import { isMarked } from "../design/strike-state";
 
 export interface PosterData {
   state: StrikeState;
@@ -54,13 +55,13 @@ const { lang, data, id = "cartell" } = Astro.props;
 const surface =
   data.state === "urgent"
     ? "poster--urgent on-alert"
-    : data.state === "curs"
+    : data.state === "en_curs"
       ? "poster--curs on-ink"
       : "";
 /* Regla del marcador: solo se subraya un dato vigente y confirmado.
    Convocada, urgent y en curs lo son; pendent (sin confirmar),
    finalitzada (pasado) y cancel·lada (anulado) no llevan amarillo. */
-const marked = ["convocada", "urgent", "curs"].includes(data.state);
+const marked = isMarked(data.state);
 const voided = data.state === "cancelada";
 ---
 <section

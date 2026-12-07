@@ -1,0 +1,17 @@
+# VAGA · convocatòria anunciada però PENDENT de confirmar (dades d'EXEMPLE).
+# Sirve para ver el estado "pendent" en el calendario: sin cifra y sin
+# marcador, porque el dato no está confirmado.
+id: vaga-pendent-gener
+title:
+  ca: Possible aturada de gener
+  es: Posible paro de enero
+convocant: Sindicat d'Estudiants
+state: pendent
+startsAt: 2027-01-20T08:00:00+01:00
+causes:
+  - ca: Convocatòria anunciada per l'entitat, encara sense data ni termes confirmats.
+    es: Convocatoria anunciada por la entidad, todavía sin fecha ni términos confirmados.
+points: []
+releaseNumber: 3
+example: true
+updatedAt: 2026-12-01T09:00:00+01:00

@@ -46,7 +46,7 @@ const palette: { name: ColorName; token: string; role: string; on: ColorName; mi
 const stamps: { state: StrikeState; label: string; rule: string }[] = [
   { state: "convocada", label: "Convocada", rule: "Relleno tinta." },
   { state: "urgent", label: "Urgent · <48 h", rule: "Relleno alert. Único uso del rojo." },
-  { state: "curs", label: "En curs", rule: "Relleno marcador." },
+  { state: "en_curs", label: "En curs", rule: "Relleno marcador." },
   { state: "pendent", label: "Pendent de confirmar", rule: "Borde discontinuo." },
   { state: "finalitzada", label: "Finalitzada", rule: "Solo contorno, texto atenuado." },
   { state: "cancelada", label: "Cancel·lada", rule: "Texto tachado." },
@@ -88,7 +88,7 @@ const posters: PosterData[] = [
   },
   {
     ...base,
-    state: "curs",
+    state: "en_curs",
     stamp: "En curs",
     count: "Avui",
     caption: "La vaga és en curs. Segueix les indicacions del centre.",
@@ -124,6 +124,7 @@ const posters: PosterData[] = [
   lang={lang}
   title="Sistema de disseny — espècimen"
   description="Pàgina interna de validació del sistema de disseny de la CCV."
+  section="home"
   noindex
 >
   <main id="contingut" class="specimen">

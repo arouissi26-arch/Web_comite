@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────────────
+# VAGA · dades d'EXEMPLE (example: true). El build de producción falla
+# mientras este campo esté a true: es a propósito.
+# Horas en ISO 8601 con offset de Madrid. El 17/12/2026 es invierno
+# (CET, +01:00). Al cambiar de hora, el offset de los datos manda.
+# ─────────────────────────────────────────────────────────────────────
+id: vaga-general-17-desembre
+title:
+  ca: Vaga general estudiantil
+  es: Huelga general estudiantil
+convocant: Sindicat d'Estudiants
+convocantsAddicionals: []
+state: convocada
+startsAt: 2026-12-17T08:00:00+01:00
+endsAt: 2026-12-17T21:00:00+01:00
+causes:
+  - ca: Millora de les condicions dels centres i del finançament de l'educació pública, segons el comunicat de l'entitat convocant.
+    es: Mejora de las condiciones de los centros y de la financiación de la educación pública, según el comunicado de la entidad convocante.
+points:
+  - name:
+      ca: Pati del centre
+      es: Patio del centro
+    address:
+      ca: Accés pel carrer principal
+      es: Acceso por la calle principal
+    lat: 41.3874
+    lng: 2.1686
+    time: "08:00"
+  - name:
+      ca: Plaça de la Universitat
+      es: Plaza de la Universidad
+    lat: 41.3851
+    lng: 2.1634
+    time: "11:00"
+    note:
+      ca: Punt de trobada comunicat per l'entitat convocant.
+      es: Punto de encuentro comunicado por la entidad convocante.
+releaseNumber: 1
+centreRequirements:
+  status: pending
+example: true
+updatedAt: 2026-12-06T18:00:00+01:00

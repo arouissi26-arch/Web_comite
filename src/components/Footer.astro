@@ -1,0 +1,186 @@
+---
+/**
+ * Footer — denso y útil, no decorativo. Superficie invertida (tinta).
+ *
+ * Cuatro columnas: contacto (email genérico desde entorno, nunca
+ * inventado), secciones, información legal y comisión (miembros solo si
+ * la visibilidad lo permite). Cierra con nota de datos de ejemplo cuando
+ * corresponde.
+ */
+import { t, otherLang, type Lang } from "../i18n";
+import { menuSections, route } from "../design/routes";
+import { contactEmail, isExample, legalReviewed, publishableMembers } from "../design/site-config";
+import Rule from "./Rule.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const alt = otherLang(lang);
+const legalLinks: { section: string; label: string; href: string }[] = [
+  { section: "who", label: d.nav.who, href: `/${lang}/${lang === "ca" ? "qui-som" : "quienes-somos"}/` },
+  { section: "privacy", label: d.nav.privacy, href: `/${lang}/${lang === "ca" ? "privacitat" : "privacidad"}/` },
+  { section: "legal", label: d.nav.legal, href: `/${lang}/${lang === "ca" ? "avis-legal" : "aviso-legal"}/` },
+  { section: "changelog", label: d.nav.changelog, href: `/${lang}/${lang === "ca" ? "registre-de-canvis" : "registro-de-cambios"}/` },
+];
+---
+<footer class="site-footer on-ink">
+  <div class="container">
+    <div class="footer__grid">
+      <div class="footer__col">
+        <h2 class="footer__title">{d.footer.contactTitle}</h2>
+        {contactEmail ? (
+          <a class="footer__mail" href={`mailto:${contactEmail}`}>{contactEmail}</a>
+        ) : (
+          <p class="footer__pending">{d.contact.emailPending}</p>
+        )}
+        <a class="footer__cta" href={route(lang, "contact")}>{d.nav.contact}</a>
+      </div>
+
+      <nav class="footer__col" aria-label={d.footer.sectionsTitle}>
+        <h2 class="footer__title">{d.footer.sectionsTitle}</h2>
+        <ul class="footer__list">
+          {menuSections.map((s) => (
+            <li><a class="footer__link" href={route(lang, s)}>{d.nav[s]}</a></li>
+          ))}
+          <li><a class="footer__link" href={route(lang, "subscribe")}>{d.nav.subscribe}</a></li>
+        </ul>
+      </nav>
+
+      <nav class="footer__col" aria-label={d.footer.legalTitle}>
+        <h2 class="footer__title">{d.footer.legalTitle}</h2>
+        <ul class="footer__list">
+          {legalLinks.map((l) => (
+            <li><a class="footer__link" href={l.href}>{l.label}</a></li>
+          ))}
+        </ul>
+        {!legalReviewed && <p class="footer__pending">{d.privacy.pendingBanner}</p>}
+      </nav>
+
+      <div class="footer__col">
+        <h2 class="footer__title">{d.footer.langTitle}</h2>
+        <p class="footer__lang">
+          <span aria-current="true">{d.languageName[lang]}</span>
+          <a class="footer__link" href={route(alt, "home")} hreflang={alt} lang={alt}>
+            {d.languageName[alt]}
+          </a>
+        </p>
+        {publishableMembers.length > 0 && (
+          <>
+            <h2 class="footer__title footer__title--sub">{d.footer.membersTitle}</h2>
+            <ul class="footer__list footer__members">
+              {publishableMembers.map((m) => (
+                <li>{m.name} — {m.course}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+
+    <Rule size="base" class="footer__rule" />
+
+    <div class="footer__bottom">
+      <p class="footer__note">{d.footer.builtNote}</p>
+      {isExample && <p class="footer__example">{d.footer.exampleNote}</p>}
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--section-m) var(--space-8);
+    margin-top: var(--section-l);
+  }
+  .footer__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+  @media (min-width: 768px) {
+    .footer__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .footer__grid {
+      grid-template-columns: 1.4fr 1fr 1fr 0.8fr;
+    }
+  }
+  .footer__title {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute-on-ink);
+    margin-bottom: var(--space-3);
+  }
+  .footer__title--sub {
+    margin-top: var(--space-4);
+  }
+  .footer__list {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .footer__link,
+  .footer__mail,
+  .footer__cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-size: var(--step-0);
+    text-decoration: underline;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 3px;
+  }
+  .footer__link:hover,
+  .footer__mail:hover,
+  .footer__cta:hover {
+    background: var(--mark);
+    color: var(--ink);
+  }
+  .footer__mail {
+    font-weight: var(--weight-ui-strong);
+    word-break: break-word;
+  }
+  .footer__cta {
+    color: var(--mark);
+    font-weight: var(--weight-ui-strong);
+  }
+  .footer__pending,
+  .footer__note,
+  .footer__example {
+    font-size: var(--step--1);
+    color: var(--ink-mute-on-ink);
+    max-width: var(--measure);
+  }
+  .footer__lang {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    font-size: var(--step-0);
+  }
+  .footer__members {
+    font-size: var(--step--1);
+  }
+  .footer__rule {
+    margin-block: var(--space-8) var(--space-4);
+  }
+  .footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  /* Aviso, no dato: filete de papel, no marcador. El amarillo se reserva
+     para subrayar un dato vigente (DESIGN.md §7). */
+  .footer__example {
+    border-left: var(--rule-heavy) solid var(--ink-mute-on-ink);
+    padding-left: var(--space-3);
+    color: var(--paper);
+  }
+  .site-footer :focus-visible {
+    outline: var(--rule) solid var(--focus-on-ink);
+    outline-offset: 2px;
+  }
+</style>

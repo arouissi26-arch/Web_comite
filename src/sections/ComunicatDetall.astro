@@ -1,0 +1,319 @@
+---
+/**
+ * ComunicatDetall — un comunicado como documento A4, en pantalla y en papel.
+ *
+ * En pantalla: hoja a --sheet-max, serif, cabecera oficial «Comunicat núm.
+ * NN/AAAA-AA», registro de cambios visible y botón de descarga. En papel
+ * (print CSS): A4 con márgenes, sin nav ni footer, URL y número impresos,
+ * sin fondos de color.
+ *
+ * El PDF se produce con la impresión del navegador (window.print()): coste
+ * cero de backend y el documento es siempre el vigente.
+ *
+ * Vive en src/sections/ porque la URL depende del idioma
+ * (/ca/comunicats/02 ↔ /es/comunicados/02); el despachador
+ * src/pages/[lang]/[seccio]/[num].astro resuelve las rutas.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { getCollection, render } from "astro:content";
+import { t, localized, type Lang } from "../i18n";
+import { releasePath, route } from "../design/routes";
+import { getReleases } from "../lib/content";
+import { formatDate } from "../lib/hero-state";
+import Rule from "../components/Rule.astro";
+
+interface Props {
+  lang: Lang;
+  /** Número con dos cifras ("02"), tal como aparece en la URL. */
+  num: string;
+}
+
+const { lang, num } = Astro.props;
+const d = t(lang);
+const releases = await getReleases();
+const current = releases.find((r) => String(r.number).padStart(2, "0") === num);
+if (!current) throw new Error(`Comunicat ${num} no trobat`);
+
+const entry = await getCollection("comunicats");
+const raw = entry.find((e) => e.data.number === current.number);
+if (!raw) throw new Error(`El comunicat ${num} no té entrada de contingut`);
+const { Content } = await render(raw);
+
+const title = localized(current.title, lang);
+const year = `${current.year}-${String(current.year + 1).slice(2)}`;
+const padded = String(current.number).padStart(2, "0");
+---
+<PageLayout
+  lang={lang}
+  section="releases"
+  title={`${d.releases.number} ${padded}/${current.year}`}
+  description={localized(current.summary, lang).text}
+  suffix={{ ca: `${padded}/`, es: `${padded}/` }}
+>
+  <article class="doc container" aria-labelledby="doc-title">
+    <div class="doc__tools">
+      <a class="doc__back" href={route(lang, "releases")}>← {d.releases.index}</a>
+      <button class="btn btn--secondary doc__print" type="button" data-print>
+        {d.releases.downloadPdf}
+      </button>
+      <p class="doc__hint">{d.releases.printHint}</p>
+    </div>
+
+    <div
+      class="sheet-doc"
+      data-num={`${padded}/${year}`}
+      data-url={new URL(releasePath(lang, current.number), Astro.site ?? Astro.url).href}
+    >
+      <header class="sheet-doc__head">
+        <p class="sheet-doc__kicker">{d.siteName}</p>
+        <h1 id="doc-title" class="sheet-doc__num num">
+          {d.releases.number} núm. {padded}/{year}
+        </h1>
+        <p class="sheet-doc__dates num">
+          <span>
+            {d.common.published}{" "}
+            <time datetime={current.publishedAt}>{formatDate(current.publishedAt, lang)}</time>
+          </span>
+          {current.updatedAt && (
+            <span>
+              {d.common.updated}{" "}
+              <time datetime={current.updatedAt}>{formatDate(current.updatedAt, lang)}</time>
+            </span>
+          )}
+        </p>
+        <Rule size="heavy" />
+      </header>
+
+      <h2 class="sheet-doc__title">{title.text}</h2>
+      {title.missing && <p class="doc__missing">{d.common.translationMissing}</p>}
+
+      <div class="sheet-doc__body text-long">
+        <Content />
+      </div>
+
+      <section class="sheet-doc__changes" aria-labelledby="canvis-title">
+        <h2 id="canvis-title" class="sheet-doc__subtitle">{d.releases.changesTitle}</h2>
+        <p class="sheet-doc__changes-lead">{d.releases.changesLead}</p>
+        <ol class="changes">
+          {[...current.canvis].reverse().map((c) => (
+            <li class="changes__item">
+              <time class="changes__date num" datetime={c.date}>
+                {c.date.split("-").reverse().join(".")}
+              </time>
+              <span class="changes__note">{localized(c.note, lang).text}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="sheet-doc__sign">{d.releases.signed}: {current.signedBy}</p>
+      </section>
+    </div>
+  </article>
+</PageLayout>
+
+<script>
+  // Sin PDF pre-generado: se imprime el documento (el navegador ofrece
+  // «Guardar como PDF»). No hay backend ni generador en cliente.
+  document.querySelector("[data-print]")?.addEventListener("click", () => {
+    window.print();
+  });
+</script>
+
+<style>
+  .doc {
+    padding-top: var(--space-6);
+  }
+  .doc__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  .doc__back {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    min-height: var(--tap);
+    display: inline-flex;
+    align-items: center;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .doc__hint {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+  .doc__missing {
+    font-size: var(--step--1);
+    border-left: var(--rule) solid var(--ink);
+    padding-left: var(--space-3);
+    margin-top: var(--space-3);
+  }
+
+  /* La hoja del documento. */
+  .sheet-doc {
+    max-width: var(--sheet-max);
+    background: var(--paper);
+    padding-bottom: var(--space-12);
+  }
+  .sheet-doc__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .sheet-doc__kicker {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+  }
+  .sheet-doc__num {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-display);
+    font-stretch: 68%;
+    font-size: var(--step-3);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .sheet-doc__dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+  .sheet-doc__title {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-2);
+    line-height: 1.12;
+    margin-block: var(--space-6) var(--space-4);
+    max-width: 28ch;
+  }
+  .sheet-doc__body {
+    max-width: var(--measure);
+  }
+  .sheet-doc__body :global(h2) {
+    font-family: var(--font-display);
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step-1);
+    line-height: 1.2;
+    margin-block: var(--space-8) var(--space-2);
+  }
+  .sheet-doc__body :global(p) {
+    margin-block: var(--space-3);
+  }
+  .sheet-doc__body :global(ul),
+  .sheet-doc__body :global(ol) {
+    margin-block: var(--space-3);
+    padding-left: var(--space-6);
+    list-style: disc;
+  }
+  .sheet-doc__body :global(li) {
+    margin-block: var(--space-1);
+  }
+  .sheet-doc__body :global(strong) {
+    font-weight: var(--weight-body-strong);
+  }
+  .sheet-doc__changes {
+    margin-top: var(--space-12);
+    padding-top: var(--space-4);
+    border-top: var(--rule) solid var(--ink);
+  }
+  .sheet-doc__subtitle {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: var(--weight-heading);
+  }
+  .sheet-doc__changes-lead {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    margin-block: var(--space-1) var(--space-3);
+  }
+  .changes {
+    display: grid;
+    gap: var(--space-2);
+    max-width: var(--measure);
+  }
+  .changes__item {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: var(--space-3);
+    font-size: var(--step--1);
+    padding-block: var(--space-2);
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  .changes__date {
+    font-weight: var(--weight-ui-strong);
+  }
+  .sheet-doc__sign {
+    margin-top: var(--space-6);
+    font-family: var(--font-text);
+    font-style: italic;
+    font-size: var(--step-0);
+  }
+
+  /* ── Impresión: A4, sin navegación, con URL y número ────────────── */
+  @media print {
+    @page {
+      size: A4;
+      margin: 20mm 18mm 18mm;
+    }
+    :global(nav),
+    :global(footer),
+    :global(header.site-header),
+    :global([data-statusbar]),
+    :global([data-banner]),
+    :global(.example),
+    .doc__tools {
+      display: none !important;
+    }
+    :global(body) {
+      background: var(--paper);
+    }
+    .container {
+      max-width: none;
+      padding: 0;
+    }
+    .doc {
+      padding: 0;
+    }
+    .sheet-doc {
+      max-width: none;
+      padding: 0;
+    }
+    /* Sin fondos ni colores: papel y tinta. */
+    .sheet-doc *,
+    .sheet-doc *::before {
+      background: transparent !important;
+      color: var(--ink) !important;
+      box-shadow: none !important;
+    }
+    .sheet-doc__num {
+      font-size: 22pt;
+    }
+    .sheet-doc__title {
+      font-size: 16pt;
+    }
+    .sheet-doc__body {
+      font-size: 11pt;
+      line-height: 1.5;
+      max-width: none;
+    }
+    .sheet-doc__changes,
+    .changes__item {
+      break-inside: avoid;
+    }
+    :global(h2),
+    :global(h3) {
+      break-after: avoid;
+    }
+    /* URL y número impresos: el papel tiene que poder citarse. */
+    .sheet-doc::after {
+      content: "Comunicat " attr(data-num) " · " attr(data-url);
+      display: block;
+      margin-top: 10mm;
+      padding-top: 3mm;
+      border-top: 1px solid var(--ink);
+      font-size: 8pt;
+    }
+  }
+</style>

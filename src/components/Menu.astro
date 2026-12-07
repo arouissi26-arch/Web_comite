@@ -1,0 +1,262 @@
+---
+/**
+ * Menu — menú móvil a pantalla completa (<1024 px).
+ *
+ * Es un <dialog> nativo: la trampa de foco, Esc, y la devolución del foco
+ * al botón las pone el navegador. No reimplementamos diálogos a mano.
+ * El JS que lo abre/cierra son ~30 líneas en Layout.astro (sin framework).
+ *
+ * Entrada: SOLO opacidad en --dur-base, sin desplazamiento.
+ * Con prefers-reduced-motion el estado final aparece de inmediato.
+ *
+ * Los seis apartados van en Archivo condensada gigante, numerados 01–06.
+ */
+import { t, otherLang, type Lang } from "../i18n";
+import { menuSections, menuIndex, route, type Section } from "../design/routes";
+import StatusStamp from "./StatusStamp.astro";
+import type { StrikeState } from "../design/strike-state";
+
+interface Props {
+  lang: Lang;
+  /** Sección actual: el selector de idioma lleva a la equivalente. */
+  current: Section;
+  state: StrikeState | null;
+  stateLabel: string;
+}
+const { lang, current, state, stateLabel } = Astro.props;
+const d = t(lang);
+const alt = otherLang(lang);
+---
+<dialog id="menu-principal" class="menu" aria-label={d.nav.home} data-menu>
+  <div class="menu__inner">
+    <div class="menu__top">
+      <span class="menu__wordmark" aria-hidden="true">CCV</span>
+      {state && <StatusStamp state={state} label={stateLabel} />}
+      <button class="menu__close" type="button" data-menu-close>
+        <span class="menu__close-label">{d.common.closeMenu}</span>
+        <span class="menu__close-x" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <nav aria-label={d.nav.home}>
+      <ol class="menu__list">
+        {menuSections.map((s) => (
+          <li class="menu__item">
+            <a
+              class="menu__link"
+              href={route(lang, s)}
+              aria-current={s === current ? "page" : undefined}
+            >
+              <span class="menu__num num" aria-hidden="true">{menuIndex(s)}</span>
+              <span>{d.nav[s]}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+
+    <div class="menu__foot">
+      <a class="menu__sub" href={route(lang, "subscribe")}>{d.nav.subscribe}</a>
+      <p class="menu__lang">
+        <span class="menu__lang-label">{d.common.languageSwitch}</span>
+        <span class="menu__lang-current" aria-current="true">{d.languageName[lang]}</span>
+        <a class="menu__lang-alt" href={route(alt, current)} hreflang={alt} lang={alt}>
+          {d.languageName[alt]}
+        </a>
+      </p>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  /* El dialog ocupa la pantalla completa; el fondo es tinta (una sola
+     superficie invertida por vista, y aquí el menú ES la vista). */
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--ink);
+    color: var(--paper);
+    z-index: var(--z-menu);
+    overflow-y: auto;
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+  .menu[open] {
+    opacity: 1;
+  }
+  .menu::backdrop {
+    background: var(--ink);
+  }
+  /* Sin desplazamiento ni escala: solo opacidad. */
+  @media (prefers-reduced-motion: reduce) {
+    .menu {
+      transition: none;
+    }
+  }
+
+  .menu__inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-height: 100dvh;
+    padding: var(--space-4) var(--margin) var(--space-8);
+  }
+
+  .menu__top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    border-bottom: var(--rule) solid var(--paper);
+    padding-bottom: var(--space-4);
+  }
+  .menu__wordmark {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-display);
+    font-stretch: 62%;
+    font-size: var(--step-2);
+    line-height: 1;
+    margin-right: auto;
+  }
+  .menu__close {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    border: var(--rule) solid var(--paper);
+    border-radius: var(--radius-ui);
+    color: var(--paper);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+  }
+  .menu__close:hover {
+    background: var(--mark);
+    color: var(--ink);
+    border-color: var(--mark);
+  }
+  /* X dibujada con dos reglas de 2 px giradas (icono propio, no librería). */
+  .menu__close-x {
+    position: relative;
+    width: 1rem;
+    height: var(--rule);
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+  .menu__close-x::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    transform: rotate(90deg);
+  }
+
+  .menu__list {
+    display: flex;
+    flex-direction: column;
+  }
+  /* Reglas entre apartados Y al final: sin la última, el 06 quedaba
+     flotando y la lista parecía cortada a medio dibujar. */
+  .menu__item + .menu__item,
+  .menu__item:last-child {
+    border-top: var(--hairline) solid var(--ink-mute-on-ink);
+  }
+  .menu__item:last-child {
+    border-bottom: var(--hairline) solid var(--ink-mute-on-ink);
+  }
+  .menu__item:first-child {
+    border-top: var(--hairline) solid var(--ink-mute-on-ink);
+  }
+  .menu__link {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-height: 4rem;
+    padding: var(--space-3) 0;
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-display);
+    font-stretch: 75%;
+    font-size: var(--step-3);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .menu__link:hover,
+  .menu__link:focus-visible {
+    background: var(--mark);
+    color: var(--ink);
+  }
+  .menu__link[aria-current="page"] {
+    color: var(--mark);
+  }
+  .menu__num {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    font-stretch: 100%;
+    color: var(--ink-mute-on-ink);
+  }
+  .menu__link:hover .menu__num,
+  .menu__link:focus-visible .menu__num {
+    color: var(--ink);
+  }
+
+  .menu__foot {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    border-top: var(--rule) solid var(--paper);
+    padding-top: var(--space-4);
+  }
+  .menu__sub {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-4);
+    background: var(--mark);
+    color: var(--ink);
+    font-weight: var(--weight-ui-strong);
+    border-radius: var(--radius-ui);
+  }
+  .menu__lang {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--step--1);
+  }
+  .menu__lang-label {
+    color: var(--ink-mute-on-ink);
+  }
+  .menu__lang-current {
+    font-weight: var(--weight-ui-strong);
+  }
+  .menu__lang-alt {
+    min-height: var(--tap);
+    display: inline-flex;
+    align-items: center;
+    padding-inline: var(--space-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: var(--rule);
+  }
+  /* En móvil el tamaño de los apartados baja para que quepan los seis
+     sin scroll en 390×844; sigue siendo cartel, no lista. */
+  @media (max-width: 420px) {
+    .menu__link {
+      font-size: var(--step-2);
+      min-height: 3.25rem;
+    }
+  }
+  .menu :focus-visible {
+    outline: var(--rule) solid var(--focus-on-ink);
+    outline-offset: 2px;
+  }
+</style>

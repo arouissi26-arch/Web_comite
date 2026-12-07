@@ -1,0 +1,15 @@
+# PLANTILLA · copiar a src/content/vagues/<id>.yaml
+id: canvia-aquest-id
+title:
+  ca: Títol de la convocatòria
+  es: Título de la convocatoria
+convocant: Sindicat d'Estudiants
+state: urgent # solo si empieza en menos de 48 h
+startsAt: 2026-12-18T08:00:00+01:00
+endsAt: 2026-12-18T21:00:00+01:00
+causes:
+  - ca: Causa tal como la comunica la entidad convocante.
+    es: Causa tal como la comunica la entidad convocante.
+points: []
+example: false
+updatedAt: 2026-12-17T20:00:00+01:00

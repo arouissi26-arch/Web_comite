@@ -1,0 +1,355 @@
+---
+/**
+ * Calendari — cuerpo de la página como componente.
+ *
+ * Vive en src/sections/ y no en src/pages/ porque la URL cambia de
+ * slug según el idioma (/ca/calendari ↔ /es/calendario) y Astro toma
+ * el nombre del archivo como segmento de ruta: el despachador
+ * src/pages/[lang]/[seccio].astro resuelve el slug y renderiza esto.
+ */
+/**
+ * Calendari de vagues — libro de registro cronológico, no tarjetas.
+ *
+ * Columna de fecha con el día en condensado grande + mes; el cuerpo
+ * lleva sello de estado, convocante, causas, punto y comunicado.
+ * Cada entrada tiene ancla (#id) para compartir por WhatsApp.
+ *
+ * Filtro Properes / Passades / Totes mediante enlaces (?vista=), no JS:
+ * funciona sin JavaScript y el estado del filtro es compartible.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, localized, type Lang } from "../i18n";
+import { route } from "../design/routes";
+import { getVagues, getReleases } from "../lib/content";
+import { formatDate, formatTime } from "../lib/hero-state";
+import StatusStamp from "../components/StatusStamp.astro";
+import Rule from "../components/Rule.astro";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+
+const view = Astro.url.searchParams.get("vista") ?? "properes";
+const now = Date.now();
+const [vagues, releases] = await Promise.all([getVagues(), getReleases()]);
+const releaseYears = new Map(releases.map((r) => [r.number, r.year]));
+
+const sorted = [...vagues].sort(
+  (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt),
+);
+const upcoming = sorted.filter((v) => Date.parse(v.startsAt) >= now);
+const past = sorted.filter((v) => Date.parse(v.startsAt) < now).reverse();
+const list =
+  view === "passades" ? past : view === "totes" ? [...past, ...upcoming] : upcoming;
+
+const next = upcoming[0];
+
+const filters = [
+  { key: "properes", label: d.common.upcoming, href: `${route(lang, "calendar")}` },
+  { key: "passades", label: d.common.past, href: `${route(lang, "calendar")}?vista=passades` },
+  { key: "totes", label: d.common.all, href: `${route(lang, "calendar")}?vista=totes` },
+];
+
+/** Día y mes por separado, en Europe/Madrid. */
+function dayMonth(iso: string): { day: string; month: string } {
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat("ca-ES", {
+    timeZone: "Europe/Madrid",
+    day: "2-digit",
+  }).format(date);
+  const month = new Intl.DateTimeFormat(lang === "ca" ? "ca-ES" : "es-ES", {
+    timeZone: "Europe/Madrid",
+    month: "short",
+  })
+    .format(date)
+    .replace(".", "");
+  return { day, month };
+}
+---
+<PageLayout
+  lang={lang}
+  section="calendar"
+  title={d.calendar.title}
+  description={d.calendar.meta}
+>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.calendar.title}</h1>
+    <p class="page-lead">{d.calendar.lead}</p>
+
+    {next && (
+      <p class="calendar__next mark-band mark-band--enter num">
+        <span class="calendar__next-label">{d.calendar.next}</span>
+        <time datetime={next.startsAt}>{formatDate(next.startsAt, lang)}</time>
+        <span aria-hidden="true">·</span>
+        <span>{formatTime(next.startsAt)} h</span>
+      </p>
+    )}
+  </div>
+
+  <nav class="container calendar__filters" aria-label={d.common.filter}>
+    {filters.map((f) => (
+      <a
+        class="calendar__filter"
+        href={f.href}
+        aria-current={view === f.key ? "true" : undefined}
+      >{f.label}</a>
+    ))}
+  </nav>
+
+  <div class="container">
+    <ol class="log">
+      {list.map((v) => {
+        const dm = dayMonth(v.startsAt);
+        const title = localized(v.title, lang);
+        const place = v.points[0] ? localized(v.points[0].name, lang).text : "";
+        return (
+          <li class="log__item" id={v.id}>
+            <div class="log__date">
+              <span class="log__day num" aria-hidden="true">{dm.day}</span>
+              <span class="log__month">{dm.month}</span>
+              <span class="sr-only">{formatDate(v.startsAt, lang)}</span>
+            </div>
+
+            <div class="log__body">
+              <div class="log__head">
+                <h2 class="log__title">
+                  <a class="log__anchor" href={`#${v.id}`}>
+                    {title.text}
+                    <span class="log__hash" aria-hidden="true">#</span>
+                    <span class="sr-only">({d.common.permalink})</span>
+                  </a>
+                </h2>
+                <StatusStamp state={v.state} label={d.common.strikeStates[v.state]} />
+              </div>
+
+              {title.missing && <p class="log__missing">{d.common.translationMissing}</p>}
+
+              <dl class="log__data">
+                <div>
+                  <dt>{d.calendar.convocant}</dt>
+                  <dd>{[v.convocant, ...v.convocantsAddicionals].join(", ")}</dd>
+                </div>
+                <div>
+                  <dt>{d.hero.hours}</dt>
+                  <dd class="num">{formatTime(v.startsAt)} h</dd>
+                </div>
+                {place && (
+                  <div>
+                    <dt>{d.calendar.point}</dt>
+                    <dd>{place}</dd>
+                  </div>
+                )}
+                {v.releaseNumber && (
+                  <div>
+                    <dt>{d.calendar.release}</dt>
+                    <dd>
+                      <a class="link" href={`${route(lang, "releases")}${String(v.releaseNumber).padStart(2, "0")}/`}>
+                        {d.releases.number} {String(v.releaseNumber).padStart(2, "0")}/{releaseYears.get(v.releaseNumber) ?? ""}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+
+              {v.causes.length > 0 && (
+                <div class="log__causes">
+                  <h3 class="log__subtitle">{d.calendar.causes}</h3>
+                  <ul>
+                    {v.causes.map((c) => (
+                      <li>{localized(c, lang).text}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {v.centreRequirements.status === "pending" && (
+                <p class="log__pending">{d.calendar.requirementsPending}</p>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+
+    {list.length === 0 && (
+      <p class="log__empty">
+        {view === "passades" ? d.calendar.emptyPast : d.calendar.emptyUpcoming}
+      </p>
+    )}
+  </div>
+</PageLayout>
+
+<style>
+  .calendar__next {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: baseline;
+    margin-top: var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    background: var(--mark);
+    color: var(--ink);
+    font-weight: var(--weight-heading);
+    font-variant-numeric: tabular-nums;
+  }
+  .calendar__next-label {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    letter-spacing: 0.04em;
+  }
+
+  .calendar__filters {
+    display: flex;
+    gap: var(--space-2);
+    margin-block: var(--space-8) var(--space-4);
+    border-bottom: var(--rule) solid var(--ink);
+    padding-bottom: var(--space-2);
+  }
+  .calendar__filter {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-4);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+  }
+  .calendar__filter[aria-current="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .calendar__filter:hover {
+    background: var(--mark);
+    color: var(--ink);
+  }
+
+  /* Registro: columna de fecha fija + cuerpo. */
+  .log {
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  .log__item {
+    display: grid;
+    grid-template-columns: 4rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-6);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+    scroll-margin-top: var(--scroll-offset);
+  }
+  @media (min-width: 768px) {
+    .log__item {
+      grid-template-columns: 8rem 1fr;
+      gap: var(--space-8);
+    }
+  }
+  .log__item:target {
+    background: var(--paper-sunk);
+    outline: var(--rule) solid var(--ink);
+    outline-offset: var(--space-2);
+  }
+  .log__date {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .log__day {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-display);
+    font-stretch: 62%;
+    font-size: var(--step-3);
+    line-height: 0.85;
+    letter-spacing: -0.02em;
+  }
+  .log__month {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+  }
+  .log__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    justify-content: space-between;
+  }
+  .log__title {
+    font-family: var(--font-display-cond);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-2);
+    line-height: 1.1;
+  }
+  .log__anchor:hover {
+    background: var(--mark);
+  }
+  /* La almohadilla es el texto del enlace permanente: quien navega con
+     lector de pantalla oye «<título>, enlace permanente», no un «#» suelto
+     sin espacio. Se separa con un espacio real, no con margin. */
+  .log__hash {
+    color: var(--ink-mute);
+    font-weight: var(--weight-ui);
+    margin-left: var(--space-1);
+  }
+  .log__hash::before {
+    content: " ";
+  }
+  .log__missing {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    border-left: var(--rule) solid var(--ink);
+    padding-left: var(--space-3);
+    margin-top: var(--space-2);
+  }
+  /* Datos en línea, en columnas sólo si caben. */
+  .log__data {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  .log__data dt {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+  }
+  .log__data dd {
+    font-size: var(--step-0);
+    font-weight: var(--weight-ui-strong);
+  }
+  .log__causes {
+    margin-top: var(--space-3);
+    max-width: var(--measure);
+  }
+  .log__subtitle {
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+  }
+  .log__causes ul {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+  }
+  .log__pending {
+    display: inline-block;
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    border: var(--rule) dashed var(--ink);
+    padding: var(--space-1) var(--space-3);
+  }
+  .log__empty {
+    padding-block: var(--section-m);
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+  }
+</style>

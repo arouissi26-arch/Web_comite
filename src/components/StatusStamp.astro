@@ -7,18 +7,13 @@
  * state:
  *  - convocada   → relleno tinta
  *  - urgent      → relleno --alert (solo <48 h)
- *  - curs        → relleno --mark
+ *  - en_curs     → relleno --mark (clase .stamp--en_curs)
  *  - pendent     → borde discontinuo
  *  - finalitzada → contorno, texto --ink-mute
  *  - cancelada   → contorno + texto tachado
  */
-export type StrikeState =
-  | "convocada"
-  | "urgent"
-  | "curs"
-  | "pendent"
-  | "finalitzada"
-  | "cancelada";
+import type { StrikeState } from "../design/strike-state";
+export type { StrikeState };
 
 interface Props {
   state: StrikeState;

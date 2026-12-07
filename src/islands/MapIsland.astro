@@ -1,0 +1,207 @@
+---
+/**
+ * MapIsland — Leaflet cargado SOLO en esta página y solo al verse.
+ *
+ * Por qué isla con script propio y no un framework:
+ * Leaflet ya pesa ~42 KB gzip y el mapa es el único widget de este tipo.
+ * Una isla de Preact añadiría runtime sin ahorrar nada; React queda
+ * descartado por presupuesto (el límite es 100 KB de JS inicial).
+ *
+ * Decisiones de rendimiento:
+ * - `client:visible`: el chunk de Leaflet se descarga cuando el mapa
+ *   entra en pantalla, no al cargar la página.
+ * - Altura reservada por CSS (`--map-h`): el hueco existe antes de que
+ *   llegue Leaflet, así que CLS = 0.
+ * - Teselas de OSM (gratuitas, con atribución visible). Política de uso:
+ *   ver README §Teselas.
+ *
+ * Accesibilidad: los marcadores son botones reales (divIcon con <button>),
+ * navegables con teclado; el mapa tiene equivalente en lista sin JS.
+ */
+import "leaflet/dist/leaflet.css";
+import type { Lang } from "../i18n";
+
+export interface MapPoint {
+  n: number;
+  name: string;
+  lat: number;
+  lng: number;
+  time?: string;
+  address?: string;
+}
+
+interface Props {
+  lang: Lang;
+  points: MapPoint[];
+  height: string;
+  loadingLabel: string;
+}
+const { lang, points, height, loadingLabel } = Astro.props;
+---
+<div
+  class="map-island"
+  data-map
+  data-points={JSON.stringify(points)}
+  data-lang={lang}
+  style={`height:${height}`}
+>
+  <p class="map-island__loading">{loadingLabel}</p>
+  <noscript>
+    <p class="map-island__noscript">{loadingLabel}</p>
+  </noscript>
+</div>
+
+<style>
+  .map-island {
+    width: 100%;
+    background: var(--paper-sunk);
+    border-bottom: var(--rule) solid var(--ink);
+    position: relative;
+  }
+  .map-island__loading,
+  .map-island__noscript {
+    position: absolute;
+    inset: auto var(--margin) var(--space-4);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+  /* Teselas en escala de grises para casar con la paleta (sin filtros
+     de color exóticos: grayscale + un punto de contraste). */
+  .map-island :global(.leaflet-tile-pane) {
+    filter: grayscale(1) contrast(1.05) brightness(1.02);
+  }
+  .map-island :global(.leaflet-container) {
+    background: var(--paper-sunk);
+    font-family: var(--font-display);
+    outline: none;
+  }
+  .map-island :global(.leaflet-container:focus-visible) {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: -2px;
+  }
+  /* Marcador: cuadrado numerado, tinta sobre marcador. Sin el icono por
+     defecto de Leaflet (rompe rutas de assets en bundlers). */
+  .map-island :global(.pin) {
+    width: 2rem;
+    height: 2rem;
+    background: var(--mark);
+    color: var(--ink);
+    border: var(--rule) solid var(--ink);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-weight: var(--weight-ui-strong);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+    border-radius: 0;
+  }
+  .map-island :global(.pin:focus-visible) {
+    outline: var(--rule) solid var(--ink);
+    outline-offset: 2px;
+  }
+  .map-island :global(.leaflet-popup-content-wrapper) {
+    border-radius: 0;
+    border: var(--rule) solid var(--ink);
+    box-shadow: none;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-display);
+  }
+  .map-island :global(.leaflet-popup-tip) {
+    background: var(--paper);
+    box-shadow: none;
+  }
+  .map-island :global(.leaflet-control-attribution) {
+    background: var(--paper);
+    color: var(--ink-soft);
+    font-size: 0.6875rem;
+    border-left: var(--hairline) solid var(--ink-mute);
+  }
+  .map-island :global(.leaflet-control-attribution a) {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .map-island :global(.leaflet-bar) {
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .map-island :global(.leaflet-bar a) {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 0;
+    border-bottom-color: var(--ink);
+  }
+  .map-island :global(.leaflet-bar a:hover) {
+    background: var(--mark);
+    color: var(--ink);
+  }
+</style>
+
+<script>
+  /**
+   * Carga diferida de Leaflet: el import dinámico solo se ejecuta cuando
+   * este script corre (la isla es client:visible, así que el propio
+   * componente se hidrata al entrar en pantalla). Sin CDN.
+   */
+  const host = document.querySelector<HTMLElement>("[data-map]");
+  if (host) {
+    const points = JSON.parse(host.dataset.points ?? "[]") as {
+      n: number;
+      name: string;
+      lat: number;
+      lng: number;
+      time?: string;
+      address?: string;
+    }[];
+
+    const boot = async () => {
+      const L = (await import("leaflet")).default;
+      host.querySelector(".map-island__loading")?.remove();
+
+      const map = L.map(host, {
+        scrollWheelZoom: false, // evita secuestrar el scroll de la página
+        center: [points[0]?.lat ?? 41.3874, points[0]?.lng ?? 2.1686],
+        zoom: 14,
+      });
+
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+
+      const bounds = L.latLngBounds([]);
+      for (const p of points) {
+        const icon = L.divIcon({
+          className: "",
+          html: `<button type="button" class="pin" aria-label="${p.n}. ${p.name}">${p.n}</button>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+        });
+        const marker = L.marker([p.lat, p.lng], {
+          icon,
+          title: p.name,
+          keyboard: true,
+          alt: p.name,
+        }).addTo(map);
+        marker.bindPopup(
+          `<strong>${p.n}. ${p.name}</strong>${p.time ? `<br>${p.time} h` : ""}${
+            p.address ? `<br>${p.address}` : ""
+          }`,
+        );
+        bounds.extend([p.lat, p.lng]);
+      }
+      if (points.length > 1) map.fitBounds(bounds.pad(0.25));
+
+      // Zoom con rueda solo si el usuario ha interactuado con el mapa
+      // (evita el scroll atrapado en móvil).
+      host.addEventListener("click", () => map.scrollWheelZoom.enable(), { once: true });
+    };
+
+    boot().catch(() => {
+      const loading = host.querySelector(".map-island__loading");
+      if (loading) loading.textContent = "—";
+    });
+  }
+</script>

@@ -1,0 +1,98 @@
+---
+/**
+ * Privacitat — cuerpo de la página como componente.
+ *
+ * Vive en src/sections/ y no en src/pages/ porque la URL cambia de
+ * slug según el idioma (/ca/calendari ↔ /es/calendario) y Astro toma
+ * el nombre del archivo como segmento de ruta: el despachador
+ * src/pages/[lang]/[seccio].astro resuelve el slug y renderiza esto.
+ */
+/**
+ * Privacitat. Texto informativo sobre el tratamiento de datos.
+ *
+ * El redactado está marcado como PENDIENTE DE REVISIÓN LEGAL mientras
+ * PUBLIC_LEGAL_REVIEWED no sea "true": se dice en la propia página, no en
+ * un comentario del código. Un texto legal sin revisar no puede parecer
+ * definitivo.
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { t, type Lang } from "../i18n";
+import { legalReviewed } from "../design/site-config";
+import Rule from "../components/Rule.astro";
+
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const keys = ["who", "what", "basis", "minors", "keep", "rights", "noAnalytics", "cookies"] as const;
+---
+<PageLayout lang={lang} section="privacy" title={d.privacy.title} description={d.privacy.meta}>
+  <div class="page-head container">
+    <Rule size="heavy" />
+    <h1 class="page-title">{d.privacy.title}</h1>
+    <p class="page-lead">{d.privacy.lead}</p>
+    {!legalReviewed && <p class="legal-pending">{d.privacy.pendingBanner}</p>}
+  </div>
+
+  <div class="container legal-page">
+    <ol class="legal-list">
+      {keys.map((k, i) => (
+        <li class="legal-item">
+          <span class="legal-n num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+          <div>
+            <h2 class="legal-title">{d.privacy.sections[k].title}</h2>
+            <p class="legal-body">{d.privacy.sections[k].body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</PageLayout>
+
+<style>
+  .legal-page {
+    padding-block: var(--space-6) var(--section-m);
+  }
+  .legal-pending {
+    margin-top: var(--space-4);
+    border-left: var(--rule-heavy) solid var(--ink);
+    padding-left: var(--space-3);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    max-width: 52ch;
+  }
+  .legal-list {
+    display: grid;
+    max-width: 46rem;
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  .legal-item {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-6);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+  }
+  .legal-n {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: var(--weight-ui-strong);
+    color: var(--ink-mute);
+  }
+  .legal-title {
+    font-family: var(--font-display);
+    font-weight: var(--weight-heading);
+    font-stretch: 85%;
+    font-size: var(--step-1);
+    line-height: 1.2;
+    margin-bottom: var(--space-2);
+  }
+  .legal-body {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    max-width: var(--measure);
+  }
+</style>
