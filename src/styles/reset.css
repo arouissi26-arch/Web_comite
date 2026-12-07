@@ -1,0 +1,8 @@
+@layer reset {
+*,*::before,*::after {box-sizing:border-box}
+html,body,h1,h2,h3,p,figure {margin:0}
+button,input,textarea {font:inherit}
+button {cursor:pointer}
+a {color:inherit}
+img,svg {display:block;max-width:100%}
+}

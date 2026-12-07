@@ -1,0 +1,5 @@
+---
+interface Props { level?: 1 | 2 | 3; }
+const { level = 2 } = Astro.props; const Tag = `h${level}` as 'h1' | 'h2' | 'h3';
+---
+<Tag class="heading"><slot /></Tag>

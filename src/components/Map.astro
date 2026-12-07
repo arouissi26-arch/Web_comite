@@ -1,0 +1,11 @@
+---
+import type {Locale} from '../i18n';
+interface Point {name:string;fallback:boolean;lat:number;lon:number}
+interface Props {lang:Locale;points:Point[]}
+const {lang,points}=Astro.props;const ca=lang==='ca';
+---
+<section class="map-section"><div class="map-layout"><div class="map-canvas" data-map data-points={JSON.stringify(points)} aria-label={ca?'Mapa dels punts de concentració':'Mapa de los puntos de concentración'}>{points.length===0 && <p>{ca?'Mapa pendent de punts confirmats.':'Mapa pendiente de puntos confirmados.'}</p>}</div><div><h2>{ca?'Punts de concentració':'Puntos de concentración'}</h2>{points.length ? <ol>{points.map(p=><li>{p.name} {p.fallback && <small>{ca?'(traducció pendent)':'(traducción pendiente)'}</small>}</li>)}</ol> : <p>{ca?'No hi ha punts de concentració confirmats.':'No hay puntos de concentración confirmados.'}</p>}<p>{ca?'La llista és l’alternativa accessible al mapa.':'La lista es la alternativa accesible al mapa.'}</p></div></div></section>
+<script>
+ import 'leaflet/dist/leaflet.css';
+ document.querySelectorAll<HTMLElement>('[data-map]').forEach(element=>{const points=JSON.parse(element.dataset.points || '[]') as {name:string;lat:number;lon:number}[];if(!points.length)return;const observer=new IntersectionObserver(async entries=>{if(!entries.some(e=>e.isIntersecting))return;observer.disconnect();const L=await import('leaflet');const map=L.map(element).fitBounds(points.map(p=>[p.lat,p.lon] as [number,number]),{maxZoom:14});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);points.forEach((p,i)=>{const icon=L.divIcon({className:'map-marker',html:String(i+1),iconSize:[32,32]});const marker=L.marker([p.lat,p.lon],{icon,title:p.name,keyboard:true}).addTo(map);const text=document.createElement('span');text.textContent=p.name;marker.bindPopup(text)});});observer.observe(element)});
+</script>

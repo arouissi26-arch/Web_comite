@@ -1,0 +1,5 @@
+---
+interface Props { grid?: boolean; }
+const { grid = false } = Astro.props;
+---
+<div class:list={['container', { grid }]}><slot /></div>

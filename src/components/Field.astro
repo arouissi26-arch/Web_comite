@@ -1,0 +1,5 @@
+---
+interface Props { id: string; label: string; type?: 'text' | 'email'; }
+const { id, label, type = 'text' } = Astro.props;
+---
+<label class="field" for={id}>{label}<input id={id} name={id} type={type} /></label>

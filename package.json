@@ -1,0 +1,30 @@
+{
+  "name": "ccv-design-system",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 0.0.0.0",
+    "build": "astro build",
+    "lint": "astro check",
+    "typecheck": "astro check",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "test": "vitest run",
+    "prebuild": "node scripts/clear-content-cache.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "astro": "^5.18.2",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.16"
+  }
+}

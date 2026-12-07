@@ -1,0 +1,10 @@
+---
+import type {Locale} from '../i18n';
+interface Props {lang:Locale; id:string}
+const {lang,id}=Astro.props;
+---
+<form class="subscription-form" data-subscription data-lang={lang}><label for={`${id}-email`}>{lang==='ca'?'Correu electrònic':'Correo electrónico'}</label><div class="form-line"><input id={`${id}-email`} type="email" name="email" required autocomplete="email"/><button class="button" type="submit">{lang==='ca'?'Sol·licitar subscripció':'Solicitar suscripción'}</button></div><label class="checkbox"><input type="checkbox" required/> {lang==='ca'?'Accepto rebre informació per correu electrònic.':'Acepto recibir información por correo electrónico.'}</label><p class="form-note">{lang==='ca'?'Menors de 14 anys: text legal pendent de revisió. Servei de prova: no s’envia ni es desa cap dada.':'Menores de 14 años: texto legal pendiente de revisión. Servicio de prueba: no se envían ni se guardan datos.'}</p><p role="status" data-result></p></form>
+<script>
+ import {MockSubscription} from '../lib/services';
+ document.querySelectorAll<HTMLFormElement>('[data-subscription]').forEach(form=>form.addEventListener('submit',async event=>{event.preventDefault();const result=form.querySelector<HTMLElement>('[data-result]');const email=new FormData(form).get('email');if(typeof email!=='string')return;await new MockSubscription().request(email);if(result)result.textContent=form.dataset.lang==='ca'?'Simulació: pendent de confirmació. No s’ha enviat cap correu.':'Simulación: pendiente de confirmación. No se ha enviado ningún correo.';form.reset()}));
+</script>

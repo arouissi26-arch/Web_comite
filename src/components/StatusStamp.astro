@@ -1,0 +1,7 @@
+---
+export type Status = 'scheduled' | 'urgent' | 'ongoing' | 'pending' | 'finished' | 'cancelled';
+interface Props { status: Status; }
+const { status } = Astro.props;
+const labels: Record<Status, string> = {scheduled:'Convocada', urgent:'Urgent', ongoing:'En curs', pending:'Pendent de confirmar', finished:'Finalitzada', cancelled:'Cancel·lada'};
+---
+<span class:list={['stamp', `stamp--${status}`]}>{labels[status]}</span>

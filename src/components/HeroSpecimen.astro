@@ -1,0 +1,14 @@
+---
+import StatusStamp, { type Status } from './StatusStamp.astro';
+interface Props { status: Exclude<Status, 'pending'> | 'none'; }
+const { status } = Astro.props;
+const titles = {scheduled:'Falten', urgent:'Falten', ongoing:'Ara', finished:'Ha finalitzat', cancelled:'Convocatòria', none:'Sense convocatòria'};
+---
+<article class:list={['poster', `poster--${status}`]} aria-label={`Exemple: ${status}`}>
+  <div class="poster__top"><span>CCV / Estat de la vaga</span><span>Exemple · dades fictícies</span></div>
+  <div class="poster__body">
+    <div class="poster__number"><span class="poster__label">{titles[status]}</span>{(status === 'scheduled' || status === 'urgent') ? <><strong>{status === 'scheduled' ? '120' : '24'}</strong><span>hores</span></> : <strong class="poster__word">{status === 'ongoing' ? 'En curs' : status === 'finished' ? 'Finalitzada' : status === 'cancelled' ? 'Cancel·lada' : 'Cap vaga'}</strong>}</div>
+    <div class="poster__details">{status !== 'none' && <StatusStamp status={status}/>}<p>Informació de la convocatòria</p><p class:list={['poster__date', { 'poster__date--cancelled': status === 'cancelled' }]}>{status === 'none' ? 'No hi ha cap convocatòria publicada.' : 'Dijous 15 d’octubre · 09.00 h'}</p><a href="#mostres">Veure el sistema <span aria-hidden="true">↗</span></a></div>
+  </div>
+  {(status === 'scheduled' || status === 'urgent') && <div class="poster__band">Dijous 15 d’octubre · 09.00 h <span> / Dada clau</span></div>}
+</article>

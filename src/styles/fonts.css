@@ -1,0 +1,8 @@
+/* Subsets are complementary: latin-ext contains ŀ, latin contains · and accents. */
+@font-face {font-family:Archivo;src:url('@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2') format('woff2');font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;}
+@font-face {font-family:Archivo;src:url('@fontsource-variable/archivo/files/archivo-latin-ext-standard-normal.woff2') format('woff2');font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face {font-family:Newsreader;src:url('@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2') format('woff2');font-style:normal;font-weight:200 800;font-display:swap;}
+@font-face {font-family:Newsreader;src:url('@fontsource-variable/newsreader/files/newsreader-latin-ext-standard-normal.woff2') format('woff2');font-style:normal;font-weight:200 800;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+/* Metric overrides are provisional; validate with real-device CLS measurements. */
+@font-face {font-family:'Archivo Fallback';src:local('Arial');size-adjust:98%;ascent-override:98%;descent-override:24%;line-gap-override:0%;}
+@font-face {font-family:'Newsreader Fallback';src:local('Georgia');size-adjust:100%;ascent-override:96%;descent-override:25%;line-gap-override:0%;}
