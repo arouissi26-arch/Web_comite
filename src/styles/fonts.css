@@ -1,0 +1,117 @@
+/**
+ * fonts.css — Tipografías autoalojadas (sin Google Fonts: RGPD + rendimiento).
+ *
+ * Fuente de los woff2: paquetes @fontsource-variable 5.3.1 (licencia OFL),
+ * copiados a /public/fonts/. Para actualizar: sustituir los archivos y
+ * mantener los unicode-range de abajo.
+ *
+ * Verificación (ver DESIGN.md §3):
+ * - Archivo: UN solo archivo por subset contiene wght 100–900 + wdth 62–125.
+ *   OJO: el index.css de Fontsource es solo-wght (sin condensado); hay que
+ *   usar el eje wdth. Por eso estos @font-face son manuales.
+ * - Newsreader: wght 200–800. Se descarta la variante opsz (128 KB frente a
+ *   56 KB en latin) por presupuesto de peso; a tamaños de cuerpo la ganancia
+ *   es marginal. Ver DESIGN.md §3.
+ * - Cobertura catalán/castellano: latin cubre à è é í ò ó ú ç ï ü ñ · (U+00B7);
+ *   latin-ext cubre ŀ (U+0140). Sin latin-ext, "ŀl" cae a la fuente de reserva.
+ * - tabular-nums (tnum): presente en los subsets latin de ambas familias.
+ *   Los dígitos viven en latin, así que la cuenta atrás es tabular.
+ * - Sin itálica de Archivo (display/UI nunca va en itálica: ahorra ~190 KB).
+ *   Newsreader sí lleva itálica (citas en comunicados).
+ *
+ * Precarga: solo 2 woff2 (Archivo latin + Newsreader latin), en BaseLayout.
+ * Los latin-ext se descargan únicamente si aparece ŀ en la página.
+ */
+
+@layer base {
+  /* ── Archivo Variable · normal (wght 100–900 + wdth 62–125) ──────── */
+  @font-face {
+    font-family: "Archivo Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    src: url("/fonts/archivo-latin-wdth-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+      U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+      U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: "Archivo Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    src: url("/fonts/archivo-latin-ext-wdth-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+      U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+      U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+
+  /* ── Newsreader Variable · normal (wght 200–800) ─────────────────── */
+  @font-face {
+    font-family: "Newsreader Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("/fonts/newsreader-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+      U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+      U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: "Newsreader Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("/fonts/newsreader-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+      U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+      U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+
+  /* ── Newsreader Variable · itálica (citas en comunicados) ─────────── */
+  @font-face {
+    font-family: "Newsreader Variable";
+    font-style: italic;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("/fonts/newsreader-latin-wght-italic.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+      U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+      U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: "Newsreader Variable";
+    font-style: italic;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("/fonts/newsreader-latin-ext-wght-italic.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+      U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+      U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+
+  /* ── Fallbacks con métricas ajustadas (CLS ≤ 0,1) ───────────────────
+     ascent/descent medidos de los woff2 (hhea):
+     Archivo: 878/1000 = 87,8 % · 210/1000 = 21 %.
+     Newsreader: 1470/2000 = 73,5 % · 530/2000 = 26,5 %. */
+  @font-face {
+    font-family: "Archivo Fallback";
+    font-display: swap;
+    src: local("Arial"), local("Helvetica Neue"), sans-serif;
+    ascent-override: 87.8%;
+    descent-override: 21%;
+    line-gap-override: 0%;
+    size-adjust: 100%;
+  }
+  @font-face {
+    font-family: "Newsreader Fallback";
+    font-display: swap;
+    src: local("Georgia"), local("Times New Roman"), serif;
+    ascent-override: 73.5%;
+    descent-override: 26.5%;
+    line-gap-override: 0%;
+    size-adjust: 100%;
+  }
+}

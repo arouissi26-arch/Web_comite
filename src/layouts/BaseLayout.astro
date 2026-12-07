@@ -1,0 +1,82 @@
+---
+/**
+ * BaseLayout — documento base de todas las páginas.
+ *
+ * Incluye: lang, hreflang recíproco, canonical, meta de compartición
+ * (WhatsApp/Telegram: og:title/description, theme-color), salto al
+ * contenido, precarga de las DOS únicas fuentes (Archivo + Newsreader).
+ *
+ * Props:
+ * - lang: "ca" | "es"
+ * - title / description: meta de la página
+ * - pathname: ruta sin idioma, para hreflang ("" = portada)
+ * - noindex: excluye de buscadores (espécimen)
+ * - altPath: ruta del idioma alternativo si no es simétrica
+ */
+import "../styles/base.css";
+import { t, path, type Lang } from "../i18n";
+import { colors } from "../design/tokens";
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  pathname?: string;
+  noindex?: boolean;
+}
+const {
+  lang,
+  title,
+  description,
+  pathname = "",
+  noindex = false,
+} = Astro.props;
+
+const site = Astro.site ?? new URL("https://ccv-institut.example");
+const canonical = new URL(path(lang, pathname), site);
+const fullTitle = `${title} — ${t(lang).siteName}`;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+
+    <link rel="canonical" href={canonical.href} />
+    <link rel="alternate" hreflang="ca" href={new URL(path("ca", pathname), site).href} />
+    <link rel="alternate" hreflang="es" href={new URL(path("es", pathname), site).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(path("ca", pathname), site).href} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <!-- Compartición (WhatsApp / Telegram muestran OG al pegar el enlace) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={lang === "ca" ? "ca_ES" : "es_ES"} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:image" content={new URL("/og.png", site).href} />
+    <meta name="theme-color" content={colors.paper} />
+
+    <!-- Solo 2 woff2 precargados: los subsets latin de ambas familias -->
+    <link
+      rel="preload"
+      href="/fonts/archivo-latin-wdth-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/newsreader-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#contingut">{t(lang).skipToContent}</a>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,435 @@
+---
+/**
+ * /ca/_sistema — página-espécimen del sistema de diseño.
+ *
+ * OJO (para quien mantenga el código): este archivo NO está en src/pages/
+ * porque Astro ignora los archivos que empiezan por "_" y la URL pedida es
+ * /ca/_sistema. Se monta con injectRoute desde astro.config.mjs.
+ * También por eso mismo la URL es improbable y no aparece enlazada: además
+ * lleva noindex y está excluida del sitemap.
+ * NOINDEX, fuera del sitemap, no enlazada desde la navegación.
+ *
+ * Qué valida:
+ *  · escala tipográfica real con texto catalán que incluye "l·l" y "ŀl";
+ *  · paleta con ratios de contraste calculados (no copiados a mano);
+ *  · los 6 sellos de estado, distinguibles sin color;
+ *  · botones y campos con hover y foco;
+ *  · MarkBand;
+ *  · el cartel de estado en sus 6 variantes, a 390 y 1440 px.
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PosterHero, { type PosterData } from "../components/PosterHero.astro";
+import StatusStamp, { type StrikeState } from "../components/StatusStamp.astro";
+import MarkBand from "../components/MarkBand.astro";
+import Button from "../components/Button.astro";
+import Field from "../components/Field.astro";
+import Rule from "../components/Rule.astro";
+import Heading from "../components/Heading.astro";
+import Text from "../components/Text.astro";
+import { ratioLabel } from "../design/contrast";
+import { colors, type ColorName } from "../design/tokens";
+
+const lang = "ca" as const;
+
+const palette: { name: ColorName; token: string; role: string; on: ColorName; min: number }[] = [
+  { name: "paper", token: "--paper", role: "Fondo base de la web.", on: "ink", min: 4.5 },
+  { name: "paperSunk", token: "--paper-sunk", role: "Paneles, inputs, filas alternas.", on: "ink", min: 4.5 },
+  { name: "ink", token: "--ink", role: "Texto, reglas gruesas, superficie invertida.", on: "paper", min: 4.5 },
+  { name: "inkSoft", token: "--ink-soft", role: "Texto secundario.", on: "paper", min: 4.5 },
+  { name: "inkMute", token: "--ink-mute", role: "Metadatos. Solo sobre paper y paper-sunk.", on: "paper", min: 4.5 },
+  { name: "inkMuteOnInk", token: "--ink-mute-on-ink", role: "Metadatos sobre tinta.", on: "ink", min: 4.5 },
+  { name: "mark", token: "--mark", role: "RELLENO tras el dato clave. Nunca decora.", on: "ink", min: 4.5 },
+  { name: "alert", token: "--alert", role: "SOLO urgencia <48 h. Texto en blanco.", on: "onAlert", min: 4.5 },
+  { name: "onAlert", token: "--on-alert", role: "Texto sobre --alert.", on: "alert", min: 4.5 },
+];
+
+const stamps: { state: StrikeState; label: string; rule: string }[] = [
+  { state: "convocada", label: "Convocada", rule: "Relleno tinta." },
+  { state: "urgent", label: "Urgent · <48 h", rule: "Relleno alert. Único uso del rojo." },
+  { state: "curs", label: "En curs", rule: "Relleno marcador." },
+  { state: "pendent", label: "Pendent de confirmar", rule: "Borde discontinuo." },
+  { state: "finalitzada", label: "Finalitzada", rule: "Solo contorno, texto atenuado." },
+  { state: "cancelada", label: "Cancel·lada", rule: "Texto tachado." },
+];
+
+const base: Omit<
+  PosterData,
+  "state" | "stamp" | "count" | "unit" | "caption" | "countSr"
+> = {
+  dateLabel: "Data",
+  dateValue: "17 de desembre de 2026",
+  dateTime: "2026-12-17",
+  timeLabel: "Hora",
+  timeValue: "8:00 h",
+  placeLabel: "Concentració",
+  placeValue: "Pati del centre",
+  ctaLabel: "Veure el comunicat 03",
+  ctaHref: "/ca/comunicats/03/",
+};
+
+const posters: PosterData[] = [
+  {
+    ...base,
+    state: "convocada",
+    stamp: "Convocada",
+    count: "11",
+    unit: "dies",
+    caption: "Falten 11 dies per a la vaga convocada pel Sindicat d'Estudiants.",
+    countSr: "Falten 11 dies.",
+  },
+  {
+    ...base,
+    state: "urgent",
+    stamp: "Urgent · <48 h",
+    count: "31",
+    unit: "h",
+    caption: "La vaga comença en menys de 48 hores.",
+    countSr: "Falten 31 hores.",
+  },
+  {
+    ...base,
+    state: "curs",
+    stamp: "En curs",
+    count: "Avui",
+    caption: "La vaga és en curs. Segueix les indicacions del centre.",
+    countSr: "La vaga és en curs avui.",
+  },
+  {
+    ...base,
+    state: "pendent",
+    stamp: "Pendent de confirmar",
+    count: null,
+    caption: "Hi ha una convocatòria anunciada, però el centre encara no n'ha confirmat els termes.",
+    countSr: "Convocatòria pendent de confirmar.",
+  },
+  {
+    ...base,
+    state: "finalitzada",
+    stamp: "Finalitzada",
+    count: null,
+    caption: "La vaga va acabar el 17 de desembre. El comunicat final recull el balanç.",
+    countSr: "La vaga ha finalitzat.",
+  },
+  {
+    ...base,
+    state: "cancelada",
+    stamp: "Cancel·lada",
+    count: null,
+    caption: "La convocatòria s'ha cancel·lat. No cal cap acció per part de l'alumnat.",
+    countSr: "La convocatòria s'ha cancel·lat.",
+  },
+];
+---
+<BaseLayout
+  lang={lang}
+  title="Sistema de disseny — espècimen"
+  description="Pàgina interna de validació del sistema de disseny de la CCV."
+  noindex
+>
+  <main id="contingut" class="specimen">
+    <header class="container section-s">
+      <Rule size="heavy" />
+      <Text as="p" size="label" class="meta">Intern · noindex</Text>
+      <Heading as="h1" size="1">Sistema de disseny</Heading>
+      <Text as="p" size="lead">
+        Espècimen de validació. Text català amb ela geminada: cancel·lada,
+        col·lecció, novel·la, il·lusió. Amb ela geminada puntejada: ŀl.
+        Accents i dièresis: à è é í ï ò ó ú ü ç ñ · — «cometes» i “tipografia”.
+      </Text>
+      <Text as="p" size="body">
+        Aquesta pàgina no és una pàgina del web: serveix per validar la
+        tipografia, la paleta, els controls i el cartell d'estat abans de
+        construir res més. Si alguna cosa aquí sembla genèrica, es corregeix
+        al sistema, no a la pàgina.
+      </Text>
+    </header>
+
+    <!-- 1 · ESCALA TIPOGRÁFICA ---------------------------------------- -->
+    <section class="container section-m" aria-labelledby="esc">
+      <Rule size="heavy" />
+      <Heading as="h2" size="2" id="esc">01 · Escala tipogràfica</Heading>
+      <div class="spec-rows">
+        <div class="spec-row">
+          <span class="meta num">--step-6</span>
+          <p class="poster__count num">11</p>
+        </div>
+        <div class="spec-row">
+          <span class="meta num">--step-5 · h-hero</span>
+          <p class="h-hero">Vaga</p>
+        </div>
+        <div class="spec-row">
+          <span class="meta num">--step-4 · h-display</span>
+          <p class="h-display">Comunicat 03</p>
+        </div>
+        <div class="spec-row">
+          <span class="meta num">--step-3 · h-1</span>
+          <p class="h-1">Calendari de vagues</p>
+        </div>
+        <div class="spec-row">
+          <span class="meta num">--step-2 · h-2</span>
+          <p class="h-2">Punts de concentració</p>
+        </div>
+        <div class="spec-row">
+          <span class="meta num">--step-1 · h-3 / lead</span>
+          <p class="h-3">Procediment per exercir el dret</p>
+          <p class="lead">La comissió informa, no convoca. Text en Newsreader 400 a --step-1.</p>
+        </div>
+        <div class="spec-row">
+          <span class="meta num">--step-0 · body</span>
+          <p class="body">
+            Quan organitzacions com el Sindicat d'Estudiants convoquen una vaga,
+            la comissió s'encarrega d'informar i comunicar a tot l'alumnat sobre
+            la vaga i els objectius i causes que té. La paraula «col·lectiu»
+            porta ela geminada.
+          </p>
+        </div>
+        <div class="spec-row">
+          <span class="meta num">--step--1 · label / meta</span>
+          <p class="label">Darrera actualització · 07.12.2026 · 18:42 h</p>
+        </div>
+      </div>
+      <Text as="p" size="small" class="meta">
+        Titulars en Archivo wdth 62–85, pes 800–900. UI en wdth 100, 600–700.
+        Text llarg en Newsreader 400–500. Xifres tabulars en dates i compte enrere.
+      </Text>
+    </section>
+
+    <!-- 2 · PALETA ---------------------------------------------------- -->
+    <section class="container section-m" aria-labelledby="pal">
+      <Rule size="heavy" />
+      <Heading as="h2" size="2" id="pal">02 · Paleta y contrastes</Heading>
+      <table class="spec-table">
+        <caption class="sr-only">Paleta con roles y ratios de contraste verificados</caption>
+        <thead>
+          <tr>
+            <th scope="col">Token</th>
+            <th scope="col">Muestra</th>
+            <th scope="col">Sobre</th>
+            <th scope="col">Ratio</th>
+            <th scope="col">Rol</th>
+          </tr>
+        </thead>
+        <tbody>
+          {palette.map((c) => (
+            <tr>
+              <td><code class="num">{c.token}</code></td>
+              <td>
+                <span
+                  class="swatch"
+                  style={`background:${colors[c.name]};color:${colors[c.on]}`}
+                  aria-hidden="true">Aa</span>
+              </td>
+              <td data-label="Sobre"><code class="num">{`--${c.on.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}`}</code></td>
+              <td class="num" data-label="Ratio">{ratioLabel(c.on, c.name)}</td>
+              <td data-label="Rol">{c.role}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Text as="p" size="small" class="meta">
+        Parells prohibits per l'script: --ink sobre --alert (3,76:1) i --on-alert
+        sobre --mark (1,41:1). El cartell urgent fa servir text blanc.
+      </Text>
+    </section>
+
+    <!-- 3 · SELLOS ---------------------------------------------------- -->
+    <section class="container section-m" aria-labelledby="st">
+      <Rule size="heavy" />
+      <Heading as="h2" size="2" id="st">03 · Sellos de estado</Heading>
+      <ul class="spec-stamps">
+        {stamps.map((s) => (
+          <li>
+            <StatusStamp state={s.state} label={s.label} />
+            <span class="meta">{s.rule}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- 4 · CONTROLES ------------------------------------------------ -->
+    <section class="container section-m" aria-labelledby="ct">
+      <Rule size="heavy" />
+      <Heading as="h2" size="2" id="ct">04 · Controles</Heading>
+      <div class="grid grid--stack spec-controls">
+        <div class="span-6 stack-6">
+          <div class="spec-inline">
+            <Button variant="primary">Primari</Button>
+            <Button variant="secondary">Secundari</Button>
+            <Button variant="mark" href="/ca/calendari/">Marcador</Button>
+            <Button variant="alert">Urgent</Button>
+            <Button variant="primary" disabled>Desactivat</Button>
+          </div>
+          <div class="on-ink spec-inline" style="padding:var(--space-6)">
+            <Button variant="primary">Sobre tinta</Button>
+            <Button variant="secondary">Secundari</Button>
+            <MarkBand>17 de desembre · 8:00 h</MarkBand>
+          </div>
+        </div>
+        <div class="span-6 stack-4">
+          <Field label="Correu electrònic" id="spec-email" hint="Només per rebre avisos de convocatòria." required>
+            <input class="input" type="email" id="spec-email" name="email" placeholder="nom@exemple.cat" autocomplete="email" required />
+          </Field>
+          <Field label="Missatge" id="spec-msg" error="Falten dades: indica el curs i el grup.">
+            <textarea class="textarea" id="spec-msg" name="missatge" rows="3" aria-invalid="true"></textarea>
+          </Field>
+          <Text as="p" size="small" class="meta">
+            Hover i focus es proven amb el teclat i el punter. Focus: anell de
+            2 px, --focus i --mark invertits sobre tinta; sobre --alert, blanc.
+          </Text>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · CARTELES -------------------------------------------------- -->
+    <section class="section-m" aria-labelledby="cartells">
+      <div class="container">
+        <Rule size="heavy" />
+        <Heading as="h2" size="2" id="cartells">05 · Cartell d'estat, sis variants</Heading>
+        <Text as="p" size="body">
+          La superficie cambia con el estado: paper, alert (&lt;48 h) y tinta (en
+          curs). El resto comparten superficie y se distinguen por el sello y el
+          dato. Regla: la cifra gigante solo existe si hay cuenta atrás; si la
+          convocatoria se cancela, la fecha va tachada y sin marcador.
+        </Text>
+      </div>
+      {posters.map((p) => (
+        <div class="spec-poster">
+          <div class="container">
+            <Text as="p" size="small" class="label">{`data-state="${p.state}"`}</Text>
+          </div>
+          <PosterHero lang={lang} data={p} id={`p-${p.state}`} />
+        </div>
+      ))}
+    </section>
+
+    <footer class="container section-s">
+      <Rule size="heavy" />
+      <Text as="p" size="small" class="meta">
+        Fi de l'espècimen · /ca/_sistema · noindex, fora del sitemap.
+      </Text>
+    </footer>
+  </main>
+</BaseLayout>
+
+<style>
+  /* Estilos exclusivos del espécimen. También solo con tokens. */
+  .specimen {
+    padding-bottom: var(--section-m);
+  }
+  .spec-rows {
+    display: grid;
+    gap: var(--space-6);
+    margin-block: var(--space-6);
+  }
+  .spec-row {
+    display: grid;
+    gap: var(--space-2);
+    border-top: var(--hairline) solid var(--ink-mute);
+    padding-top: var(--space-3);
+  }
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block: var(--space-6);
+    font-size: var(--step--1);
+  }
+  /* Móvil: la tabla se apila. Una tabla de 5 columnas a 390 px no se
+     lee; es una lista de pares con su ratio. */
+  @media (max-width: 767px) {
+    .spec-table thead {
+      display: none;
+    }
+    .spec-table,
+    .spec-table tbody,
+    .spec-table tr,
+    .spec-table td {
+      display: block;
+      width: 100%;
+    }
+    .spec-table tr {
+      display: grid;
+      grid-template-columns: var(--space-12) 1fr;
+      column-gap: var(--space-4);
+      padding-block: var(--space-3);
+      border-bottom: var(--hairline) solid var(--ink-mute);
+    }
+    .spec-table td {
+      border: 0;
+      padding: 0;
+    }
+    .spec-table td:first-child {
+      grid-column: 1 / -1;
+    }
+    .spec-table td:nth-child(2) {
+      grid-column: 1;
+      grid-row: 2 / span 2;
+    }
+    .spec-table td:nth-child(2) .swatch {
+      height: 100%;
+      min-height: var(--space-12);
+    }
+    .spec-table td:nth-child(3) {
+      grid-column: 2;
+      grid-row: 2;
+    }
+    .spec-table td:nth-child(4) {
+      grid-column: 2;
+      grid-row: 3;
+    }
+    .spec-table td:nth-child(5) {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      margin-top: var(--space-2);
+    }
+  }
+  .spec-table th,
+  .spec-table td {
+    text-align: left;
+    padding: var(--space-3) var(--space-2);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+    vertical-align: middle;
+  }
+  .spec-table th {
+    font-weight: var(--weight-ui-strong);
+  }
+  .swatch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-12);
+    height: var(--space-8);
+    border: var(--hairline) solid var(--ink);
+    font-weight: var(--weight-ui-strong);
+  }
+  .spec-stamps {
+    display: grid;
+    gap: var(--space-4);
+    margin-block: var(--space-6);
+  }
+  .spec-stamps li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .spec-controls {
+    margin-block: var(--space-6);
+    row-gap: var(--space-8);
+  }
+  .spec-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+  }
+  .spec-poster {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+    border-top: var(--hairline) solid var(--ink-mute);
+  }
+  code {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

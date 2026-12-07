@@ -1,0 +1,28 @@
+---
+/**
+ * Field — etiqueta + control + ayuda/error. El control concreto se pasa
+ * como hijo (input/textarea/select) para que el formulario real lo rellene.
+ * Reglas: radio 2 px, fondo paper-sunk, error = tinta (el rojo se reserva
+ * a la urgencia de huelga), foco con anillo --focus.
+ */
+interface Props {
+  label: string;
+  id: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  class?: string;
+}
+const { label, id, hint, error, required = false, class: className = "" } = Astro.props;
+---
+<div class:list={["field", className]}>
+  <label class="field-label" for={id}>
+    {label}
+    {required && <span aria-hidden="true"> *</span>}
+  </label>
+  <slot />
+  {hint && !error && <p class="field-hint" id={`${id}-hint`}>{hint}</p>}
+  {error && (
+    <p class="field-error" id={`${id}-error`} role="alert">{error}</p>
+  )}
+</div>

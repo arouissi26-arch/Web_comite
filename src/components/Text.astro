@@ -1,0 +1,15 @@
+---
+/**
+ * Text — texto del sistema.
+ * as: p por defecto; size: lead | body | small | label | meta.
+ * El texto largo usa Newsreader (.body/.lead); UI y metadatos, Archivo.
+ */
+interface Props {
+  as?: "p" | "span" | "div" | "li" | "dd" | "dt";
+  size?: "lead" | "body" | "small" | "label" | "meta";
+  class?: string;
+  id?: string;
+}
+const { as: Tag = "p", size = "body", class: className = "", id } = Astro.props;
+---
+<Tag class:list={[size, className]} id={id}><slot /></Tag>

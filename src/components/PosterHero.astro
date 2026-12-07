@@ -1,0 +1,129 @@
+---
+/**
+ * PosterHero — el cartel de estado (elemento memorable del sistema).
+ *
+ * Composición asimétrica. Escritorio (≥768):
+ *   fila 1  [ sello + frase · col 1-5 ]        [ datos + CTA · col 9-12 ]
+ *   fila 2  [ NÚMEROS gigantes · col 1-7 ]     [            ↑            ]
+ *   fila 3  [ banda de marcador · col 1-7, cruzando la fecha ]
+ * Móvil: sello → números → banda → datos → CTA (orden de lectura).
+ *
+ * La máquina de estados (`poster--{state}`) cambia la superficie:
+ *   programada / pendent / finalitzada / cancelada / sense → paper
+ *   urgent (<48 h) → --alert con texto --on-alert
+ *   curs           → --mark con texto tinta
+ *
+ * Los dígitos son tabulares y van dentro de un <time datetime> legible.
+ * La página entrega el estado ya calculado en servidor.
+ */
+import StatusStamp, { type StrikeState } from "./StatusStamp.astro";
+import MarkBand from "./MarkBand.astro";
+import Button from "./Button.astro";
+import type { Lang } from "../i18n";
+
+export interface PosterData {
+  state: StrikeState;
+  stamp: string;
+  /** Cifra gigante. null = no hay cuenta atrás → no hay cifra (regla §6).
+   *  Solo existe número si hay algo que contar. */
+  count: string | null;
+  unit?: string;
+  caption: string;
+  /** Etiqueta accesible de la fecha (visible solo en la banda). */
+  dateLabel: string;
+  dateValue: string;
+  dateTime: string;
+  timeLabel: string;
+  timeValue: string;
+  placeLabel: string;
+  placeValue: string;
+  ctaLabel: string;
+  ctaHref: string;
+  countSr: string;
+}
+
+interface Props {
+  lang: Lang;
+  data: PosterData;
+  id?: string;
+}
+const { lang, data, id = "cartell" } = Astro.props;
+
+/* Superficie + utilidad de inversión: así los botones, metadatos y focos
+   se invierten solos (una sola regla, no casos especiales por componente). */
+const surface =
+  data.state === "urgent"
+    ? "poster--urgent on-alert"
+    : data.state === "curs"
+      ? "poster--curs on-ink"
+      : "";
+/* Regla del marcador: solo se subraya un dato vigente y confirmado.
+   Convocada, urgent y en curs lo son; pendent (sin confirmar),
+   finalitzada (pasado) y cancel·lada (anulado) no llevan amarillo. */
+const marked = ["convocada", "urgent", "curs"].includes(data.state);
+const voided = data.state === "cancelada";
+---
+<section
+  id={id}
+  class:list={["poster", surface]}
+  aria-labelledby={`${id}-title`}
+  data-state={data.state}
+>
+  <div class="container">
+    <div class="poster__grid">
+      <div class="poster__head">
+        <StatusStamp state={data.state} label={data.stamp} />
+        <h2 id={`${id}-title`} class="poster__caption">{data.caption}</h2>
+      </div>
+
+      {data.count && (
+        <p
+          class:list={[
+            "poster__count",
+            "num",
+            !/^[0-9]+$/.test(data.count) && "poster__count--word",
+          ]}
+        >
+          <span aria-hidden="true">{data.count}</span>
+          {data.unit && <span class="poster__unit" aria-hidden="true">{data.unit}</span>}
+          <span class="sr-only">{data.countSr}</span>
+        </p>
+      )}
+
+      {/* La banda de marcador resalta SOLO un dato vigente. Si la
+          convocatoria está cancelada, el dato va tachado y sin amarillo:
+          no se subraya lo que ya no ocurre. */}
+      <div class:list={["poster__band", !marked && "poster__band--plain"]}>
+        {marked ? (
+          <MarkBand cross>
+            <time class="num" datetime={data.dateTime}>{data.dateValue}</time>
+          </MarkBand>
+        ) : (
+          <p class:list={["poster__plain", "num", voided && "poster__void"]}>
+            <time datetime={data.dateTime}>{data.dateValue}</time>
+          </p>
+        )}
+      </div>
+
+      <div class="poster__aside">
+        <dl class="poster__data">
+          <div>
+            <dt>{data.timeLabel}</dt>
+            <dd class="num">{data.timeValue}</dd>
+          </div>
+          <div>
+            <dt>{data.placeLabel}</dt>
+            <dd>{data.placeValue}</dd>
+          </div>
+        </dl>
+        <Button
+          href={data.ctaHref}
+          variant={data.state === "urgent" ? "alert" : "primary"}
+          lang={lang}
+        >
+          {data.ctaLabel}
+        </Button>
+      </div>
+    </div>
+  </div>
+</section>

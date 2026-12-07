@@ -1,0 +1,31 @@
+---
+/**
+ * StatusStamp — sello de estado de convocatoria.
+ * Los seis estados son distinguibles SIN color (relleno, borde discontinuo,
+ * contorno o tachado). Es el ÚNICO sitio donde se permiten mayúsculas.
+ *
+ * state:
+ *  - convocada   → relleno tinta
+ *  - urgent      → relleno --alert (solo <48 h)
+ *  - curs        → relleno --mark
+ *  - pendent     → borde discontinuo
+ *  - finalitzada → contorno, texto --ink-mute
+ *  - cancelada   → contorno + texto tachado
+ */
+export type StrikeState =
+  | "convocada"
+  | "urgent"
+  | "curs"
+  | "pendent"
+  | "finalitzada"
+  | "cancelada";
+
+interface Props {
+  state: StrikeState;
+  /** Texto visible del sello. */
+  label: string;
+  class?: string;
+}
+const { state, label, class: className = "" } = Astro.props;
+---
+<span class:list={["stamp", `stamp--${state}`, className]}>{label}</span>

@@ -1,0 +1,46 @@
+---
+/**
+ * Button — acción principal o secundaria.
+ * variant: primary (tinta) | secondary (contorno) | mark (marcador) | alert (urgencia)
+ * Sobre superficie invertida (.on-ink) el primario se invierte solo.
+ * - min-height 44 px (--tap), radio 2 px, hover = cambio de fondo.
+ * - `href` lo convierte en enlace; si no, <button>.
+ * - `external` añade target/rel y texto para lectores de pantalla.
+ */
+import { t, type Lang } from "../i18n";
+interface Props {
+  variant?: "primary" | "secondary" | "mark" | "alert";
+  href?: string;
+  external?: boolean;
+  type?: "button" | "submit";
+  disabled?: boolean;
+  class?: string;
+  lang?: Lang;
+}
+const {
+  variant = "primary",
+  href,
+  external = false,
+  type = "button",
+  disabled = false,
+  class: className = "",
+  lang = "ca",
+} = Astro.props;
+
+const cls = ["btn", `btn--${variant}`, className];
+const externalAttrs = external
+  ? { target: "_blank", rel: "noopener noreferrer" }
+  : {};
+---
+{
+  href ? (
+    <a class:list={cls} href={href} {...externalAttrs}>
+      <slot />
+      {external && <span class="sr-only"> ({t(lang).common.externalLink})</span>}
+    </a>
+  ) : (
+    <button class:list={cls} type={type} disabled={disabled}>
+      <slot />
+    </button>
+  )
+}

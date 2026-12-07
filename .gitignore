@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+.DS_Store
+# Capturas de revisión: SÍ se versionan (son la evidencia visual del
+# sistema). Se regeneran con `npm run shots`.

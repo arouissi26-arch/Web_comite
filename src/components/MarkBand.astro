@@ -1,0 +1,22 @@
+---
+/**
+ * MarkBand — la banda de marcador amarilla tras el dato clave.
+ * Reglas (DESIGN.md §7):
+ * - una sola banda dominante por vista;
+ * - siempre subraya un dato (fecha, hora, lugar), nunca decora;
+ * - texto SIEMPRE en tinta (blanco sobre mark = 1,41:1, prohibido);
+ * - nunca desplaza texto largo: solo datos cortos.
+ *
+ * bleed: banda a sangre completa (ancho del contenedor, sin radio).
+ * cross: banda que atraviesa el cartel del hero (poster).
+ */
+interface Props {
+  bleed?: boolean;
+  cross?: boolean;
+  class?: string;
+}
+const { bleed = false, cross = false, class: className = "" } = Astro.props;
+---
+<span
+  class:list={["mark-band", bleed && "mark-band--bleed", cross && "mark-band--cross", className]}
+><slot /></span>

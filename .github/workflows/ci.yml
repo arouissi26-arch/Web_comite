@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Guardián del sistema de diseño: hex fuera de tokens.css + contraste.
+      # Va antes del build para que un color inventado rompa el CI.
+      - run: npm run check:tokens
+      - run: npm run lint
+      - run: npm run check
+      - run: npm run build

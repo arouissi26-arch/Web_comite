@@ -1,0 +1,17 @@
+---
+/**
+ * Rule — separador por peso, nunca por sombra.
+ * size:
+ * - "heavy" 6 px: cabecera de sección / cierre de bloque importante
+ * - "base" 2 px: divisoria entre bloques
+ * - "hairline" 1 px: divisorias dentro de listas largas
+ * La regla hereda el color de superficie (.on-ink / .on-alert la invierten).
+ */
+interface Props {
+  size?: "heavy" | "base" | "hairline";
+  class?: string;
+}
+const { size = "base", class: className = "" } = Astro.props;
+const cls = { heavy: "rule-heavy", base: "rule", hairline: "rule-soft" }[size];
+---
+<div class:list={[cls, className]} role="presentation" aria-hidden="true"></div>

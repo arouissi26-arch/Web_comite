@@ -1,0 +1,54 @@
+{
+  "mobile": {
+    "fontLoaded": true,
+    "posterFontSize": "211.4px",
+    "posterWidth": 358,
+    "bandTop": 6471.453125,
+    "headBottom": 6246.328125,
+    "asideTop": 6541.828125,
+    "innerWidth": 390,
+    "h1Font": "41.75px",
+    "step3": "clamp(2.5rem, 2rem + 2.5vw, 4rem)",
+    "docHeight": 10548,
+    "overflowX": false
+  },
+  "mobilePosters": {
+    "fontLoaded": true,
+    "posterFontSize": "211.4px",
+    "posterWidth": 358,
+    "bandTop": 6471.453125,
+    "headBottom": 6246.328125,
+    "asideTop": 6541.828125,
+    "innerWidth": 390,
+    "h1Font": "41.75px",
+    "step3": "clamp(2.5rem, 2rem + 2.5vw, 4rem)",
+    "docHeight": 10548,
+    "overflowX": false
+  },
+  "desktop": {
+    "fontLoaded": true,
+    "posterFontSize": "376px",
+    "posterWidth": 1264,
+    "bandTop": 5193.421875,
+    "headBottom": 4844.625,
+    "asideTop": 4995.5,
+    "innerWidth": 1440,
+    "h1Font": "64px",
+    "step3": "clamp(2.5rem, 2rem + 2.5vw, 4rem)",
+    "docHeight": 8541,
+    "overflowX": false
+  },
+  "desktopPosters": {
+    "fontLoaded": true,
+    "posterFontSize": "376px",
+    "posterWidth": 1264,
+    "bandTop": 5193.421875,
+    "headBottom": 4844.625,
+    "asideTop": 4995.5,
+    "innerWidth": 1440,
+    "h1Font": "64px",
+    "step3": "clamp(2.5rem, 2rem + 2.5vw, 4rem)",
+    "docHeight": 8541,
+    "overflowX": false
+  }
+}

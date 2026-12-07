@@ -1,0 +1,19 @@
+---
+/**
+ * Container — ancho máximo + márgenes laterales fluidos.
+ * Para bandas a sangre completa (fondo de borde a borde) se aplica
+ * la superficie en el <section> y el Container dentro.
+ * Props:
+ * - as: etiqueta HTML (por defecto "div")
+ * - bleed: si es true, no aplica paddings laterales (banda a sangre)
+ */
+interface Props {
+  as?: "div" | "section" | "header" | "footer" | "article" | "main" | "nav";
+  bleed?: boolean;
+  class?: string;
+}
+const { as: Tag = "div", bleed = false, class: className = "" } = Astro.props;
+---
+<Tag class:list={["container", bleed && "band", className]}>
+  <slot />
+</Tag>

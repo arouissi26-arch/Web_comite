@@ -1,0 +1,109 @@
+/**
+ * utilities.css — Utilidades de rejilla y ritmo vertical.
+ * Son las únicas clases "sueltas" permitidas en el marcado, y también
+ * usan solo tokens. La rejilla es 4 col (<768) · 8 col (≥768) · 12 col
+ * (≥1024) con gutter 16/24/24 y margen 16/32/48.
+ */
+
+@layer utilities {
+  /* Apilado móvil: una columna hasta 768 px */
+  .grid--stack {
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 768px) {
+    .grid--stack {
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    }
+  }
+
+  /* Extensiones de columna. En móvil todo ocupa la fila entera;
+     los spans se activan a partir de 768 px. */
+  @media (min-width: 768px) {
+    .span-4,
+    .span-5 {
+      grid-column: span 4;
+    }
+    .span-6,
+    .span-7 {
+      grid-column: span 6;
+    }
+    .span-8,
+    .span-12 {
+      grid-column: span 8;
+    }
+    .start-5 {
+      grid-column-start: 5;
+    }
+    .start-6 {
+      grid-column-start: 6;
+    }
+    .start-7 {
+      grid-column-start: 7;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .span-4 {
+      grid-column: span 4;
+    }
+    .span-5 {
+      grid-column: span 5;
+    }
+    .span-6 {
+      grid-column: span 6;
+    }
+    .span-7 {
+      grid-column: span 7;
+    }
+    .span-8 {
+      grid-column: span 8;
+    }
+    .span-12 {
+      grid-column: span 12;
+    }
+    .start-1 {
+      grid-column-start: 1;
+    }
+    .start-7 {
+      grid-column-start: 7;
+    }
+    .start-8 {
+      grid-column-start: 8;
+    }
+  }
+
+  /* Ritmo vertical: cada sección usa un padding distinto. */
+  .section-xs {
+    padding-block: var(--section-xs);
+  }
+  .section-s {
+    padding-block: var(--section-s);
+  }
+  .section-m {
+    padding-block: var(--section-m);
+  }
+  .section-l {
+    padding-block: var(--section-l);
+  }
+
+  /* Separaciones verticales entre bloques apilados */
+  .stack-2 > * + * {
+    margin-top: var(--space-2);
+  }
+  .stack-4 > * + * {
+    margin-top: var(--space-4);
+  }
+  .stack-6 > * + * {
+    margin-top: var(--space-6);
+  }
+  .stack-8 > * + * {
+    margin-top: var(--space-8);
+  }
+
+  .flow-end {
+    justify-self: end;
+  }
+  .align-center {
+    align-items: center;
+  }
+}

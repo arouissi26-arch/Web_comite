@@ -1,0 +1,21 @@
+---
+/**
+ * Grid — rejilla de 4 columnas (<768), 8 (≥768) y 12 (≥1024).
+ * El contenido se coloca con clases de extensión: `span-4`, `span-6`,
+ * `start-7`. En móvil, `stack` apila en una sola columna salvo que se
+ * indique lo contrario (mobile-first: primero el orden de lectura).
+ *
+ * Props:
+ * - stack: apila en una columna hasta 768 px (por defecto true)
+ * - class: clases de extensión (span-*, start-*) y utilidades
+ * - gap: "section" usa el espaciado entre bloques del ritmo vertical
+ */
+interface Props {
+  class?: string;
+  stack?: boolean;
+}
+const { class: className = "", stack = true } = Astro.props;
+---
+<div class:list={["grid", stack && "grid--stack", className]}>
+  <slot />
+</div>

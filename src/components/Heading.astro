@@ -1,0 +1,22 @@
+---
+/**
+ * Heading — titular con el nivel semántico correcto y el tamaño del sistema.
+ * Niveles: display (cartel), 1, 2, 3. Prohibidas las etiquetas "eyebrow"
+ * en mayúsculas sobre el título.
+ */
+interface Props {
+  as: "h1" | "h2" | "h3" | "h4";
+  size: "display" | "hero" | "1" | "2" | "3";
+  id?: string;
+  class?: string;
+}
+const { as: Tag, size, id, class: className = "" } = Astro.props;
+const sizeClass = {
+  display: "h-display",
+  hero: "h-hero",
+  "1": "h-1",
+  "2": "h-2",
+  "3": "h-3",
+}[size];
+---
+<Tag class:list={[sizeClass, className]} id={id}><slot /></Tag>
