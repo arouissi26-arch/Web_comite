@@ -1,0 +1,6 @@
+dist
+node_modules
+.astro
+public/fonts
+public/og
+package-lock.json

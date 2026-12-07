@@ -1,0 +1,22 @@
+---
+/**
+ * / — redirección al idioma por defecto.
+ * En Astro estático esto se emite como HTML con meta refresh + canónico, así
+ * que funciona en cualquier hosting gratuito sin reglas de servidor.
+ */
+Astro.response.headers.set('Location', '/ca/');
+---
+
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <title>CCV</title>
+    <link rel="canonical" href="/ca/" />
+    <meta http-equiv="refresh" content="0; url=/ca/" />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <a href="/ca/">Continua a la versió en català</a>
+  </body>
+</html>

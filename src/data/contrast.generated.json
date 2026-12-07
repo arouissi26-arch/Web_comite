@@ -1,0 +1,236 @@
+{
+  "generatedFrom": "src/styles/tokens.css",
+  "pairs": [
+    {
+      "name": "ink-on-paper",
+      "fg": "--ink",
+      "bg": "--paper",
+      "fgHex": "#11110E",
+      "bgHex": "#F4F3EE",
+      "ratio": 17.02,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "ink-soft-on-paper",
+      "fg": "--ink-soft",
+      "bg": "--paper",
+      "fgHex": "#3A3A34",
+      "bgHex": "#F4F3EE",
+      "ratio": 10.3,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "ink-mute-on-paper",
+      "fg": "--ink-mute",
+      "bg": "--paper",
+      "fgHex": "#5F5E57",
+      "bgHex": "#F4F3EE",
+      "ratio": 5.86,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "ink-mute-on-paper-sunk",
+      "fg": "--ink-mute",
+      "bg": "--paper-sunk",
+      "fgHex": "#5F5E57",
+      "bgHex": "#E9E8E1",
+      "ratio": 5.3,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "paper-on-ink",
+      "fg": "--paper",
+      "bg": "--ink",
+      "fgHex": "#F4F3EE",
+      "bgHex": "#11110E",
+      "ratio": 17.02,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "paper-sunk-on-ink",
+      "fg": "--paper-sunk",
+      "bg": "--ink",
+      "fgHex": "#E9E8E1",
+      "bgHex": "#11110E",
+      "ratio": 15.4,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "ink-on-mark",
+      "fg": "--ink",
+      "bg": "--mark",
+      "fgHex": "#11110E",
+      "bgHex": "#FFD60A",
+      "ratio": 13.4,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "on-mark-on-mark",
+      "fg": "--on-mark",
+      "bg": "--mark",
+      "fgHex": "#11110E",
+      "bgHex": "#FFD60A",
+      "ratio": 13.4,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "white-on-alert",
+      "fg": "--on-alert",
+      "bg": "--alert",
+      "fgHex": "#FFFFFF",
+      "bgHex": "#D6281C",
+      "ratio": 5.02,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "paper-on-alert",
+      "fg": "--paper",
+      "bg": "--alert",
+      "fgHex": "#F4F3EE",
+      "bgHex": "#D6281C",
+      "ratio": 4.52,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "mark-on-ink",
+      "fg": "--mark",
+      "bg": "--ink",
+      "fgHex": "#FFD60A",
+      "bgHex": "#11110E",
+      "ratio": 13.4,
+      "min": 3,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "alert-on-ink",
+      "fg": "--alert",
+      "bg": "--ink",
+      "fgHex": "#D6281C",
+      "bgHex": "#11110E",
+      "ratio": 3.76,
+      "min": 3,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "alert-on-paper",
+      "fg": "--alert",
+      "bg": "--paper",
+      "fgHex": "#D6281C",
+      "bgHex": "#F4F3EE",
+      "ratio": 4.52,
+      "min": 3,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "focus-on-paper",
+      "fg": "--focus",
+      "bg": "--paper",
+      "fgHex": "#11110E",
+      "bgHex": "#F4F3EE",
+      "ratio": 17.02,
+      "min": 3,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "focus-on-mark",
+      "fg": "--focus",
+      "bg": "--mark",
+      "fgHex": "#11110E",
+      "bgHex": "#FFD60A",
+      "ratio": 13.4,
+      "min": 3,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "focus-inverse-on-ink",
+      "fg": "--focus-inverse",
+      "bg": "--ink",
+      "fgHex": "#FFD60A",
+      "bgHex": "#11110E",
+      "ratio": 13.4,
+      "min": 3,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "focus-inverse-on-alert",
+      "fg": "--focus-inverse",
+      "bg": "--alert",
+      "fgHex": "#FFD60A",
+      "bgHex": "#D6281C",
+      "ratio": 3.56,
+      "min": 3,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "ink-on-alert",
+      "fg": "--ink",
+      "bg": "--alert",
+      "fgHex": "#11110E",
+      "bgHex": "#D6281C",
+      "ratio": 3.76,
+      "min": null,
+      "forbidden": true,
+      "ok": true
+    },
+    {
+      "name": "print-ink-on-paper",
+      "fg": "--print-ink",
+      "bg": "--print-paper",
+      "fgHex": "#000000",
+      "bgHex": "#FFFFFF",
+      "ratio": 21,
+      "min": 4.5,
+      "forbidden": false,
+      "ok": true
+    },
+    {
+      "name": "ink-mute-on-ink",
+      "fg": "--ink-mute",
+      "bg": "--ink",
+      "fgHex": "#5F5E57",
+      "bgHex": "#11110E",
+      "ratio": 2.9,
+      "min": null,
+      "forbidden": true,
+      "ok": true
+    },
+    {
+      "name": "mark-on-paper",
+      "fg": "--mark",
+      "bg": "--paper",
+      "fgHex": "#FFD60A",
+      "bgHex": "#F4F3EE",
+      "ratio": 1.27,
+      "min": null,
+      "forbidden": true,
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+---
+/**
+ * Input.astro — átomo de campo, sin etiqueta.
+ * Para el caso normal usa `Field.astro` (etiqueta + ayuda + error accesibles).
+ * Este existe para composiciones donde la etiqueta ya está fuera (busca,
+ * cantidad, códigos) y se usa SIEMPRE con un `aria-label`.
+ */
+interface Props {
+  id: string;
+  name: string;
+  type?: 'text' | 'email' | 'search' | 'tel' | 'number';
+  placeholder?: string;
+  autocomplete?: string;
+  required?: boolean;
+  disabled?: boolean;
+  invalid?: boolean;
+  label: string;
+  describedBy?: string;
+  class?: string;
+}
+
+const {
+  id,
+  name,
+  type = 'text',
+  placeholder,
+  autocomplete,
+  required = false,
+  disabled = false,
+  invalid = false,
+  label,
+  describedBy,
+  class: className,
+} = Astro.props;
+---
+
+<input
+  class:list={['input', className]}
+  id={id}
+  name={name}
+  type={type}
+  placeholder={placeholder}
+  autocomplete={autocomplete}
+  required={required}
+  disabled={disabled}
+  aria-label={label}
+  aria-invalid={invalid ? 'true' : undefined}
+  aria-describedby={describedBy}
+/>

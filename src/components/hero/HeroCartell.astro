@@ -1,0 +1,640 @@
+---
+/**
+ * HeroCartell.astro — ELEMENTO MEMORABLE DEL SISTEMA.
+ *
+ * Un cartel tipográfico de estado, no un "hero con imagen":
+ *
+ *   · IZQUIERDA/OCCUPA TODO EN MÓVIL: los números de la cuenta atrás a tamaño
+ *     de cartel (hasta 384 px), alineados a la izquierda, pegados al borde.
+ *   · DERECHA (escritorio): sellos, datos verificados y CTA.
+ *   · Una banda de marcador a sangre atraviesa la fecha. ES la única banda
+ *     dominante del hero.
+ *
+ * La máquina de estados cambia el cartel entero, no un chip:
+ *   scheduled → papel con números de tinta y banda mark
+ *   urgent    → INVERSIÓN A --alert (superficie roja, texto blanco, banda blanca)
+ *   ongoing   → INVERSIÓN A TINTA (superficie negra, números mark)
+ *   pending   → papel, números SOLO CONTORNO y banda discontinua
+ *   finished  → papel, números en --ink-mute, sin banda
+ *   cancelled → papel, números tachados y banda alert sobre la fecha
+ *
+ * TÉCNICA CLAVE (para que esto no sea un hero cualquiera):
+ *  1. El tamaño de cifra se calcula por ANCHO DE CONTENEDOR (cqi), no por
+ *     viewport: 4 cifras caben siempre a 390 px sin tocar nada.
+ *  2. La banda no es un div posicionado "a ojo": se pinta con un gradiente
+ *     duro dentro de la caja del número y se alinea con la línea base mediante
+ *     --hero-band-h. Un solo sistema para todas las tallas.
+ */
+import StatusStamp from '../ui/StatusStamp.astro';
+import Button from '../ui/Button.astro';
+import {
+  getStrikeState,
+  countdownParts,
+  msUntilStart,
+  type StrikeEdict,
+  type StrikeState,
+} from '../../lib/strike';
+import { useTranslations, formatDate, formatTime, localePath, type Locale } from '../../i18n';
+import type { Dict } from '../../i18n/ca';
+
+interface Props {
+  locale: Locale;
+  edict: StrikeEdict | null;
+  /** Inyectable para el espécimen y los tests: el estado se congela. */
+  now?: Date;
+  /** Fecha de referencia a mostrar en la banda del marcador */
+  displayDate?: string;
+}
+
+const { locale, edict, now = new Date(), displayDate } = Astro.props;
+const dict: Dict = useTranslations(locale);
+
+const state: StrikeState = getStrikeState(edict, now);
+const parts = edict ? countdownParts(msUntilStart(edict, now)) : null;
+
+/* ---------------------------------------------------------------------------
+   NÚMERO DEL CARTEL — la pieza que hace memorable el hero.
+   Qué se muestra en cada estado:
+     scheduled/urgent/pending → días que faltan (2–3 cifras)
+     ongoing                  → "AVUI" (4 letras, sin cifras)
+     finished / cancelled     → "00" (el contador ya no informa: informa el estado)
+     none                     → sin número: titular + CTA
+   El tamaño se deriva de las cifras: --hero-num-digits.
+   ------------------------------------------------------------------------- */
+const heroNumber = (() => {
+  if (!parts || !edict) return null;
+  if (state === 'urgent' || state === 'scheduled' || state === 'pending') {
+    return { kind: 'days' as const, text: String(parts.days), digits: String(parts.days).length };
+  }
+  if (state === 'ongoing') return { kind: 'word' as const, text: 'AVUI', digits: 4 };
+  if (state === 'finished' || state === 'cancelled')
+    return { kind: 'days' as const, text: '00', digits: 2 };
+  return null;
+})();
+
+const unitLabel =
+  heroNumber?.kind === 'days' &&
+  (state === 'scheduled' || state === 'urgent' || state === 'pending')
+    ? dict.hero.unitDay
+    : '';
+
+const dateToShow = displayDate ?? edict?.startsAt ?? '';
+const ariaCountdown = parts
+  ? `${parts.days} ${dict.hero.unitDay}, ${parts.hours} ${dict.hero.unitHour}, ${parts.minutes} ${dict.hero.unitMinute}`
+  : '';
+---
+
+<section class:list={['hero', `hero--${state}`]} aria-labelledby="hero-title" data-state={state}>
+  <div class="hero__inner container">
+    <!-- ── COLUMNA IZQUIERDA: el CARTEL ─────────────────────────────────── -->
+    <div class="hero__poster">
+      {
+        state === 'none' ? (
+          <h1 class="hero__none-title" id="hero-title">
+            {dict.hero.noEdict}
+          </h1>
+        ) : (
+          <>
+            <p class="hero__stamp-row">
+              <StatusStamp state={state} locale={locale} />
+              {state === 'urgent' && edict && (
+                <span class="hero__clock">
+                  {formatTime(edict.startsAt)} ·{' '}
+                  {formatDate(edict.startsAt, locale, { weekday: 'short' })}
+                </span>
+              )}
+            </p>
+
+            {/* El número. aria-hidden: el dato accesible va justo debajo. */}
+            <p
+              class:list={['hero__number', heroNumber?.kind === 'word' && 'hero__number--word']}
+              style={`--hero-num-digits:${heroNumber?.digits ?? 2}`}
+              aria-hidden="true"
+            >
+              <span class:list={['hero__digits', state === 'pending' && 'hero__digits--outline']}>
+                {heroNumber?.text}
+              </span>
+              {unitLabel && <span class="hero__unit">{unitLabel}</span>}
+            </p>
+            <p class="u-visually-hidden" aria-live="off">
+              {ariaCountdown}
+            </p>
+
+            {/* LA PLACA: la fecha se imprime sobre el marcador, a tamaño de cartel */}
+            {dateToShow && (
+              <p class:list={['hero__date', `hero__date--${state}`]}>
+                <span class="hero__date-text">
+                  {state === 'ongoing'
+                    ? dict.hero.dates
+                    : state === 'cancelled'
+                      ? dict.hero.cancelledDate
+                      : dict.hero.countdownLabelShort}
+                </span>
+                <span
+                  class:list={[
+                    'mark-plate',
+                    state === 'pending' && 'mark-plate--pending',
+                    state === 'cancelled' && 'mark-plate--cancelled',
+                  ]}
+                >
+                  <span class="mark-plate__text">
+                    {formatDate(dateToShow, locale, {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                    })}
+                  </span>
+                </span>
+              </p>
+            )}
+            {state === 'pending' && <p class="hero__note">{dict.hero.pendingNote}</p>}
+          </>
+        )
+      }
+    </div>
+
+    <!-- ── COLUMNA DERECHA: SELLOS, DATOS, CTA ──────────────────────────── -->
+    <div class="hero__meta">
+      {
+        state === 'none' ? (
+          <div class="hero__meta-cta">
+            <Button href={localePath(locale, '/calendari/')} variant="solid">
+              {dict.hero.ctaCalendar}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <dl class="hero__facts">
+              <div class="hero__fact">
+                <dt class="hero__fact-k">{dict.hero.convenedBy}</dt>
+                <dd class="hero__fact-v">{edict?.convenedBy}</dd>
+              </div>
+              <div class="hero__fact">
+                <dt class="hero__fact-k">{dict.hero.dates}</dt>
+                <dd class="hero__fact-v u-tabular">
+                  {edict && formatDate(edict.startsAt, locale, { day: 'numeric', month: 'short' })}
+                  {edict && edict.startsAt.slice(0, 10) !== edict.endsAt.slice(0, 10)
+                    ? ` – ${formatDate(edict.endsAt, locale, { day: 'numeric', month: 'short' })}`
+                    : ''}
+                </dd>
+              </div>
+              <div class="hero__fact">
+                <dt class="hero__fact-k">{dict.hero.verified}</dt>
+                <dd class="hero__fact-v u-tabular">
+                  {edict && formatDate(edict.verifiedAt, locale)}
+                </dd>
+              </div>
+            </dl>
+
+            <div class="hero__meta-cta">
+              <Button
+                href={localePath(locale, '/calendari/')}
+                variant={state === 'urgent' ? 'alert' : 'solid'}
+              >
+                {dict.hero.ctaCalendar}
+              </Button>
+              <Button href={localePath(locale, '/comunicats/')} variant="text">
+                {dict.hero.ctaStatement}
+              </Button>
+            </div>
+          </>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ---------------------------------------------------------------------------
+     HERO — todo el estilo vive aquí porque el cartel es un componente único y
+     sus medidas dependen de su propio contenedor (container queries).
+     Ningún valor es nuevo: todos salen de tokens.css.
+     ------------------------------------------------------------------------ */
+  .hero {
+    /* El cartel es un contenedor de consulta: sus hijos miden en cqi/cqw.
+       Nunca en vw: así el componente funciona igual a 390 y 1440. */
+    container-type: inline-size;
+    container-name: hero;
+    position: relative;
+    background-color: var(--paper);
+    color: var(--ink);
+    border-block-end: var(--rule-heavy) solid var(--ink);
+    /* A sangre: el fondo llega al borde del viewport, el texto no. */
+  }
+
+  .hero__inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    padding-block: var(--hero-pad);
+    align-items: end;
+  }
+
+  /* MÓVIL: el cartel ocupa todo el ancho, con una rejilla de 4 columnas para
+     que el ojo entienda que hay sistema aunque haya una sola columna. */
+  .hero__poster {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--grid-gutter);
+    align-items: end;
+  }
+
+  .hero__poster > * {
+    grid-column: 1 / -1;
+  }
+
+  .hero__stamp-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    /* El sello se pega al número: es su etiqueta, no un badge decorativo */
+    margin-block-end: var(--space-2);
+  }
+
+  .hero__note {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
+    margin-block-start: var(--space-3);
+  }
+
+  .hero__clock {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--track-ui);
+  }
+
+  /* EL NÚMERO --------------------------------------------------------------
+     font-size = ancho de contenedor / (cifras × 0.44 em).
+     Con 3 cifras a 390 px → 390/1.32 ≈ 26rem = 295 px (medido, cabe).
+     Con 2 cifras → 24vw… el clamp de tokens pone el tope de 384 px en desktop.
+     La columna derecha roba ancho en escritorio: por eso se usa 52cqi y no 100. */
+  .hero__number {
+    --hero-num: clamp(
+      var(--hero-num-min),
+      calc(52cqi / (var(--hero-num-digits) * var(--hero-num-advance))),
+      var(--hero-num-max)
+    );
+    display: flex;
+    align-items: flex-end;
+    gap: 0.06em;
+    font-family: var(--font-display);
+    font-size: var(--hero-num);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    letter-spacing: var(--track-poster);
+    line-height: var(--hero-num-lh);
+    /* Ajuste óptico: la caja de línea de Archivo deja 17,6% de aire arriba
+       (asc 0.878, cap 0.688). Se recorta para que el número "toque" la
+       regla de arriba como un cartel y no como un titular centrado. */
+    padding-block-start: 0.04em;
+    margin-block-start: -0.06em;
+    overflow: hidden;
+    text-indent: -0.01em; /* compensa el side-bearing izquierdo de las cifras */
+  }
+
+  .hero__digits {
+    display: block;
+    white-space: nowrap;
+  }
+
+  /* Pendiente: cifras solo contorno. Forma distinta, no color distinto. */
+  .hero__digits--outline {
+    color: transparent;
+    -webkit-text-stroke: max(var(--rule), 0.012em) var(--ink);
+  }
+
+  .hero__number--word .hero__digits {
+    /* "AVUI" ocupa 4 cifras de ancho a propósito: el cartel no salta de tamaño
+       al pasar de cuenta atrás a "en curso". */
+    letter-spacing: -0.02em;
+  }
+
+  .hero__unit {
+    font-family: var(--font-ui);
+    font-size: clamp(var(--step-0), 7cqi, var(--step-2));
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-label);
+    line-height: 1;
+    padding-block-end: 0.9em;
+    /* La unidad se alinea con la línea base del número, no con su caja */
+  }
+
+  /* LA FECHA — su banda es la banda dominante del hero. */
+  .hero__date {
+    position: relative;
+    /* display block + spans en línea: la banda sólida del dato necesita una
+       caja de bloque para poder medir su alto y repetirse a sangre. */
+    display: block;
+    margin-block-start: var(--space-6);
+    font-family: var(--font-ui);
+    font-size: clamp(var(--step-1), 4.4cqi, var(--step-3));
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-ui);
+  }
+
+  .hero__date-text {
+    /* La etiqueta "Falten" / "Fecha anulada" es texto, no eyebrow:
+       minúsculas, mismo peso, tinta suave, en su propia línea. */
+    display: block;
+    font-size: var(--step-0);
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    margin-block-end: var(--space-1);
+  }
+
+  .hero__date > .mark-plate {
+    font-variant-numeric: tabular-nums;
+    text-transform: none;
+    /* La placa se ancla a la izquierda del cartel: mismo borde que los números */
+    margin-inline-start: calc(var(--mark-plate-pad-x) * -1);
+  }
+
+  /* Estados de la placa: van en components.css (.mark-plate--pending,
+     .mark-plate--cancelled). Aquí no se re-declaran. */
+
+  .hero__pending-note {
+    font-size: var(--step-0);
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  .hero__none-title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-title);
+    max-width: 24ch;
+    text-wrap: balance;
+  }
+
+  /* COLUMNA DERECHA ------------------------------------------------------ */
+  .hero__meta {
+    display: grid;
+    gap: var(--space-6);
+    align-content: end;
+  }
+
+  .hero__facts {
+    display: grid;
+    gap: var(--space-4);
+    border-block-start: var(--rule) solid var(--ink);
+    padding-block-start: var(--space-4);
+  }
+
+  .hero__fact {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .hero__fact-k {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  .hero__fact-v {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    line-height: var(--lh-ui);
+  }
+
+  .hero__meta-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  /* =========================================================================
+     ESCRITORIO ≥1024 — composición asimétrica: cartel 0–7, meta 8–12.
+     El número MAYÚSCULA al robar las 8 columnas de la izquierda.
+     ====================================================================== */
+  @media (min-width: 1024px) {
+    .hero__inner {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--grid-gutter);
+      align-items: end;
+    }
+
+    .hero__poster {
+      grid-column: 1 / span 8;
+    }
+
+    .hero__meta {
+      grid-column: 9 / span 4;
+      /* La columna de datos arranca a la altura de la banda de la fecha */
+      padding-block-end: 0.5em;
+    }
+
+    .hero__number {
+      /* En escritorio el cartel dispone de 8/12 del ancho, menos el aire que
+         necesita la unidad "DIES": por eso 55cqi y no 62cqi. Con 2 cifras
+         satura en --hero-num-max (384 px); con 3 cifras cabe exacto. */
+      --hero-num: clamp(
+        var(--hero-num-min),
+        calc(55cqi / (var(--hero-num-digits) * var(--hero-num-advance))),
+        var(--hero-num-max)
+      );
+      /* La unidad no debe empujar el ancho del cartel: se cuelga a la derecha
+         en posición absoluta respecto al final del número. */
+      position: relative;
+      display: block;
+      padding-inline-end: 3.2em;
+    }
+
+    .hero__unit {
+      position: absolute;
+      inset-block-end: 0.16em;
+      inset-inline-start: min(
+        100%,
+        calc(var(--hero-num) * var(--hero-num-digits) * var(--hero-num-advance))
+      );
+    }
+
+    /* Fuera del flujo del layout: los CTA se apilan, no compiten con el botón
+       sólido a la misma altura. */
+    .hero__meta-cta {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .hero__meta-cta :global(.btn) {
+      width: 100%;
+    }
+
+    /* La etiqueta va SIEMPRE encima de la placa, alineada al mismo borde que
+       el número y que la placa: una sola línea vertical de lectura. */
+    .hero__date-text {
+      display: block;
+      margin-block-end: var(--space-2);
+      margin-inline-end: 0;
+    }
+
+    /* La banda de marcador SANGRA a la izquierda: es el gesto del cartel. */
+    .hero__date {
+      margin-inline-start: calc(-1 * var(--grid-margin));
+      padding-inline-start: var(--grid-margin);
+    }
+  }
+
+  /* =========================================================================
+     ESTADOS — la máquina cambia el cartel completo
+     ====================================================================== */
+
+  /* URGENT <48 h: inversión total a --alert. Es el único rojo de la web. */
+  .hero--urgent {
+    background-color: var(--alert);
+    color: var(--on-alert);
+    border-block-end-color: var(--alert);
+  }
+
+  .hero--urgent .hero__date-text,
+  .hero--urgent .hero__fact-k,
+  .hero--urgent .hero__pending-note,
+  .hero--urgent .hero__clock {
+    color: var(--on-alert);
+  }
+
+  .hero--urgent .hero__facts {
+    border-color: var(--on-alert);
+  }
+
+  .hero--urgent .hero__fact-v,
+  .hero--urgent .hero__date {
+    color: var(--on-alert);
+  }
+
+  /* Sobre rojo, la PLACA se invierte: relleno blanco y tinta roja (5,02:1).
+     Es el mismo gesto documental con otro soporte; el amarillo sobre rojo
+     sería 3,9:1 y además rompería la regla "el amarillo marca, no grita". */
+  .hero--urgent :global(.mark-plate) {
+    background-color: var(--on-alert);
+    border-color: var(--on-alert);
+    color: var(--alert);
+  }
+
+  /* Botones sobre rojo: blancos. Si no, desaparecen (rojo sobre rojo). */
+  .hero--urgent :global(.btn) {
+    color: var(--on-alert);
+    border-color: var(--on-alert);
+  }
+
+  .hero--urgent :global(.btn--solid),
+  .hero--urgent :global(.btn--alert) {
+    background-color: var(--on-alert);
+    color: var(--alert);
+    border-color: var(--on-alert);
+  }
+
+  .hero--urgent :global(.btn--text) {
+    border-color: transparent;
+    border-block-end-color: var(--on-alert);
+  }
+
+  .hero--urgent :global(.btn:hover) {
+    background-color: var(--alert);
+    color: var(--on-alert);
+    border-color: var(--alert);
+    outline: var(--rule) solid var(--on-alert);
+    outline-offset: calc(var(--rule) * -1);
+  }
+
+  .hero--urgent :focus-visible {
+    outline-color: var(--focus-inverse);
+  }
+
+  /* EN CURS: inversión a tinta. Los números se vuelven amarillos: el dato
+     "está pasando ahora" es el único que se permite marcar en grande.
+     La placa se mantiene amarilla con tinta encima (13,4:1). */
+  .hero--ongoing {
+    background-color: var(--ink);
+    color: var(--on-ink);
+    border-block-end-color: var(--mark);
+  }
+
+  .hero--ongoing .hero__digits {
+    color: var(--mark);
+  }
+
+  .hero--ongoing .hero__date-text,
+  .hero--ongoing .hero__fact-k,
+  .hero--ongoing .hero__pending-note {
+    color: var(--paper-sunk);
+  }
+
+  .hero--ongoing .hero__facts {
+    border-color: var(--on-ink);
+  }
+
+  .hero--ongoing .hero__fact-v {
+    color: var(--on-ink);
+  }
+
+  .hero--ongoing :focus-visible {
+    outline-color: var(--focus-inverse);
+  }
+
+  /* Botones sobre tinta: papel, nunca tinta sobre tinta */
+  .hero--ongoing :global(.btn) {
+    color: var(--on-ink);
+    border-color: var(--on-ink);
+  }
+
+  .hero--ongoing :global(.btn--solid) {
+    background-color: var(--on-ink);
+    color: var(--ink);
+  }
+
+  .hero--ongoing :global(.btn--text) {
+    border-color: transparent;
+    border-block-end-color: var(--on-ink);
+  }
+
+  .hero--ongoing :global(.btn:hover) {
+    background-color: var(--mark);
+    color: var(--ink);
+    border-color: var(--mark);
+  }
+
+  /* FINALITZADA: el cartel se apaga. Sin banda, sin rojo, números mute.
+     La fecha sigue legible (es información histórica), pero sin marcar. */
+  .hero--finished .hero__digits {
+    color: var(--ink-mute);
+  }
+
+  .hero--finished :global(.mark-plate) {
+    background-color: transparent;
+    border: var(--hairline) solid var(--ink-mute);
+    color: var(--ink-mute);
+  }
+
+  /* CANCEL·LADA: la fecha se tacha. El tachado es información, no adorno:
+     evita que alguien lea una fecha anulada como vigente. */
+  .hero--cancelled .hero__digits {
+    color: var(--ink-mute);
+    text-decoration: line-through;
+    text-decoration-thickness: clamp(var(--rule), 0.012em, 0.06em);
+    text-decoration-color: var(--alert);
+  }
+
+  /* PENDENT: números de contorno. Se leen como "provisional" antes de leer
+     la palabra. La banda de la fecha se rompe en guiones (mismo componente,
+     otra forma). */
+</style>

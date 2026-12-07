@@ -1,0 +1,105 @@
+---
+/**
+ * BaseLayout.astro — estructura de documento de todas las páginas.
+ *
+ * Responsabilidades:
+ *  · <html lang> correcto y hreflang recíproco ca↔es (SEO + accesibilidad).
+ *  · Meta description, canonical, OG tipográfica (sin fotos de personas).
+ *  · Skip link como primer elemento enfocable.
+ *  · Carga del CSS por capas en el ORDEN correcto: tokens → reset → base →
+ *    components. Es el único sitio donde se importan estilos globales.
+ *  · Preload de como máximo 2 woff2 (los de subset latin: son los que el
+ *    usuario necesita para ver la primera pantalla sin FOUT).
+ */
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/reset.css';
+import '../styles/base.css';
+import '../styles/components.css';
+import { useTranslations, type Locale } from '../i18n';
+import { tokenHex } from '../lib/server/palette';
+
+interface Props {
+  locale: Locale;
+  /** Ruta sin prefijo de idioma y CON barra final: /calendari/ */
+  path: string;
+  title: string;
+  description?: string;
+  /** noindex: fuera del sitemap (espécimen, gracias, etc.) */
+  noindex?: boolean;
+  /** La página usa el hero-cartel: precarga las dos fuentes de display */
+  hero?: boolean;
+}
+
+const { locale, path, title, description, noindex = false, hero = true } = Astro.props;
+const dict = useTranslations(locale);
+const canonical = `${Astro.site ?? 'https://ccv.example.org'}/${locale}${path}`;
+const siteUrl = Astro.site ?? new URL('https://ccv.example.org');
+const ogImage = new URL('/og/ccv-og.png', siteUrl).href;
+const metaDescription = description ?? dict.meta.description;
+// theme-color no admite var(): se lee del bloque @palette de tokens.css.
+const themeColor = tokenHex('--paper');
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={metaDescription} />
+    <link rel="canonical" href={canonical} />
+
+    <!-- hreflang recíproco: cada idioma apunta al otro y a sí mismo -->
+    <link rel="alternate" hreflang="ca" href={`${siteUrl.href}ca${path}`} />
+    <link rel="alternate" hreflang="es" href={`${siteUrl.href}es${path}`} />
+    <link rel="alternate" hreflang="x-default" href={`${siteUrl.href}ca${path}`} />
+
+    <!-- Preload: solo los dos woff2 del subset latin (máximo 2, a propósito).
+         El subset latin-ext (ŀ) se descarga solo si la página lo usa. -->
+    {
+      hero && (
+        <>
+          <link
+            rel="preload"
+            href="/fonts/archivo-variable-wdth-latin.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin="anonymous"
+          />
+          <link
+            rel="preload"
+            href="/fonts/newsreader-variable-latin.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin="anonymous"
+          />
+        </>
+      )
+    }
+
+    <meta name="theme-color" content={themeColor} />
+    <meta name="color-scheme" content="light" />
+
+    <!-- Open Graph / Twitter — imagen tipográfica, nunca una foto -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={dict.meta.siteName} />
+    <meta property="og:locale" content={dict.meta.locale} />
+    <meta property="og:locale:alternate" content={locale === 'ca' ? 'es_ES' : 'ca_ES'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={dict.meta.siteName} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contingut">{dict.a11y.skipToContent}</a>
+    <slot />
+  </body>
+</html>

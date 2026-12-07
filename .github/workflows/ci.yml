@@ -1,0 +1,41 @@
+# CI de la CCV: el contrato de diseño y el código se verifican en cada push.
+# Ningún paso es opcional: si falla el contraste de un token, el despliegue
+# no ocurre. Es la única forma de que el sistema sobreviva al mantenimiento.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # 1. El guardián del diseño: hex fuera de tokens.css, contraste AA,
+      #    pares prohibidos y tokens sin definir.
+      - name: check:tokens
+        run: npm run check:tokens
+
+      # 2. Tipos estrictos y plantillas Astro.
+      - name: typecheck
+        run: npm run check
+
+      # 3. Lint + formato.
+      - name: lint
+        run: npm run lint
+
+      # 4. Build estático (incluye sitemap sin _sistema).
+      - name: build
+        run: npm run build
+
+      # El presupuesto de JS/CSS ya corre dentro de `npm run build`.

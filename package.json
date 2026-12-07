@@ -1,0 +1,43 @@
+{
+  "name": "ccv-web",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev --host 0.0.0.0",
+    "prebuild": "node scripts/prepare-contrast.mjs && node scripts/check-og.mjs",
+    "build": "astro build && node scripts/sitemap.mjs && node scripts/check-budget.mjs",
+    "preview": "astro preview --host 0.0.0.0",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "check": "astro check",
+    "lint": "eslint . && prettier --check .",
+    "lint:fix": "eslint . --fix && prettier --write .",
+    "verify": "npm run check:tokens && npm run check && npm run lint && npm run build",
+    "render:og": "node scripts/render-og.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "astro": "^7.3.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "astro-eslint-parser": "^1.2.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "globals": "^17.15.0",
+    "prettier": "^3.6.2",
+    "prettier-plugin-astro": "^0.14.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "optionalDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

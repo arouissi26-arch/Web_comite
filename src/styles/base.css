@@ -1,0 +1,172 @@
+/* =============================================================================
+   base.css — fundamentos (capa `base`)
+   Tipografía base, enlaces, foco, selección, skip link y utilidades de lectura.
+   Nada aquí crea componentes: eso vive en components.css y en los .astro.
+   ========================================================================== */
+
+@layer base {
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: 400;
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-ui);
+    line-height: var(--lh-body);
+  }
+
+  /* Selección de texto = el marcador. Es el único sitio donde el amarillo toca
+     texto suelto sin ser una banda, y sigue informando: "esto es lo que
+     has señalado". */
+  ::selection {
+    background-color: var(--mark);
+    color: var(--ink);
+  }
+
+  /* Enlaces dentro de texto largo: subrayado de tinta fina, sin color. */
+  .prose a,
+  .u-prose a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.18em;
+    text-decoration-color: currentColor;
+  }
+
+  .prose a:hover,
+  .u-prose a:hover {
+    text-decoration-thickness: var(--rule);
+    background-color: var(--mark);
+    color: var(--ink);
+  }
+
+  /* ---------------------------------------------------------------------------
+     Skip link — primer elemento enfocable de la página
+     ---------------------------------------------------------------------- */
+  .skip-link {
+    position: absolute;
+    left: var(--grid-margin);
+    top: 0;
+    z-index: var(--z-skip);
+    transform: translateY(-120%);
+    background: var(--ink);
+    color: var(--on-ink);
+    padding: var(--space-3) var(--space-4);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    text-decoration: none;
+    border-radius: var(--radius-0);
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+    outline: var(--rule) solid var(--focus-inverse);
+    outline-offset: var(--space-1);
+  }
+
+  /* ---------------------------------------------------------------------------
+     Texto largo — serif, medida de lectura, cifras tabulares
+     ---------------------------------------------------------------------- */
+  .prose {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    font-weight: var(--wght-body);
+    line-height: var(--lh-long);
+    font-variant-numeric: tabular-nums;
+    max-width: var(--measure);
+    color: var(--ink);
+  }
+
+  .prose > * + * {
+    margin-block-start: var(--space-4);
+  }
+
+  .prose h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    line-height: var(--lh-title);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    margin-block-start: var(--space-8);
+  }
+
+  .prose h3 {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    margin-block-start: var(--space-6);
+  }
+
+  .prose ul,
+  .prose ol {
+    padding-inline-start: var(--space-6);
+  }
+
+  .prose li + li {
+    margin-block-start: var(--space-2);
+  }
+
+  .prose blockquote {
+    border-inline-start: var(--rule-heavy) solid var(--ink);
+    padding-inline-start: var(--space-4);
+    font-style: normal;
+  }
+
+  .prose strong {
+    font-weight: 600;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Fechas y cifras: tabulares SIEMPRE (no bailan al cambiar de valor)
+     ---------------------------------------------------------------------- */
+  .u-tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Ajustes de accesibilidad y modo de contraste
+     ---------------------------------------------------------------------- */
+  @media (prefers-contrast: more) {
+    :root {
+      --ink-soft: var(--ink);
+      --ink-mute: var(--ink);
+    }
+  }
+
+  /* Impresión: el PDF de los comunicats sale de aquí (print CSS), no de un
+     generador. Fondo blanco, tinta pura, sin navegación ni islas. */
+  @media print {
+    :root {
+      --paper: var(--print-paper);
+      --paper-sunk: var(--print-paper);
+    }
+
+    body {
+      font-size: 11pt;
+      background: var(--print-paper);
+      color: var(--print-ink);
+    }
+
+    .u-no-print,
+    .skip-link,
+    nav,
+    footer {
+      display: none !important;
+    }
+
+    a[href^='http']::after {
+      content: ' <' attr(href) '>';
+      font-size: 0.85em;
+    }
+
+    @page {
+      margin: 18mm 16mm;
+    }
+  }
+}

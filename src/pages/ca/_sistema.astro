@@ -1,0 +1,710 @@
+---
+/**
+ * /ca/_sistema — PÁGINA-ESPÉCIMEN (noindex, fuera del sitemap).
+ *
+ * No es una página del producto: es el banco de pruebas del sistema de diseño.
+ * Sirve para aprobar la dirección de arte ANTES de construir ninguna página.
+ *
+ * Muestra:
+ *  1. Escala tipográfica con texto catalán real (incluye «l·l» y «ŀ»).
+ *  2. Paleta con ratios calculados (los escribe el build desde tokens.css).
+ *  3. Los seis sellos de estado.
+ *  4. Botones y campos con hover y foco.
+ *  5. MarkBand en tres escalas.
+ *  6. El hero-cartel en sus seis estados.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/site/SiteHeader.astro';
+import HeroStatesDemo from '../../components/hero/HeroStatesDemo.astro';
+import Button from '../../components/ui/Button.astro';
+import Rule from '../../components/ui/Rule.astro';
+import MarkBand from '../../components/ui/MarkBand.astro';
+import StatusStamp from '../../components/ui/StatusStamp.astro';
+import Field from '../../components/ui/Field.astro';
+import { SIX_STATES } from '../../lib/states';
+import { tokenHex } from '../../lib/server/palette';
+import { useTranslations } from '../../i18n';
+// La paleta y los ratios se LEEN del JSON generado en el prebuild desde
+// tokens.css. La página no repite ni un hex: si cambia un token, cambia aquí.
+import contrastData from '../../data/contrast.generated.json';
+
+const locale = 'ca' as const;
+const dict = useTranslations(locale);
+
+const palette = [
+  { token: '--paper', role: 'Lienzo base. Papel prensa cálido.' },
+  { token: '--paper-sunk', role: 'Paneles, inputs, filas alternas.' },
+  { token: '--ink', role: 'Texto, reglas, superficie invertida.' },
+  { token: '--ink-soft', role: 'Texto secundario, entradillas.' },
+  { token: '--ink-mute', role: 'Metadatos y notas legales.' },
+  { token: '--mark', role: 'RELLENO del dato clave. Nunca texto.' },
+  { token: '--alert', role: 'SÓLO urgencia <48 h.' },
+  { token: '--on-alert', role: 'Texto sobre alert. Único blanco puro.' },
+].map((p) => ({ ...p, hex: tokenHex(p.token) }));
+
+/* Sólo los pares que un lector de la tabla necesita ver, en orden didáctico */
+const contrast = contrastData.pairs;
+---
+
+<BaseLayout
+  locale={locale}
+  path="/_sistema/"
+  title={`Espècimen · Sistema de disseny — ${dict.meta.shortName}`}
+  noindex
+>
+  <SiteHeader locale={locale} path="/_sistema/" />
+
+  <main id="contingut" class="specimen">
+    <!-- =====================================================================
+         0 · CAPÇALERA DEL ESPÈCIMEN — explica qué es y qué NO es
+         ================================================================== -->
+    <section class="specimen__intro container" aria-labelledby="spec-title">
+      <div class="specimen__intro-grid">
+        <div>
+          <p class="specimen__tag u-tabular">Banco de pruebas · v1 · 2026-12-07</p>
+          <h1 class="ui-poster" id="spec-title">Espècimen del<br />sistema de<br />disseny</h1>
+        </div>
+        <div class="specimen__intro-note">
+          <p class="ui-lead">
+            Esta página no forma parte del producto: existe para validar la dirección de arte antes
+            de construir el resto del sitio. <strong>noindex</strong> y fuera del sitemap.
+          </p>
+          <p class="specimen__body specimen__body--small">
+            Concepto: <em>el comunicat subratllat</em>. La protesta va en la escala y el peso; la
+            seriedad, en la rejilla y la numeración oficial. El marcador subraya siempre un dato,
+            nunca decora.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <Rule weight="heavy" />
+
+    <!-- =====================================================================
+         1 · ESCALA TIPOGRÁFICA — texto catalán real, con l·l y ŀ
+         ================================================================== -->
+    <section class="specimen__block container" aria-labelledby="spec-type">
+      <header class="specimen__head">
+        <span class="specimen__n u-tabular" aria-hidden="true">01</span>
+        <h2 class="ui-h2" id="spec-type">Escala tipográfica</h2>
+      </header>
+
+      <div class="specimen__type">
+        <div class="specimen__type-item">
+          <p class="specimen__type-meta u-tabular">--step-4 · Archivo wdth 62 · 900</p>
+          <p class="ui-poster">Vaga estudiantil</p>
+        </div>
+
+        <div class="specimen__type-item">
+          <p class="specimen__type-meta u-tabular">--step-3 · Archivo wdth 70 · 900</p>
+          <h3 class="ui-h1">Comunicat de la comissió</h3>
+        </div>
+
+        <div class="specimen__type-item">
+          <p class="specimen__type-meta u-tabular">--step-2 · Archivo wdth 70 · 900</p>
+          <p class="ui-h2">Calendari de vagues del curs</p>
+        </div>
+
+        <div class="specimen__type-item">
+          <p class="specimen__type-meta u-tabular">--step-1 · Archivo wdth 100 · 700</p>
+          <p class="ui-h3">El procediment del centre, pas a pas</p>
+        </div>
+
+        <div class="specimen__type-item">
+          <p class="specimen__type-meta u-tabular">--step-0 · Newsreader · 450</p>
+          <p class="long">
+            L’alumnat té dret a la vaga. La comissió informa de la convocatòria, dels objectius i de
+            les causes, i també dels procediments que el centre estableix per exercir aquest dret.
+            Col·laboració, il·lusió, col·legi, novel·la, ŀl i l·l apareixen aquí per comprovar que
+            el punt volat U+00B7 i la ela geminada amb punt volat alt (ŀ) es dibuixen bé en tots dos
+            idiomes: català, castellà, nació, seny, accés, cançó, pingüí, corregué.
+          </p>
+        </div>
+
+        <div class="specimen__type-item">
+          <p class="specimen__type-meta u-tabular">--step-0 · Archivo wdth 100 · 400</p>
+          <p class="ui-body">
+            Text d’interfície: la mateixa frase en la tipografia de UI, per comparar l’encaix de les
+            dues famílies. Data de la convocatòria: 11 de març de 2027, a les 08:00.
+          </p>
+        </div>
+
+        <div class="specimen__type-item">
+          <p class="specimen__type-meta u-tabular">--step--1 · Archivo wdth 100 · 700</p>
+          <p class="ui-label">Comunicat 03 · convoca · verificat 07/12/2026</p>
+        </div>
+
+        <div class="specimen__type-item">
+          <p class="specimen__type-meta u-tabular">tabular-nums vs proporcional</p>
+          <div class="specimen__numerals">
+            <p class="specimen__numerals-row u-tabular">01:23:45 · 08:00 · 11/03/2027</p>
+            <p class="specimen__numerals-row specimen__numerals-row--prop">
+              01:23:45 · 08:00 · 11/03/2027
+            </p>
+          </div>
+          <p class="specimen__body specimen__body--small">
+            La primera línia és tabular (tnum real, verificat al woff2); la segona és proporcional.
+            Serveix per comprovar que la primera no balla en canviar de xifra.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         2 · PALETA — con ratios reales
+         ================================================================== -->
+    <section class="specimen__block container" aria-labelledby="spec-color">
+      <header class="specimen__head">
+        <span class="specimen__n u-tabular" aria-hidden="true">02</span>
+        <h2 class="ui-h2" id="spec-color">Paleta i contrast</h2>
+      </header>
+
+      <ul class="specimen__swatches" role="list">
+        {
+          palette.map((c) => (
+            <li class="specimen__swatch">
+              <span
+                class="specimen__swatch-chip"
+                style={`background-color:${c.hex}`}
+                aria-hidden="true"
+              />
+              <span class="specimen__swatch-token u-tabular">{c.token}</span>
+              <span class="specimen__swatch-hex u-tabular">{c.hex}</span>
+              <span class="specimen__swatch-role">{c.role}</span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <table class="specimen__table u-tabular">
+        <caption class="u-visually-hidden">Pares de contrast verificats</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pare (primer / segon)</th>
+            <th scope="col">Mostra</th>
+            <th scope="col">Ratio</th>
+            <th scope="col">Mínim</th>
+            <th scope="col">Estat</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            contrast.map((row) => (
+              <tr class:list={[row.forbidden && 'specimen__row--fail']}>
+                <td>
+                  <code>{row.fg}</code> / <code>{row.bg}</code>
+                </td>
+                <td>
+                  <span
+                    class="specimen__chip"
+                    style={`background-color:${row.bgHex};color:${row.fgHex}`}
+                    aria-hidden="true"
+                  >
+                    Aa
+                  </span>
+                </td>
+                <td>{row.ratio.toFixed(2)}:1</td>
+                <td>{row.forbidden ? '—' : row.min}</td>
+                <td>{row.forbidden ? 'prohibit (correcte)' : row.ok ? 'AA' : 'FALLA'}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p class="specimen__body specimen__body--small">
+        Els tres últims parells estan marcats com a <strong>prohibits</strong> i el checker falla si algú
+        canvia un color i passen a complir-se: són usos que el contracte no permet (tinta sobre alerta,
+        text mute sobre fons invertit i el marcador com a text). La xifra en vermell és el càlcul, no
+        una recomanació.
+      </p>
+    </section>
+
+    <!-- =====================================================================
+         3 · SELLOS — los seis estados, sin depender del color
+         ================================================================== -->
+    <section class="specimen__block container" aria-labelledby="spec-stamp">
+      <header class="specimen__head">
+        <span class="specimen__n u-tabular" aria-hidden="true">03</span>
+        <h2 class="ui-h2" id="spec-stamp">Sellos d’estat</h2>
+      </header>
+
+      <div class="specimen__stamps">
+        {
+          SIX_STATES.map((state) => (
+            <div class="specimen__stamp-item">
+              <StatusStamp state={state} locale={locale} />
+              <p class="specimen__body specimen__body--small">{state}</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="specimen__stamps specimen__stamps--ink">
+        <p class="ui-small specimen__stamps-title">Sobre superficie invertida:</p>
+        {SIX_STATES.map((state) => <StatusStamp state={state} locale={locale} onInk />)}
+      </div>
+
+      <p class="specimen__body specimen__body--small">
+        Sin color: convocada (relleno tinta) · urgent (relleno alerta) · en curs (relleno marcador)
+        · pendent (borde discontinuo) · finalitzada (contorno fino) · cancel·lada (contorno + aspa).
+        La forma sola basta per distingir-les.
+      </p>
+    </section>
+
+    <!-- =====================================================================
+         4 · BOTONES Y CAMPOS
+         ================================================================== -->
+    <section class="specimen__block container" aria-labelledby="spec-ui">
+      <header class="specimen__head">
+        <span class="specimen__n u-tabular" aria-hidden="true">04</span>
+        <h2 class="ui-h2" id="spec-ui">Botons i camps</h2>
+      </header>
+
+      <div class="specimen__ui">
+        <div class="specimen__ui-col">
+          <p class="ui-label">Botons · hover y foco</p>
+          <div class="specimen__btn-row">
+            <Button variant="solid">Veure el calendari</Button>
+            <Button variant="outline">Descarrega el PDF</Button>
+            <Button variant="text">Llegeix el comunicat</Button>
+          </div>
+          <div class="specimen__btn-row specimen__btn-row--alert">
+            <Button variant="alert">Avís urgent</Button>
+            <Button variant="solid" disabled>Desactivat</Button>
+          </div>
+
+          <p class="ui-label">Foco de teclado (simulado sobre el propio banco)</p>
+          <p class="specimen__body">
+            El anillo de foco es siempre de 2 px, sin sombras. Recorre esta página con
+            <kbd>Tab</kbd>: cada control muestra el anillo de <code>--focus</code> (o
+            <code>--focus-inverse</code> sobre superficie oscura). Los estados de error se marcan con
+            borde + texto + <code>role="alert"</code>, nunca sólo con color.
+          </p>
+
+          <p class="ui-label">Camps</p>
+          <Field id="spec-name" name="name" label="Nom" required />
+          <Field
+            id="spec-email"
+            name="email"
+            type="email"
+            label="Correu electrònic"
+            autocomplete="email"
+            hint="Només per respondre el missatge."
+            required
+          />
+          <Field
+            id="spec-error"
+            name="code"
+            label="Codi del comunicat"
+            error="El codi ha de tenir el format CCV-2026-001."
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         5 · MARKBAND — la banda en tres escalas
+         ================================================================== -->
+    <section class="specimen__block container" aria-labelledby="spec-mark">
+      <header class="specimen__head">
+        <span class="specimen__n u-tabular" aria-hidden="true">05</span>
+        <h2 class="ui-h2" id="spec-mark">La banda de marcador</h2>
+      </header>
+
+      <div class="specimen__mark">
+        <p class="specimen__body specimen__body--small">Dins de text:</p>
+        <p class="ui-body">
+          La convocatòria és per al{' '}
+          <MarkBand>dijous 11 de març</MarkBand> i afecta{' '}
+          <MarkBand>tot l’alumnat del centre</MarkBand>. La concentració serà a les{' '}
+          <MarkBand>08:00</MarkBand> davant de l’entrada principal.
+        </p>
+
+        <p class="specimen__body specimen__body--small">A tamaño de titular:</p>
+        <p class="specimen__mark-big">
+          Comunicat <span class="mark-plate">03</span>
+        </p>
+        <p class="specimen__body specimen__body--small">
+          A tamaño de titular no se usa la banda fina (se leería como subrayado de rotulador): el
+          marcador se convierte en <strong>placa</strong>, un bloque de tinta plano. Mismo color,
+          mismo dato, otra forma.
+        </p>
+
+        <p class="specimen__body specimen__body--small">Sobre superficie invertida:</p>
+        <div class="specimen__mark-inverse u-ink">
+          <p class="specimen__mark-inverse-text">
+            <span class="mark-plate"
+              >Temps fins a la vaga: <span class="u-tabular">94</span> dies</span
+            >
+          </p>
+        </div>
+
+        <p class="specimen__body specimen__body--small">
+          L’amplada del text és 62ch (--measure): mesura de lectura òptima dins la rejilla. En mòbil
+          la banda pot sobresortir 0,18em; mai toca el marge del viewport.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       6 · HERO-CARTEL — banco de pruebas con los seis estados superpuestos
+       ================================================================== -->
+  <section class="specimen__heroes" aria-labelledby="spec-hero">
+    <header class="container specimen__heroes-head">
+      <span class="specimen__n u-tabular" aria-hidden="true">06</span>
+      <h2 class="ui-h2" id="spec-hero">Hero-cartel · sis estats</h2>
+      <p class="specimen__body">
+        El mismo componente, seis veces, en el mismo sitio físico. Cambia de estado con los botones:
+        el cartel no salta de tamaño ni mueve el resto de la página. La máquina de estados (Codi: <code
+          >src/lib/strike.ts</code
+        >) decide el estado a partir de las fechas, nunca a mano.
+      </p>
+    </header>
+    <HeroStatesDemo locale={locale} />
+  </section>
+
+  <footer class="specimen__foot container">
+    <Rule weight="heavy" />
+    <div class="specimen__foot-grid">
+      <p class="specimen__body specimen__body--small">
+        Espècimen v1 · 2026-12-07 · CCV · Comissió de Comunicació de Vagues. Todos los valores salen
+        de <code>src/styles/tokens.css</code>.
+      </p>
+      <p class="specimen__body specimen__body--small">
+        Comprobar: contraste (check:tokens), foco visible con teclado, zoom de texto al 200 % y
+        anchura de 320 px.
+      </p>
+    </div>
+  </footer>
+</BaseLayout>
+
+<style>
+  /* ---------------------------------------------------------------------------
+     Estilo del espécimen. NO es parte del producto: usa los mismos tokens, pero
+     no se exporta a los componentes. Si una regla de aquí acaba siendo útil,
+     se mueve a components.css y se documenta en DESIGN.md.
+     ------------------------------------------------------------------------ */
+  .specimen {
+    padding-block-end: var(--section-l);
+  }
+
+  .specimen__intro {
+    padding-block: var(--section-l) var(--section-m);
+  }
+
+  .specimen__intro-grid {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .specimen__tag {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    margin-block-end: var(--space-4);
+  }
+
+  .specimen__intro-note {
+    display: grid;
+    gap: var(--space-4);
+    align-content: end;
+  }
+
+  .specimen__intro-note strong {
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+  }
+
+  .specimen__block {
+    padding-block: var(--section-m);
+  }
+
+  .specimen__head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    border-block-end: var(--rule) solid var(--ink);
+    padding-block-end: var(--space-3);
+    margin-block-end: var(--space-8);
+  }
+
+  .specimen__n {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    letter-spacing: var(--track-poster);
+    line-height: 1;
+  }
+
+  .specimen__body {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    max-width: var(--measure-ui);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+  }
+
+  .specimen__body--small {
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+  }
+
+  .specimen__body code,
+  .specimen__body kbd {
+    font-family: var(--font-ui);
+    font-size: 0.95em;
+    background-color: var(--paper-sunk);
+    padding-inline: var(--space-1);
+    border: var(--hairline) solid var(--ink-mute);
+  }
+
+  .specimen__type {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .specimen__type-item {
+    display: grid;
+    gap: var(--space-2);
+    padding-block-end: var(--space-6);
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .specimen__type-meta {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  .specimen__numerals {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .specimen__numerals-row {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+  }
+
+  .specimen__numerals-row--prop {
+    font-variant-numeric: proportional-nums;
+    font-feature-settings: 'tnum' 0;
+    color: var(--ink-mute);
+  }
+
+  .specimen__swatches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    list-style: none;
+    padding: 0;
+    margin-block-end: var(--space-8);
+  }
+
+  .specimen__swatch {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--step--1);
+    font-family: var(--font-ui);
+  }
+
+  .specimen__swatch-chip {
+    display: block;
+    block-size: var(--space-12);
+    border: var(--rule) solid var(--ink);
+  }
+
+  .specimen__swatch-token {
+    font-weight: var(--wght-bold);
+  }
+
+  .specimen__swatch-hex {
+    color: var(--ink-mute);
+  }
+
+  .specimen__swatch-role {
+    color: var(--ink-soft);
+  }
+
+  .specimen__table {
+    width: 100%;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    border-block-start: var(--rule) solid var(--ink);
+  }
+
+  .specimen__table th,
+  .specimen__table td {
+    text-align: start;
+    padding: var(--space-2) var(--space-2) var(--space-2) 0;
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .specimen__table th {
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+  }
+
+  .specimen__chip {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--space-12);
+    min-height: var(--space-6);
+    padding-inline: var(--space-1);
+    font-weight: var(--wght-bold);
+    border: var(--hairline) solid var(--ink-mute);
+  }
+
+  .specimen__row--fail {
+    color: var(--alert);
+    font-weight: var(--wght-semi);
+  }
+
+  .specimen__stamps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+    margin-block-end: var(--space-6);
+  }
+
+  .specimen__stamp-item {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .specimen__stamps--ink {
+    background-color: var(--ink);
+    color: var(--on-ink);
+    padding: var(--space-4);
+    width: 100%;
+  }
+
+  .specimen__stamps--ink .ui-small {
+    color: var(--paper-sunk);
+  }
+
+  .specimen__stamps-title {
+    flex-basis: 100%;
+  }
+
+  .specimen__ui {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .specimen__ui-col {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 32rem;
+  }
+
+  .specimen__btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .specimen__mark {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--measure);
+  }
+
+  .specimen__mark-big {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-display);
+  }
+
+  .specimen__mark-inverse {
+    padding: var(--space-4);
+  }
+
+  .specimen__mark-inverse-text {
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    font-weight: var(--wght-semi);
+    line-height: var(--lh-ui);
+    max-width: var(--measure-ui);
+  }
+
+  .specimen__heroes {
+    padding-block: var(--section-m) 0;
+    background-color: var(--paper-sunk);
+  }
+
+  .specimen__heroes-head {
+    padding-block-end: var(--space-8);
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .specimen__hero {
+    border-block-start: var(--hairline) solid var(--ink-mute);
+    padding-block-start: var(--space-3);
+  }
+
+  .specimen__hero-label {
+    padding-block: var(--space-2);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  .specimen__hero-label strong {
+    color: var(--ink);
+  }
+
+  .specimen__foot {
+    padding-block-start: var(--section-m);
+  }
+
+  .specimen__foot-grid {
+    display: grid;
+    gap: var(--space-4);
+    padding-block-start: var(--space-4);
+  }
+
+  .specimen__foot code {
+    font-family: var(--font-ui);
+    font-size: 0.95em;
+    background-color: var(--paper-sunk);
+    padding-inline: var(--space-1);
+  }
+
+  @media (min-width: 768px) {
+    .specimen__intro-grid {
+      grid-template-columns: 7fr 5fr;
+      gap: var(--grid-gutter);
+      align-items: end;
+    }
+
+    .specimen__swatches {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .specimen__foot-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .specimen__ui {
+      grid-template-columns: 7fr 5fr;
+      gap: var(--grid-gutter);
+    }
+  }
+</style>
