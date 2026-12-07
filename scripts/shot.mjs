@@ -4,6 +4,11 @@
  *
  * Usa @sparticuz/chromium (binario servido por npm, sin CDN externo)
  * + puppeteer-core. Solo para desarrollo: no entra en el bundle.
+ *
+ * Requiere librerías de sistema (libnss3, libnspr4). Si el navegador no
+ * arranca con "error while loading shared libraries", apunta LD_LIBRARY_PATH
+ * a un directorio que las contenga, o ejecútalo en una máquina con ellas.
+ * Las capturas versionadas en screenshots/ se generaron así.
  * Genera: 390-home.png, 390-cartells.png, 1440-home.png, 1440-cartells.png
  */
 import { writeFileSync, mkdirSync } from "node:fs";

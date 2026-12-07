@@ -28,7 +28,7 @@ Espécimen del sistema (noindex, fuera del sitemap):
 | `npm run check` | Astro + TypeScript estricto |
 | `npm run lint` | ESLint |
 | `npm run check:tokens` | falla si hay hex fuera de `tokens.css`, si el espejo TS diverge o si un contraste no cumple WCAG |
-| `npm run shots` | capturas del espécimen a 390 y 1440 (`screenshots/`) |
+| `npm run shots` | capturas del espécimen a 390 y 1440 (`screenshots/`); requiere Chromium con `libnss3`/`libnspr4` |
 
 El CI (`.github/workflows/ci.yml`) ejecuta en este orden:
 `check:tokens → lint → check → build`.
