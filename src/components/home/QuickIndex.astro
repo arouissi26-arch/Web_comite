@@ -1,0 +1,234 @@
+---
+/**
+ * QuickIndex.astro — el SUMARIO de la home.
+ *
+ * POR QUÉ ES UNA LISTA Y NO TARJETAS
+ * Las tarjetas obligan a leer cuatro bloques para encontrar un dato. Aquí cada
+ * fila ES un dato: la próxima fecha, el último comunicado, cuántos puntos hay.
+ * Toda la fila es el enlace (≥56 px), separadas por reglas de 1 px. Cero
+ * sombras, cero bordes redondeados: es un índice de documento.
+ */
+import type { Locale } from '../../i18n';
+import { useTranslations, formatDate } from '../../i18n';
+import { route } from '../../lib/routes';
+import type { VagaEntry, ComunicatEntry } from '../../lib/content';
+import { statementRef, pointsOf } from '../../lib/content';
+import { getStrikeState, toEdictSafe } from './quick-helpers';
+
+interface Props {
+  locale: Locale;
+  nextVaga: VagaEntry | null;
+  lastComunicat: ComunicatEntry | null;
+  now: Date;
+}
+
+const { locale, nextVaga, lastComunicat, now } = Astro.props;
+const dict = useTranslations(locale);
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const nextDate = nextVaga
+  ? formatDate(nextVaga.data.startsAt, locale, { day: 'numeric', month: 'short' })
+  : dict.calendar.noNext;
+
+const state = nextVaga ? getStrikeState(toEdictSafe(nextVaga), now) : null;
+const pointsCount = pointsOf(nextVaga).length;
+
+const rows = [
+  {
+    key: 'calendar' as const,
+    href: route(locale, 'calendar'),
+    label: dict.quick.calendar,
+    datum: nextDate,
+    meta: state ? dict.states[state] : null,
+  },
+  {
+    key: 'statements' as const,
+    href: route(locale, 'statements'),
+    label: dict.quick.statements,
+    datum: lastComunicat
+      ? statementRef(lastComunicat.data.year, lastComunicat.data.number)
+      : dict.statements.noStatements,
+    meta: lastComunicat ? dict.quick.lastStatement : null,
+  },
+  {
+    key: 'map' as const,
+    href: route(locale, 'map'),
+    label: dict.quick.map,
+    datum: pointsCount > 0 ? `${pointsCount} ${dict.quick.pointsCount}` : '—',
+    meta: nextDate,
+  },
+  {
+    key: 'chat' as const,
+    href: route(locale, 'chat'),
+    label: dict.quick.chat,
+    datum: null,
+    /*
+     * El acceso al chat dice, ANTES de entrar, que es un xat con etiqueta de
+     * transparencia. El texto ya estaba traducido (`quick.chatHint`) pero no
+     * se pintaba: quien tocaba el acceso desde el móvil abría el chat sin
+     * saber que habla con un sistema de IA (Reglamento UE 2024/1689, art. 50).
+     */
+    meta: dict.quick.chatHint,
+  },
+  {
+    key: 'subscribe' as const,
+    href: route(locale, 'subscribe'),
+    label: dict.quick.subscribe,
+    datum: null,
+    meta: dict.quick.subscribeHint,
+  },
+];
+---
+
+<section class="quick" aria-labelledby="quick-title">
+  <div class="container">
+    <h2 class="quick__title" id="quick-title">{dict.quick.title}</h2>
+
+    <ol class="quick__list">
+      {
+        rows.map((row, i) => (
+          <li class="quick__item">
+            <a class="quick__link" href={row.href}>
+              <span class="quick__n u-tabular" aria-hidden="true">
+                {pad(i + 1)}
+              </span>
+              <span class="quick__label">{row.label}</span>
+              {row.datum && <span class="quick__datum u-tabular">{row.datum}</span>}
+              {row.meta && <span class="quick__meta">{row.meta}</span>}
+              <span class="quick__arrow" aria-hidden="true">
+                →
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .quick {
+    border-block-start: var(--rule) solid var(--ink);
+    padding-block: var(--space-16) var(--space-16);
+  }
+
+  .quick__title {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+    margin-block-end: var(--space-3);
+  }
+
+  .quick__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-block-start: var(--hairline) solid var(--ink-mute);
+  }
+
+  .quick__item {
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .quick__link {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-height: 56px;
+    padding-block: var(--space-3);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .quick__link:hover {
+    background-color: var(--paper-sunk);
+  }
+
+  .quick__link:hover .quick__label {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.16em;
+  }
+
+  .quick__n {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    color: var(--ink-mute);
+    min-width: 2ch;
+  }
+
+  .quick__label {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: 1.1;
+    grid-column: 2;
+  }
+
+  .quick__datum {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-semi);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    grid-column: 2;
+    grid-row: 2;
+    color: var(--ink-soft);
+  }
+
+  .quick__meta {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .quick__arrow {
+    grid-column: 3;
+    grid-row: 1 / -1;
+    font-size: var(--step-1);
+    color: var(--ink);
+  }
+
+  @media (min-width: 1024px) {
+    .quick {
+      padding-block: var(--space-24);
+    }
+
+    .quick__link {
+      grid-template-columns: 3.5rem minmax(0, 1fr) auto auto;
+      gap: var(--space-4);
+      min-height: 64px;
+    }
+
+    .quick__label {
+      grid-column: 2;
+      grid-row: 1;
+      font-size: var(--step-2);
+    }
+
+    .quick__datum {
+      grid-column: 3;
+      grid-row: 1;
+      text-align: end;
+    }
+
+    .quick__meta {
+      grid-column: 3;
+      grid-row: 2;
+      text-align: end;
+    }
+
+    .quick__arrow {
+      grid-column: 4;
+      grid-row: 1 / -1;
+    }
+  }
+</style>

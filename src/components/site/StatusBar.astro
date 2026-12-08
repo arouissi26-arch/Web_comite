@@ -1,0 +1,165 @@
+---
+/**
+ * StatusBar.astro — barra de estado compacta.
+ *
+ * Aparece cuando el hero sale por arriba de la pantalla y desaparece cuando
+ * vuelve. Contenido: estado + fecha + cuenta compacta. Sin sombra (§14): se
+ * separa con una regla de 2 px y el fondo del papel.
+ *
+ * POR QUÉ NO ES STICKY-SIEMPRE
+ * Una barra que nunca se va ocupa 48 px de móvil durante toda la lectura. Sólo
+ * aporta cuando el cartel ya no está en pantalla.
+ */
+import type { Locale } from '../../i18n';
+import { useTranslations, formatDate } from '../../i18n';
+import { route } from '../../lib/routes';
+import type { HeroState } from '../../lib/strike';
+import { countdownParts, countdownText } from '../../lib/strike';
+
+interface Props {
+  locale: Locale;
+  hero: HeroState;
+}
+
+const { locale, hero } = Astro.props;
+const dict = useTranslations(locale);
+
+if (hero.kind === 'none') {
+  /* Sin convocatoria no hay barra: no hay dato que mantener visible. */
+}
+const showCountdown = hero.kind === 'scheduled' || hero.kind === 'urgent';
+
+const labels = {
+  day: [dict.hero.unitDay.replace(/s$/, ''), dict.hero.unitDay] as [string, string],
+  hour: [dict.hero.unitHour.replace(/s$/, ''), dict.hero.unitHour] as [string, string],
+  minute: [dict.hero.unitMinute.replace(/s$/, ''), dict.hero.unitMinute] as [string, string],
+};
+const short =
+  hero.kind === 'scheduled' ? countdownText(countdownParts(hero.msRemaining), labels) : '';
+
+const startsAt =
+  hero.kind === 'scheduled' || hero.kind === 'urgent' || hero.kind === 'ongoing'
+    ? hero.startsAt
+    : hero.kind === 'finished'
+      ? hero.startsAt
+      : null;
+---
+
+{
+  hero.kind !== 'none' && (
+    <div class="statusbar" data-statusbar hidden>
+      <div class="statusbar__inner container">
+        <a class="statusbar__link" href={route(locale, 'calendar')}>
+          <span class:list={['stamp', 'stamp--micro', `stamp--${hero.kind}`]}>
+            {dict.states[hero.kind]}
+          </span>
+          {startsAt && (
+            <span class="statusbar__date u-tabular">
+              {formatDate(startsAt, locale, { day: 'numeric', month: 'short' })}
+            </span>
+          )}
+          {showCountdown && short && <span class="statusbar__count">{short}</span>}
+        </a>
+      </div>
+    </div>
+  )
+}
+
+<script>
+  /**
+   * Aparición por IntersectionObserver.
+   *
+   * Se observa el HERO, no la ventana por scroll: un listener de scroll con
+   * getBoundingClientRect en cada frame cuesta INP y no aporta nada.
+   * La animación es de opacidad y dura --dur-base (200 ms), o 0 con
+   * prefers-reduced-motion porque el token vale 0ms.
+   */
+  const bar = document.querySelector<HTMLElement>('[data-statusbar]');
+  const hero = document.querySelector<HTMLElement>('.hero');
+
+  if (bar && hero && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        const out = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        bar.hidden = !out;
+        bar.classList.toggle('is-visible', out);
+      },
+      { rootMargin: '0px', threshold: 0 },
+    );
+    io.observe(hero);
+  }
+</script>
+
+<style>
+  .statusbar {
+    position: sticky;
+    /* Baja justo debajo de la cabecera (60 px móvil, 68 desktop). */
+    top: 60px;
+    z-index: var(--z-sticky);
+    background-color: var(--paper);
+    border-block-end: var(--rule) solid var(--ink);
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  .statusbar.is-visible {
+    opacity: 1;
+  }
+
+  /* `hidden` gana a display:flex por especificidad si no se fuerza. */
+  .statusbar[hidden] {
+    display: none;
+  }
+
+  .statusbar__inner {
+    padding-block: var(--space-1);
+  }
+
+  .statusbar__link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--tap);
+    text-decoration: none;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+  }
+
+  .statusbar__date {
+    font-weight: var(--wght-semi);
+  }
+
+  .statusbar__count {
+    color: var(--ink-mute);
+  }
+
+  :global(.stamp--micro) {
+    min-height: 0;
+    padding-block: 2px;
+    font-size: 0.72rem;
+  }
+
+  @media (min-width: 1024px) {
+    .statusbar {
+      top: 68px;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .statusbar {
+      top: 72px;
+    }
+  }
+
+  /* Sin movimiento si el usuario lo pide: el token ya vale 0, pero además se
+     quita la transición explícitamente para navegadores que no aplican tokens
+     a transition-duration. */
+  @media (prefers-reduced-motion: reduce) {
+    .statusbar {
+      transition: none;
+    }
+  }
+</style>

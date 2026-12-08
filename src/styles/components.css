@@ -1,0 +1,808 @@
+/* =============================================================================
+   components.css — capa `components`
+   Aquí viven las clases de todos los componentes fundamentales. Los .astro son
+   sólo estructura + clases: el estilo está centralizado para que un estudiante
+   pueda revisar el sistema entero en un único archivo.
+
+   REGLA: cero hex, cero px de medida fuera de tokens.
+   ========================================================================== */
+
+@layer components {
+  /* =========================================================================
+     CONTAINER — ancho máximo + márgenes de rejilla
+     ====================================================================== */
+  .container {
+    width: 100%;
+    max-width: var(--grid-max);
+    margin-inline: auto;
+    padding-inline: var(--grid-margin);
+  }
+
+  /* Variante de lectura: 62ch + márgenes. Para el cuerpo de un comunicado. */
+  .container--narrow {
+    max-width: calc(var(--measure) + var(--grid-margin) * 2);
+  }
+
+  /* Variante a sangre para la sección invertida */
+  .container--wide {
+    max-width: none;
+  }
+
+  /* =========================================================================
+     GRID — rejilla de 4 / 8 / 12 columnas
+     Se usa con `--col-span` en el hijo, o con .grid--auto para rejillas
+     de contenido donde no importa el número exacto de columnas.
+     ====================================================================== */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+    gap: var(--grid-gutter);
+    align-items: start;
+  }
+
+  .grid > * {
+    grid-column: span min(var(--col-span, 4), var(--grid-cols));
+    min-width: 0;
+  }
+
+  /* Ancho completo, útil para filas con sangrado */
+  .grid > .u-all {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 768px) {
+    .grid > * {
+      grid-column: span min(var(--col-span, var(--md-col-span, 8)), var(--grid-cols));
+    }
+    .grid > [style*='--md-col-span'] {
+      grid-column: span min(var(--md-col-span), var(--grid-cols));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .grid > * {
+      grid-column: span
+        min(
+          var(--lg-col-span, var(--md-col-span, var(--col-span, var(--grid-cols)))),
+          var(--grid-cols)
+        );
+    }
+  }
+
+  .grid--tight {
+    gap: var(--space-3);
+  }
+
+  .grid--loose {
+    gap: var(--grid-gutter) var(--grid-gutter);
+    row-gap: var(--space-16);
+  }
+
+  /* =========================================================================
+     REGLA — RULE
+     La jerarquía visual se construye con grosor de regla, no con sombras.
+     ====================================================================== */
+  .rule {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-block-start: var(--rule) solid var(--ink);
+  }
+
+  .rule--heavy {
+    border-block-start-width: var(--rule-heavy);
+  }
+
+  .rule--hair {
+    border-block-start-width: var(--hairline);
+    border-color: var(--ink-mute);
+  }
+
+  .rule--mute {
+    border-color: var(--ink-mute);
+  }
+
+  /* Regla corta de apertura de sección (120px): marca, no decora */
+  .rule--short {
+    width: var(--space-24);
+    border-block-start-color: var(--ink);
+    border-block-start-width: var(--rule-heavy);
+  }
+
+  /* =========================================================================
+     TIPOS: TEXTO Y TÍTULOS
+     .ui-* para titulares en Archivo; .long-* para texto en Newsreader.
+     ====================================================================== */
+
+  /* Titular de cartel: wdth 62, peso 900. Sólo el hero y la firma de sección. */
+  .ui-poster {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    letter-spacing: var(--track-poster);
+    line-height: var(--lh-display);
+    /* Sin text-transform: los titulares van en caja natural. Las MAYÚSCULAS
+       quedan reservadas a los sellos de estado y a la unidad del cartel (§4). */
+    text-wrap: balance;
+  }
+
+  /* Titular de página */
+  .ui-h1 {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-display);
+    text-wrap: balance;
+  }
+
+  /* Titular de sección */
+  .ui-h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-title);
+    text-wrap: balance;
+  }
+
+  /* Titular pequeño / encabezado de bloque */
+  .ui-h3 {
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-ui);
+    line-height: var(--lh-ui);
+  }
+
+  /* Dato: fecha, hora, lugar. Tabular siempre. */
+  .ui-data {
+    font-family: var(--font-ui);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    letter-spacing: var(--track-ui);
+  }
+
+  /* Micro-etiqueta de DATO (no "eyebrow" decorativo sobre títulos).
+     Se usa sólo dentro de fichas de datos: «Convoca», «Lloc», «Hora».
+     Va en caja natural: la versalita de etiqueta es un recurso de revista. */
+  .ui-label {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-label);
+    line-height: var(--lh-ui);
+    color: var(--ink-mute);
+  }
+
+  /* Entradilla y cuerpo de UI */
+  .ui-body {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    line-height: var(--lh-body);
+    max-width: var(--measure-ui);
+  }
+
+  .ui-lead {
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    line-height: var(--lh-body);
+    max-width: var(--measure-tight);
+  }
+
+  .ui-small {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    line-height: var(--lh-ui);
+    color: var(--ink-mute);
+  }
+
+  /* Texto largo */
+  .long {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    font-weight: var(--wght-body);
+    line-height: var(--lh-long);
+    max-width: var(--measure);
+  }
+
+  /* =========================================================================
+     MARKBAND — LA BANDA DE MARCADOR
+     Subraya el dato clave. Es rectángulo plano, nunca un trazo de rotulador.
+     Se dimensiona en em del texto que envuelve: sirve igual para 17 px que
+     para 200 px. Ver DESIGN.md § Marcador para las reglas de uso.
+     ====================================================================== */
+  .mark-band {
+    /* La banda se pinta en una capa de fondo EXTERIOR y el texto va encima en
+       un <span> interno con `position: relative` y `z-index` propio: es la
+       única forma fiable de que a tamaños grandes el texto quede SIEMPRE
+       delante de la banda, también cuando la banda se invierte sobre tinta. */
+    display: inline;
+    background-image: linear-gradient(
+      to top,
+      var(--mark) 0,
+      var(--mark) var(--mark-band-h),
+      transparent var(--mark-band-h)
+    );
+    background-repeat: no-repeat;
+    background-position: 0 calc(100% - var(--mark-band-bottom));
+    /* El sangrado lateral se hace solo por la DERECHA y se anula con un
+       margin del mismo valor. Nunca con padding-inline: eso se comía el
+       espacio entre palabras. */
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding-inline-end: var(--mark-band-bleed);
+    margin-inline-end: calc(var(--mark-band-bleed) * -1);
+    /* SIEMPRE tinta encima del marcador. Nunca `color: inherit`: sobre una
+       superficie invertida heredaría blanco y quedaría blanco sobre amarillo
+       (1,4:1). Que el componente no pueda producir ese par es parte del
+       contrato. */
+    color: var(--ink);
+  }
+
+  .mark-band__ink {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* En texto largo (Newsreader, descendente 0.265em) la banda se recalcula:
+     mismo gesto, distinta métrica de familia. */
+  .prose .mark-band,
+  .long .mark-band,
+  .long.mark-band {
+    --mark-band-desc: 0.265em;
+  }
+
+  /* Variante bloque: para bandas que deben ocupar todo el ancho */
+  .mark-band--block {
+    display: block;
+  }
+
+  /* =========================================================================
+     MARKPLATE — la banda como PLACA de tinta plana.
+     Para datos a tamaño de titular. Subrayar una palabra de 60 px con una
+     banda fina se lee como subrayado de rotulador; imprimir la línea entera
+     sobre una placa plana se lee como documento oficial.
+     ====================================================================== */
+  .mark-plate {
+    display: inline-block;
+    background-color: var(--mark);
+    color: var(--ink);
+    padding: var(--mark-plate-pad-y) var(--mark-plate-pad-x);
+    /* Sin radio, sin sombra: es tinta impresa, no una etiqueta web. */
+    border-radius: var(--radius-0);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* Provisional: la placa pasa a contorno discontinuo (no depende del color) */
+  .mark-plate--pending {
+    background-color: transparent;
+    border: var(--rule) dashed var(--ink);
+    color: var(--ink);
+  }
+
+  /* Anulada: placa invertida a tinta, con el dato tachado en rojo */
+  .mark-plate--cancelled {
+    background-color: transparent;
+    border: var(--rule) solid var(--ink-mute);
+    color: var(--ink-mute);
+  }
+
+  .mark-plate--cancelled .mark-plate__text {
+    text-decoration: line-through;
+    text-decoration-thickness: 0.06em;
+    text-decoration-color: var(--alert);
+  }
+
+  /* Compatibilidad: en superficies invertidas el color ya es --ink por
+     defecto, así que esta clase es un alias semántico, no un cambio de color. */
+  .mark-band--inverse {
+    color: var(--ink);
+  }
+
+  /* =========================================================================
+     BOTÓN
+     Radio 2 px. Altura mínima 44 px. Sin sombra, sin degradado.
+     Variantes: solid (acción principal), outline (secundaria), text (terciaria).
+     Estados: hover (subrayado de banda), focus-visible (anillo), active, disabled.
+     ====================================================================== */
+  .btn {
+    --btn-bg: transparent;
+    --btn-fg: var(--ink);
+    --btn-border: var(--ink);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-4);
+    border: var(--rule) solid var(--btn-border);
+    border-radius: var(--radius-ui);
+    background-color: var(--btn-bg);
+    color: var(--btn-fg);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-semi);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-ui);
+    line-height: var(--lh-ui);
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  /* Hover: se invierte el relleno. No hay "brillo" ni elevación. */
+  .btn:hover {
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .btn:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: var(--space-1);
+  }
+
+  .btn:active {
+    /* Presión: se hunde 1 px de borde, no se mueve */
+    border-width: var(--rule);
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .btn[aria-disabled='true'],
+  .btn:disabled {
+    border-color: var(--ink-mute);
+    color: var(--ink-mute);
+    background: transparent;
+    cursor: not-allowed;
+  }
+
+  /* Principal: relleno de tinta */
+  .btn--solid {
+    --btn-bg: var(--ink);
+    --btn-fg: var(--on-ink);
+    --btn-border: var(--ink);
+  }
+
+  .btn--solid:hover {
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+
+  /* Urgente: sólo dentro de un cartel en estado <48 h */
+  .btn--alert {
+    --btn-bg: var(--alert);
+    --btn-fg: var(--on-alert);
+    --btn-border: var(--alert);
+  }
+
+  .btn--alert:hover {
+    background-color: var(--on-alert);
+    color: var(--alert);
+    border-color: var(--alert);
+  }
+
+  .btn--alert:focus-visible {
+    outline-color: var(--focus-inverse);
+  }
+
+  /* Enlace-botón: sin caja, con regla inferior de 2 px que engorda a 6 en hover */
+  .btn--text {
+    border-color: transparent;
+    border-block-end-color: var(--ink);
+    border-block-end-width: var(--rule);
+    border-radius: var(--radius-0);
+    padding-inline: 0;
+  }
+
+  .btn--text:hover {
+    background-color: transparent;
+    color: var(--ink);
+    border-block-end-width: var(--rule-heavy);
+  }
+
+  /* Botón pequeño para filas de metadatos (sigue midiendo 44 px de alto) */
+  .btn--compact {
+    font-size: var(--step--1);
+    padding-inline: var(--space-3);
+  }
+
+  /* Botón-icono cuadrado (menú, cerrar): 44×44, borde 2 px */
+  .btn--icon {
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0;
+    border-color: transparent;
+  }
+
+  .btn--icon:hover {
+    background-color: transparent;
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  /* =========================================================================
+     SELLO DE ESTADO — StatusStamp
+     Seis estados distinguibles SIN depender del color:
+       CONVOCADA            relleno tinta, texto papel
+       URGENT               relleno alert, texto blanco
+       EN CURS              relleno mark, texto tinta
+       PENDENT DE CONFIRMAR borde discontinuo 2 px, sin relleno
+       FINALITZADA          sólo contorno 1 px, texto mute
+       CANCEL·LADA          sólo contorno mute + fecha tachada en el contexto
+     Los sellos son el ÚNICO sitio donde se permiten MAYÚSCULAS de etiqueta.
+     ====================================================================== */
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.125rem var(--space-2);
+    border: var(--hairline) solid currentColor;
+    border-radius: var(--radius-0);
+    background-color: transparent;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-label);
+    line-height: var(--lh-ui);
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  /*
+   * EN PAPEL, EL SELLO ES TINTA Y CONTORNO.
+   * Los rellenos (tinta, alerta, marcador) son manchas oscuras en una impresora
+   * doméstica: el texto blanco sobre negro sale ilegible o emborrona el papel.
+   * Se conservan la FORMA y el TEXTO, que es lo que comunica el estado.
+   */
+  @media print {
+    .stamp,
+    .stamp--scheduled,
+    .stamp--urgent,
+    .stamp--ongoing {
+      background-color: transparent !important;
+      border: 0.5pt solid currentColor !important;
+      color: var(--print-ink) !important;
+    }
+
+    .stamp::before {
+      background-color: var(--print-ink) !important;
+      border: 0 !important;
+    }
+  }
+
+  /* La "marca" cuadrada de 8 px a la izquierda: forma + relleno, no color */
+  .stamp::before {
+    content: '';
+    flex: none;
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    background-color: currentColor;
+  }
+
+  .stamp--scheduled {
+    background-color: var(--state-fill-ink);
+    border-color: var(--state-fill-ink);
+    color: var(--on-ink);
+  }
+
+  .stamp--urgent {
+    background-color: var(--state-fill-alert);
+    border-color: var(--state-fill-alert);
+    color: var(--on-alert);
+  }
+
+  .stamp--urgent::before {
+    background-color: var(--on-alert);
+  }
+
+  .stamp--ongoing {
+    background-color: var(--state-fill-mark);
+    border-color: var(--state-fill-mark);
+    color: var(--on-mark);
+  }
+
+  .stamp--pending {
+    background-color: transparent;
+    border: var(--rule) dashed var(--ink);
+    color: var(--ink);
+  }
+
+  .stamp--pending::before {
+    background-color: transparent;
+    border: var(--hairline) solid currentColor;
+  }
+
+  .stamp--finished {
+    background-color: transparent;
+    border: var(--hairline) solid var(--ink-mute);
+    color: var(--ink-mute);
+  }
+
+  .stamp--cancelled {
+    background-color: transparent;
+    border: var(--hairline) solid var(--ink-mute);
+    color: var(--ink-mute);
+  }
+
+  /* En cancel·lada, la marca cuadrada se convierte en aspa */
+  .stamp--cancelled::before {
+    background-color: transparent;
+    background-image:
+      linear-gradient(45deg, transparent 44%, currentColor 44%, currentColor 56%, transparent 56%),
+      linear-gradient(-45deg, transparent 44%, currentColor 44%, currentColor 56%, transparent 56%);
+    border: 0;
+  }
+
+  /* Fecha tachada: se aplica al dato de fecha, no al sello */
+  .strike {
+    text-decoration: line-through;
+    text-decoration-thickness: var(--rule);
+    text-decoration-color: var(--alert);
+  }
+
+  /* Sellos sobre superficie invertida: necesitan su propio contraste */
+  .stamp--on-ink {
+    border-color: var(--on-ink);
+    color: var(--on-ink);
+  }
+
+  .stamp--on-ink.stamp--finished,
+  .stamp--on-ink.stamp--cancelled {
+    color: var(--paper-sunk);
+    border-color: var(--paper-sunk);
+  }
+
+  /* =========================================================================
+     CAMPOS — Field / Input / Select / Textarea
+     Radio 2 px, borde 2 px, fondo hundido, foco con anillo de 2 px.
+     ====================================================================== */
+  .field {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .field__label {
+    /* Caja natural. Un formulario con etiquetas en versalitas parece una
+       declaración de aduanas; el contrato reserva las MAYÚSCULAS a los sellos. */
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-label);
+    line-height: var(--lh-ui);
+    color: var(--ink);
+  }
+
+  .field__hint {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-mute);
+  }
+
+  .field__error {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-semi);
+    line-height: var(--lh-ui);
+    color: var(--alert);
+    /* Borde izquierdo: el error no depende sólo del rojo */
+    border-inline-start: var(--rule) solid var(--alert);
+    padding-inline-start: var(--space-2);
+  }
+
+  .input,
+  .textarea,
+  .select {
+    width: 100%;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--paper-sunk);
+    color: var(--ink);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    line-height: var(--lh-ui);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .textarea {
+    min-height: calc(var(--tap) * 3);
+    resize: vertical;
+  }
+
+  .input::placeholder,
+  .textarea::placeholder {
+    color: var(--ink-mute);
+    opacity: 1;
+  }
+
+  .input:hover,
+  .textarea:hover,
+  .select:hover {
+    background-color: var(--paper);
+  }
+
+  .input:focus-visible,
+  .textarea:focus-visible,
+  .select:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: var(--space-1);
+    background-color: var(--paper);
+  }
+
+  /* Campo con error: borde alert + mensaje con marca; nunca sólo color */
+  .field--invalid .input,
+  .field--invalid .textarea,
+  .field--invalid .select {
+    border-color: var(--alert);
+  }
+
+  .input:disabled,
+  .textarea:disabled {
+    background-color: var(--paper-sunk);
+    color: var(--ink-mute);
+    border-color: var(--ink-mute);
+    cursor: not-allowed;
+  }
+
+  /* =========================================================================
+     MICROCOMPONENTES DE DATO
+     Ficha dato/valor: la base de calendario, hero y comunicats.
+     ====================================================================== */
+  .datum {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .datum__k {
+    /* Etiqueta de dato en caja natural: no es un «eyebrow» de titular.
+       (Antes decía lo mismo en el comentario y lo contradecía en el código.) */
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+    line-height: var(--lh-ui);
+  }
+
+  .datum__v {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-semi);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--lh-ui);
+  }
+
+  /* =========================================================================
+     LISTA NUMERADA 01–06 (motivo recurrente del sistema)
+     La numeración oficial conecta menú, sumario de home y comunicats.
+     ====================================================================== */
+  .numbered {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: item;
+  }
+
+  .numbered > li {
+    counter-increment: item;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-4);
+    align-items: baseline;
+    padding-block: var(--space-4);
+    border-block-start: var(--hairline) solid var(--ink-mute);
+  }
+
+  .numbered > li:last-child {
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .numbered > li::before {
+    content: counter(item, decimal-leading-zero);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--track-title);
+    line-height: 1;
+    color: var(--ink);
+    min-width: 2.2ch;
+  }
+}
+@layer utilities {
+  /* =========================================================================
+     UTILIDADES 
+     ====================================================================== */
+
+  .u-bleed {
+    /* Sangra hasta el borde del viewport, saliendo del container */
+    margin-inline: calc(var(--grid-margin) * -1);
+  }
+
+  .u-ink {
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .u-ink .ui-h1,
+  .u-ink .ui-h2,
+  .u-ink .ui-poster,
+  .u-ink .ui-h3 {
+    color: var(--on-ink);
+  }
+
+  .u-ink .ui-small,
+  .u-ink .ui-label,
+  .u-ink .datum__k {
+    color: var(--paper-sunk);
+  }
+
+  .u-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .u-stack > * + * {
+    margin-block-start: var(--space-4);
+  }
+
+  .u-stack-6 > * + * {
+    margin-block-start: var(--space-6);
+  }
+
+  .u-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .u-frame {
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-0);
+  }
+
+  .u-frame-heavy {
+    border-block-start: var(--rule-heavy) solid var(--ink);
+  }
+
+  .u-flow-b {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+  }
+}

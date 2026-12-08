@@ -1,0 +1,172 @@
+---
+/**
+ * HeroStatesDemo.astro — banco de pruebas del hero-cartel (sólo espécimen).
+ *
+ * Coloca los SEIS estados en el mismo sitio físico, uno encima de otro, con el
+ * hero en flujo normal y los demás superpuestos. Se cambia con los botones de
+ * estado, sin recargar: así se comprueba lo único que una captura fija no
+ * puede demostrar —que el cartel NO SALTA de tamaño ni de posición al cambiar
+ * de estado— y se puede ver la transición real (<48 h).
+ *
+ * No se usa en producción: la home tendrá un solo HeroCartell con el estado
+ * derivado de los datos.
+ */
+import HeroCartell from './HeroCartell.astro';
+import { SIX_STATES } from '../../lib/states';
+import { PLACEHOLDER_EDICTS, PLACEHOLDER_NOW } from '../../lib/fixtures';
+import { useTranslations, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = useTranslations(locale);
+const labels: Record<string, string> = {
+  scheduled: dict.states.scheduled,
+  urgent: dict.states.urgent,
+  ongoing: dict.states.ongoing,
+  pending: dict.states.pending,
+  finished: dict.states.finished,
+  cancelled: dict.states.cancelled,
+};
+---
+
+<div class="demo" data-hero-demo>
+  <div class="demo__controls container">
+    <p class="demo__label" id="demo-label">{dict.states.scheduled} · 1/6</p>
+    <div class="demo__buttons" role="group" aria-labelledby="demo-label">
+      {
+        SIX_STATES.map((state, i) => (
+          <button
+            type="button"
+            class="demo__btn btn btn--compact"
+            data-state-btn={state}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+          >
+            <span class="demo__n u-tabular">{String(i + 1).padStart(2, '0')}</span>
+            {labels[state]}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="demo__stage">
+    {
+      SIX_STATES.map((state, i) => {
+        const edict = PLACEHOLDER_EDICTS[state] ?? null;
+        const now = new Date(PLACEHOLDER_NOW[state] ?? Date.now());
+        return (
+          <div class:list={['demo__panel', i === 0 && 'is-active']} data-state-panel={state}>
+            <HeroCartell locale={locale} edict={edict} now={now} />
+          </div>
+        );
+      })
+    }
+  </div>
+</div>
+
+<style>
+  .demo {
+    border-block: var(--rule) solid var(--ink);
+  }
+
+  .demo__controls {
+    padding-block: var(--space-4);
+    display: grid;
+    gap: var(--space-3);
+    background-color: var(--paper-sunk);
+  }
+
+  .demo__label {
+    font: var(--wght-bold) var(--step--1) / var(--lh-ui) var(--font-ui);
+    letter-spacing: var(--track-label);
+  }
+
+  .demo__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Botones de prueba: 44 px de alto, radio 2 px, mismos tokens que .btn */
+  /* El botón de prueba reutiliza la clase .btn y sólo añade su estado pulsado */
+  .demo__btn[aria-pressed='true'] {
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .demo__n {
+    font-family: var(--font-display);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    font-size: var(--step--1);
+  }
+
+  /* Seis capas apiladas en LA MISMA celda de grid: así el escenario adopta la
+     altura de la capa más alta y cambiar de estado no mueve el documento.
+     (Verificado midiendo: 825 px en móvil, el máximo, con todos los estados.) */
+  .demo__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .demo__panel {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    /* Sin animación de entrada: el estado cambia y ya está. Sólo se funde la
+       superficie con una duración corta y con prefers-reduced-motion a 0. */
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      visibility 0s linear var(--dur-base);
+  }
+
+  .demo__panel.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      visibility 0s linear 0s;
+  }
+</style>
+
+<script>
+  /**
+   * Cambio de estado sin recargar. JS de isla pequeña, sin dependencias.
+   * Los paneles ya existen en el HTML: sólo se alterna una clase (no se
+   * reconstruye contenido, no se inyecta HTML).
+   */
+  const root = document.querySelector<HTMLElement>('[data-hero-demo]');
+  if (root) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-state-btn]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-state-panel]')];
+    const label = root.querySelector<HTMLElement>('.demo__label');
+
+    const select = (state: string, btn: HTMLButtonElement): void => {
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === btn));
+      for (const p of panels) p.classList.toggle('is-active', p.dataset.statePanel === state);
+      const index = buttons.indexOf(btn) + 1;
+      if (label)
+        label.textContent = `${btn.textContent?.trim().replace(/^\d+\s*/, '') ?? ''} · ${index}/${buttons.length}`;
+    };
+
+    for (const [i, btn] of buttons.entries()) {
+      btn.addEventListener('click', () => select(btn.dataset.stateBtn ?? '', btn));
+      // Teclado: flechas para moverse entre estados (patrón tablist manual)
+      btn.addEventListener('keydown', (event) => {
+        const key = (event as KeyboardEvent).key;
+        if (key !== 'ArrowRight' && key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const next = (i + (key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+        const target = buttons[next];
+        target?.focus();
+        if (target) select(target.dataset.stateBtn ?? '', target);
+      });
+    }
+  }
+</script>

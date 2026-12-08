@@ -1,0 +1,272 @@
+---
+/**
+ * SiteFooter.astro — pie denso y útil, no decorativo.
+ *
+ * Tres columnas en escritorio, una en móvil. Invertido a tinta (es la única
+ * superficie oscura persistente). Cada enlace resuelve algo concreto: correo,
+ * legal, registro de cambios, idioma y secciones.
+ *
+ * Si el correo no está configurado se dice, no se inventa.
+ */
+import type { Locale } from '../../i18n';
+import { useTranslations } from '../../i18n';
+import { NAV_KEYS, route, altRoute } from '../../lib/routes';
+import type { ROUTES } from '../../lib/routes';
+import { SITE, CONTACT_EMAIL, LAST_REVIEW, SHOW_MEMBERS } from '../../lib/site';
+
+interface Props {
+  locale: Locale;
+  routeKey: keyof typeof ROUTES;
+}
+
+const { locale, routeKey } = Astro.props;
+const dict = useTranslations(locale);
+const alt = altRoute(locale, routeKey);
+
+const legalLinks = ['legal', 'privacy', 'changelog'] as const;
+const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
+  key === 'home'
+    ? 'home'
+    : key === 'calendar'
+      ? 'calendar'
+      : key === 'statements'
+        ? 'statements'
+        : key === 'map'
+          ? 'map'
+          : key === 'chat'
+            ? 'chat'
+            : 'contact';
+---
+
+<footer class="site-footer">
+  <div class="site-footer__inner container">
+    <div class="site-footer__brand">
+      <p class="site-footer__wordmark">CCV</p>
+      <p class="site-footer__name">{SITE.name}</p>
+      <p class="site-footer__disclaimer">{dict.footer.disclaimer}</p>
+    </div>
+
+    <nav class="site-footer__col" aria-label={dict.footer.siteTitle}>
+      <h2 class="site-footer__title">{dict.footer.siteTitle}</h2>
+      <ul>
+        {
+          NAV_KEYS.map((key) => (
+            <li>
+              <a href={route(locale, key)}>{dict.sections[sectionKeyFor(key)]}</a>
+            </li>
+          ))
+        }
+        <li>
+          <a href={route(locale, 'subscribe')}>{dict.nav.subscribeShort}</a>
+        </li>
+        <li>
+          <a href={route(locale, 'about')}>{dict.sections.about}</a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="site-footer__col">
+      <h2 class="site-footer__title">{dict.footer.contactLabel}</h2>
+      {
+        CONTACT_EMAIL ? (
+          <p class="site-footer__email">
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </p>
+        ) : (
+          <p class="site-footer__pending">{dict.contact.emailPending}</p>
+        )
+      }
+
+      <h2 class="site-footer__title site-footer__title--second">
+        {dict.footer.legalTitle}
+      </h2>
+      <ul>
+        {
+          legalLinks.map((key) => (
+            <li>
+              <a href={route(locale, key)}>
+                {key === 'legal'
+                  ? dict.footer.legal
+                  : key === 'privacy'
+                    ? dict.footer.privacy
+                    : dict.footer.changelog}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <p class="site-footer__lang">
+        <a href={alt} hreflang={locale === 'ca' ? 'es' : 'ca'} lang={locale === 'ca' ? 'es' : 'ca'}>
+          {locale === 'ca' ? 'Castellà' : 'Catalán'}
+        </a>
+      </p>
+    </div>
+  </div>
+
+  <div class="site-footer__base">
+    <div class="container site-footer__base-inner">
+      <p class="site-footer__meta">
+        {dict.footer.updated}
+        <time datetime={LAST_REVIEW}>{LAST_REVIEW}</time>
+      </p>
+      <p class="site-footer__meta">
+        <a href={route(locale, 'about')}
+          >{SHOW_MEMBERS ? dict.about.membersLabel : dict.sections.about}</a
+        >
+        <span aria-hidden="true"> · </span>
+        <a href={`${SITE.repo}`} rel="noopener noreferrer" target="_blank">{dict.footer.source}</a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background-color: var(--ink);
+    color: var(--on-ink);
+    border-block-start: var(--rule-heavy) solid var(--mark);
+    padding-block-start: var(--space-12);
+  }
+
+  .site-footer__inner {
+    display: grid;
+    gap: var(--space-8);
+    padding-block-end: var(--space-12);
+  }
+
+  .site-footer__wordmark {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    letter-spacing: var(--track-poster);
+    line-height: 1;
+    color: var(--mark);
+  }
+
+  .site-footer__name {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-semi);
+    color: var(--on-ink);
+    margin-block-start: var(--space-2);
+    max-width: 24ch;
+  }
+
+  .site-footer__disclaimer {
+    font-size: var(--step--1);
+    color: var(--paper-sunk);
+    line-height: var(--lh-body);
+    max-width: var(--measure-tight);
+    margin-block-start: var(--space-3);
+  }
+
+  .site-footer__title {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--paper-sunk);
+    margin-block-end: var(--space-2);
+  }
+
+  .site-footer__title--second {
+    margin-block-start: var(--space-6);
+  }
+
+  .site-footer__col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .site-footer__col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    color: var(--on-ink);
+    text-decoration: none;
+    font-size: var(--step--1);
+    border-block-end: var(--hairline) solid transparent;
+  }
+
+  .site-footer__col a:hover {
+    color: var(--mark);
+    border-block-end-color: var(--mark);
+  }
+
+  .site-footer__email a {
+    font-weight: var(--wght-semi);
+    overflow-wrap: anywhere;
+  }
+
+  .site-footer__pending,
+  .site-footer__lang a {
+    font-size: var(--step--1);
+    color: var(--paper-sunk);
+    line-height: var(--lh-body);
+    max-width: 34ch;
+  }
+
+  .site-footer__lang {
+    margin-block-start: var(--space-6);
+  }
+
+  .site-footer__lang a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    color: var(--on-ink);
+    text-decoration: underline;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.2em;
+  }
+
+  .site-footer__base {
+    border-block-start: var(--hairline) solid var(--paper-sunk);
+  }
+
+  .site-footer__base-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    justify-content: space-between;
+    padding-block: var(--space-4);
+  }
+
+  .site-footer__meta {
+    font-size: var(--step--1);
+    color: var(--paper-sunk);
+  }
+
+  .site-footer__meta a {
+    color: var(--on-ink);
+    text-decoration: underline;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.2em;
+  }
+
+  .site-footer__meta a:hover {
+    color: var(--mark);
+  }
+
+  .site-footer :focus-visible {
+    outline-color: var(--focus-inverse);
+  }
+
+  @media (min-width: 768px) {
+    .site-footer__inner {
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: var(--space-6);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-footer {
+      padding-block-start: var(--section-ink);
+    }
+  }
+</style>

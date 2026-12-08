@@ -1,0 +1,246 @@
+---
+/**
+ * /ca/comunicats/ — ÍNDICE DE COMUNICADOS.
+ *
+ * ABRE DISTINTO: registro con el número grande a la izquierda. No hay placa ni
+ * banda dominante aquí; la jerarquía la da el número oficial. Es el índice de
+ * un archivo, no una portada.
+ */
+import PageLayout from '../../../layouts/PageLayout.astro';
+import { useTranslations, formatDate } from '../../../i18n';
+import { loadComunicats, statementRef, statementHref } from '../../../lib/content';
+
+interface Props {
+  locale: 'ca' | 'es';
+}
+
+const { locale } = Astro.props;
+const dict = useTranslations(locale);
+const comunicats = await loadComunicats();
+
+/* Agrupados por año: un archivo se lee por años, no por lista plana. */
+const years = [...new Set(comunicats.map((c) => c.data.year))].sort((a, b) => b - a);
+const hasExamples = comunicats.some((c) => c.data.example);
+---
+
+<PageLayout
+  locale={locale}
+  routeKey="statements"
+  title={`${dict.statements.title} — ${dict.meta.shortName}`}
+  description={dict.statements.intro}
+>
+  <section class="st-open">
+    <div class="container">
+      <h1 class="st-open__title">{dict.statements.title}</h1>
+      <p class="st-open__intro">{dict.statements.intro}</p>
+    </div>
+  </section>
+
+  <div class="container">
+    {
+      hasExamples && (
+        <p class="example-note">
+          <strong>{dict.common.exampleData}</strong> — {dict.common.exampleDataBody}
+        </p>
+      )
+    }
+
+    {
+      comunicats.length === 0 ? (
+        <p class="st-empty">{dict.statements.noStatements}</p>
+      ) : (
+        years.map((year) => (
+          <section class="st-year" aria-labelledby={`y-${year}`}>
+            <h2 class="st-year__title u-tabular" id={`y-${year}`}>
+              {year}
+            </h2>
+            <ol class="st-list">
+              {comunicats
+                .filter((c) => c.data.year === year)
+                .map((c) => {
+                  const title = c.data.title[locale] ?? c.data.title.ca;
+                  const latest = [...c.data.changes].sort((a, b) => b.version - a.version)[0];
+                  return (
+                    <li class="st-row">
+                      <a
+                        class="st-row__link"
+                        href={statementHref(locale, c.data.year, c.data.number)}
+                      >
+                        <span class="st-row__num u-tabular" aria-hidden="true">
+                          {String(c.data.number).padStart(3, '0')}
+                        </span>
+                        <span class="st-row__main">
+                          <span class="st-row__title">{title}</span>
+                          <span class="st-row__meta">
+                            <span class="u-tabular">
+                              {statementRef(c.data.year, c.data.number)}
+                            </span>
+                            {' · '}
+                            <time datetime={c.data.publishedAt}>
+                              {formatDate(c.data.publishedAt, locale)}
+                            </time>
+                            {latest && latest.version > 1 && (
+                              <>
+                                {' · '}
+                                {dict.statements.version} {latest.version}
+                              </>
+                            )}
+                          </span>
+                        </span>
+                        <span class="st-row__arrow" aria-hidden="true">
+                          →
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+            </ol>
+          </section>
+        ))
+      )
+    }
+  </div>
+</PageLayout>
+
+<style>
+  .st-open {
+    padding-block: var(--space-8) var(--space-6);
+    border-block-end: var(--rule) solid var(--ink);
+  }
+
+  .st-open__title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-display);
+  }
+
+  .st-open__intro {
+    font-size: var(--step-0);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+    margin-block-start: var(--space-3);
+  }
+
+  .example-note {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    background-color: var(--paper-sunk);
+    border-inline-start: var(--rule-heavy) solid var(--alert);
+    padding: var(--space-2) var(--space-3);
+    margin-block-start: var(--space-4);
+  }
+
+  .st-year {
+    padding-block-start: var(--space-8);
+  }
+
+  .st-year__title {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    letter-spacing: var(--track-poster);
+    line-height: 1;
+    color: var(--ink-mute);
+    margin-block-end: var(--space-2);
+  }
+
+  .st-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-block-start: var(--hairline) solid var(--ink);
+  }
+
+  .st-row {
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .st-row__link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-height: 64px;
+    padding-block: var(--space-3);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .st-row__link:hover {
+    background-color: var(--paper-sunk);
+  }
+
+  .st-row__num {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    letter-spacing: var(--track-poster);
+    line-height: 0.9;
+    color: var(--ink);
+  }
+
+  .st-row__main {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .st-row__title {
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .st-row__link:hover .st-row__title {
+    text-decoration: underline;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.16em;
+  }
+
+  .st-row__meta {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .st-row__arrow {
+    font-size: var(--step-1);
+  }
+
+  .st-empty {
+    color: var(--ink-mute);
+    padding-block: var(--space-12);
+  }
+
+  @media (min-width: 768px) {
+    .st-row__num {
+      font-size: var(--step-4);
+    }
+
+    .st-row__link {
+      grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-6);
+      min-height: 88px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .st-open {
+      padding-block: var(--section-l) var(--section-m);
+    }
+
+    .st-row__num {
+      font-size: var(--step-5);
+    }
+  }
+</style>

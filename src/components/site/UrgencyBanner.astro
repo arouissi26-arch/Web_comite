@@ -1,0 +1,108 @@
+---
+/**
+ * UrgencyBanner.astro — aviso global de urgencia (<48 h).
+ *
+ * Va ANTES del header y NO es sticky: la urgencia se anuncia una vez arriba y
+ * luego la barra de estado (o el sello de la cabecera) mantiene el dato. Un
+ * banner permanente que no se puede cerrar ocupa media pantalla de móvil para
+ * repetir lo que el hero ya dice a tamaño de cartel.
+ *
+ * Superficie --alert con texto --on-alert: 5,02:1 (verificado por check:tokens).
+ */
+import type { Locale } from '../../i18n';
+import { useTranslations, formatDate, formatTime } from '../../i18n';
+import { route } from '../../lib/routes';
+import type { StrikeEdict } from '../../lib/strike';
+
+interface Props {
+  locale: Locale;
+  edict: StrikeEdict;
+}
+
+const { locale, edict } = Astro.props;
+const dict = useTranslations(locale);
+---
+
+<div class="urgency" role="region" aria-label={dict.a11y.urgencyBanner}>
+  <div class="urgency__inner container">
+    <p class="urgency__text">
+      <span class="urgency__stamp">{dict.states.urgent}</span>
+      <span class="urgency__date u-tabular">
+        {formatDate(edict.startsAt, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+        · {formatTime(edict.startsAt)}
+      </span>
+    </p>
+    <a class="urgency__cta" href={route(locale, 'calendar')}>{dict.common.seeCalendar}</a>
+  </div>
+</div>
+
+<style>
+  .urgency {
+    background-color: var(--alert);
+    color: var(--on-alert);
+    border-block-end: var(--rule) solid var(--alert);
+  }
+
+  .urgency__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    padding-block: var(--space-2);
+    min-height: var(--tap);
+  }
+
+  .urgency__text {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-semi);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    line-height: var(--lh-ui);
+  }
+
+  /* El «sello» dentro del banner es texto, no el componente Stamp: sobre rojo
+     el sello normal ya sería rojo sobre rojo. Va con cuadrado blanco delante. */
+  .urgency__stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    padding-inline-end: var(--space-2);
+    border-inline-end: var(--hairline) solid var(--on-alert);
+  }
+
+  .urgency__stamp::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    background-color: var(--on-alert);
+  }
+
+  .urgency__cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    color: var(--on-alert);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    text-decoration: underline;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
+
+  .urgency__cta:hover {
+    text-decoration-thickness: var(--rule);
+  }
+
+  .urgency :focus-visible {
+    outline-color: var(--focus-inverse);
+  }
+</style>

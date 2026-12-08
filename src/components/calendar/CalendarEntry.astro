@@ -1,0 +1,305 @@
+---
+/**
+ * CalendarEntry.astro — UNA convocatoria en el libro de registro.
+ *
+ * POR QUÉ NO ES UNA TARJETA
+ * Un calendario es un registro: fecha a la izquierda (día en condensado grande
+ * + mes), cuerpo a la derecha con sello, convocante, causas y comunicado. La
+ * columna de fecha es lo que permite recorrer el calendario en vertical sin
+ * leer nada. Separadas por reglas, sin fondo ni borde: no son tarjetas.
+ *
+ * Ancla compartible: cada entrada tiene id={`vaga-${ref}`} para pegar en
+ * WhatsApp y caer exactamente aquí.
+ */
+import type { Locale } from '../../i18n';
+import { useTranslations, formatDate, formatTime } from '../../i18n';
+import StatusStamp from '../ui/StatusStamp.astro';
+import type { VagaEntry } from '../../lib/content';
+import { statementHref } from '../../lib/content';
+import { getStrikeState, type StrikeEdict } from '../../lib/strike';
+
+interface Props {
+  locale: Locale;
+  entry: VagaEntry;
+  now: Date;
+  statement?: { year: number; number: number } | null;
+}
+
+const { locale, entry, now, statement } = Astro.props;
+const dict = useTranslations(locale);
+
+const edict: StrikeEdict = {
+  startsAt: entry.data.startsAt,
+  endsAt: entry.data.endsAt,
+  convenedBy: entry.data.convenedBy,
+  verifiedAt: entry.data.verifiedAt,
+  confirmed: entry.data.confirmed,
+  cancelled: entry.data.cancelled,
+  cancelledSource: entry.data.cancelledSource,
+};
+const state = getStrikeState(edict, now);
+
+const start = new Date(entry.data.startsAt);
+const intlLocale = locale === 'ca' ? 'ca-ES' : 'es-ES';
+const day = new Intl.DateTimeFormat(intlLocale, {
+  timeZone: 'Europe/Madrid',
+  day: '2-digit',
+}).format(start);
+const month = new Intl.DateTimeFormat(intlLocale, {
+  timeZone: 'Europe/Madrid',
+  month: 'short',
+})
+  .format(start)
+  .replace('.', '');
+const weekday = new Intl.DateTimeFormat(intlLocale, {
+  timeZone: 'Europe/Madrid',
+  weekday: 'long',
+}).format(start);
+
+const causes = entry.data.causes[locale] ?? entry.data.causes.ca;
+const isCancelled = state === 'cancelled';
+---
+
+<li class="reg" id={`vaga-${entry.data.ref}`}>
+  <div class:list={['reg__date', isCancelled && 'reg__date--cancelled']}>
+    <span class="reg__day u-tabular" aria-hidden="true">{day}</span>
+    <span class="reg__month">{month}</span>
+    <span class="reg__weekday">{weekday}</span>
+  </div>
+
+  <div class="reg__body">
+    <div class="reg__head">
+      <StatusStamp state={state} locale={locale} />
+      {
+        entry.data.points.length > 0 && (
+          <span class="reg__points">
+            {entry.data.points.length} {dict.quick.pointsCount}
+          </span>
+        )
+      }
+      <a
+        class="reg__anchor"
+        href={`#vaga-${entry.data.ref}`}
+        aria-label={dict.calendar.anchorHint}
+        title={dict.calendar.anchorHint}
+      >
+        #
+      </a>
+    </div>
+
+    <dl class="reg__facts">
+      <div class="reg__fact">
+        <dt class="reg__k">{dict.calendar.convenedBy}</dt>
+        <dd class="reg__v">{entry.data.convenedBy}</dd>
+      </div>
+      <div class="reg__fact">
+        <dt class="reg__k">{dict.map.time}</dt>
+        <dd class="reg__v u-tabular">{formatTime(entry.data.startsAt)}</dd>
+      </div>
+      <div class="reg__fact">
+        <dt class="reg__k">{dict.calendar.verified}</dt>
+        <dd class="reg__v u-tabular">{formatDate(entry.data.verifiedAt, locale)}</dd>
+      </div>
+    </dl>
+
+    <p class="reg__causes">{causes}</p>
+
+    {
+      isCancelled && entry.data.cancelledSource && (
+        <p class="reg__cancel">
+          <span aria-hidden="true">×</span> {dict.calendar.cancelledBy} ·{' '}
+          <a href={entry.data.cancelledSource} rel="noopener noreferrer" target="_blank">
+            {dict.hero.cancelledSource}
+          </a>
+        </p>
+      )
+    }
+
+    {
+      statement && (
+        <p class="reg__statement">
+          <a href={statementHref(locale, statement.year, statement.number)}>
+            {dict.calendar.statement} {statement.number} →
+          </a>
+        </p>
+      )
+    }
+  </div>
+</li>
+
+<style>
+  .reg {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-block-end: var(--hairline) solid var(--ink-mute);
+    scroll-margin-block-start: 140px;
+  }
+
+  .reg__date {
+    display: grid;
+    align-content: start;
+    gap: 0.1em;
+  }
+
+  .reg__day {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    line-height: 0.82;
+    letter-spacing: var(--track-poster);
+  }
+
+  .reg__month {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+  }
+
+  .reg__weekday {
+    font-size: 0.7rem;
+    color: var(--ink-mute);
+  }
+
+  .reg__date--cancelled .reg__day {
+    text-decoration: line-through;
+    text-decoration-thickness: var(--rule);
+    text-decoration-color: var(--alert);
+    color: var(--ink-mute);
+  }
+
+  .reg__body {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .reg__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .reg__points {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+
+  .reg__anchor {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    color: var(--ink-mute);
+    text-decoration: none;
+  }
+
+  .reg__anchor:hover {
+    background-color: var(--paper-sunk);
+    color: var(--ink);
+  }
+
+  .reg__facts {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  /*
+   * Etiqueta y valor: la etiqueta mide lo que MIDE, no un rem fijo.
+   * Con 7,5rem (120 px) en un móvil de 320 el valor quedaba en ~100 px y
+   * «Sindicat d'Estudiants dels Països Catalans» se partía en seis renglones de
+   * dos palabras. `max-content` le da a la etiqueta sólo lo suyo.
+   * A partir de 768 los tres datos van en columnas y la etiqueta encima, así
+   * que esta regla sólo actúa en móvil.
+   */
+  .reg__fact {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2);
+    font-size: var(--step--1);
+    align-items: baseline;
+  }
+
+  .reg__k {
+    font-weight: var(--wght-bold);
+    color: var(--ink-mute);
+    letter-spacing: var(--track-label);
+  }
+
+  .reg__v {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .reg__causes {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-long);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+  }
+
+  .reg__cancel {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+
+  .reg__cancel a {
+    color: var(--ink);
+  }
+
+  .reg__statement {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+  }
+
+  .reg__statement a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.18em;
+  }
+
+  @media (min-width: 768px) {
+    .reg {
+      grid-template-columns: 7rem minmax(0, 1fr);
+      gap: var(--space-6);
+      padding-block: var(--space-6);
+    }
+
+    .reg__day {
+      font-size: var(--step-4);
+    }
+
+    .reg__facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+
+    .reg__fact {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .reg {
+      grid-template-columns: 10rem minmax(0, 1fr);
+    }
+
+    .reg__day {
+      font-size: var(--step-5);
+    }
+  }
+</style>

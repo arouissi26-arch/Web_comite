@@ -1,0 +1,307 @@
+/* =============================================================================
+   tokens.css — CCV · ÚNICA FUENTE DE VERDAD DEL DISEÑO
+   -----------------------------------------------------------------------------
+   CONTRATO (ver DESIGN.md):
+   · Ningún valor visual se escribe a mano fuera de este archivo: ni hex, ni
+     medidas de layout, ni duraciones, ni z-index.
+   · Si falta un token, se añade AQUÍ y se documenta en DESIGN.md.
+   · `npm run check:tokens` falla si aparece un hex fuera del bloque @palette de
+     este archivo, y verifica TODOS los pares de contraste del bloque @contrast.
+
+   Este archivo declara el orden de capas. Es la primera hoja que se carga, así
+   que el orden queda fijado para todo el proyecto:
+   tokens → reset → base → components → utilities
+   ========================================================================== */
+
+@layer tokens, reset, base, components, utilities;
+
+/* =============================================================================
+   @palette — HEX CANÓNICOS (los único hex admitidos en todo el proyecto)
+   Un script los extrae de aquí; fuera de este bloque no puede haber `#` hex.
+
+   BLOQUE @palette
+   --paper        #F4F3EE
+   --paper-sunk   #E9E8E1
+   --ink          #11110E
+   --ink-soft     #3A3A34
+   --ink-mute     #5F5E57
+   --mark         #FFD60A
+   --alert        #D6281C
+   --on-alert     #FFFFFF
+   FIN BLOQUE @palette
+   ========================================================================== */
+
+@layer tokens {
+  :root {
+    /* -------------------------------------------------------------------------
+       COLOR — ROLES
+       Cada color tiene un papel y un límite de uso. No hay "colores bonitos".
+       ---------------------------------------------------------------------- */
+
+    /* Lienzo */
+    --paper: #f4f3ee; /* Fondo base. Papel prensa cálido; nunca blanco puro. */
+    --paper-sunk: #e9e8e1; /* Paneles, inputs, filas alternas, zonas hundidas. */
+    --ink: #11110e; /* Texto principal, reglas gruesas, superficie invertida. */
+
+    /* Texto */
+    --ink-soft: #3a3a34; /* Texto secundario: entradillas y descripciones. */
+    --ink-mute: #5f5e57; /* Metadatos y notas. 5,86:1 sobre paper (AA). */
+
+    /* Acento: EL MARCADOR. Relleno detrás del dato clave. Nunca color de texto. */
+    --mark: #ffd60a; /* 13,40:1 con --ink. Fondo de banda, jamás tinta. */
+
+    /* Urgencia real (<48 h) y nada más. No es color de marca. */
+    --alert: #d6281c; /* Blanco encima: 5,02:1. La tinta NO pasa (3,76:1). */
+
+    /* Tinta sobre superficies (semánticos, aunque coincidan en valor) */
+    --on-ink: #f4f3ee; /* Texto sobre --ink */
+    --on-alert: #ffffff; /* Texto sobre --alert — UNICO uso de blanco puro */
+    --on-mark: #11110e; /* Texto sobre --mark */
+
+    /* Impresión / PDF: tinta y papel puros. Son los únicos negros y blancos
+       absolutos del sistema, y sólo existen en @media print. */
+    --print-paper: #ffffff;
+    --print-ink: #000000;
+
+    /* Foco visible (anillo de 2 px, sin sombra) */
+    --focus: #11110e; /* Sobre paper */
+    --focus-inverse: #ffd60a; /* Sobre ink y sobre alert */
+
+    /* Superficies de estado: sólo estas tres rellenan un sello */
+    --state-fill-ink: #11110e;
+    --state-fill-alert: #d6281c;
+    --state-fill-mark: #ffd60a;
+
+    /* -------------------------------------------------------------------------
+       TIPOGRAFÍA — FAMILIAS
+       Dos familias autoalojadas (/public/fonts). Cero peticiones a Google.
+       · Archivo Variable: wght 100–900 + wdth 62–125 en UN archivo (verificado).
+         tnum real: todos los dígitos = 440/1000 em a wdth 62, wght 900.
+         Cobertura catalana completa en latin; ŀ (U+0140) en latin-ext.
+       · Newsreader Variable: wght 200–800, texto largo (verificado tnum).
+       No hace falta tercera familia mono: Archivo tiene tabular-nums propio.
+       ---------------------------------------------------------------------- */
+    /*
+     * El fallback métrico (`… Fallback`) es el que evita el CLS: sus
+     * `size-adjust` están medidos contra la fuente real, así que el texto no
+     * cambia de sitio al hacer swap. Antes se estimaban a ojo (92 % / 94 %) y
+     * no correspondían a ninguna fuente instalada: el comunicado medía
+     * CLS 0,194 en la primera visita. Ahora 0,012.
+     */
+    --font-display: 'Archivo Variable', 'Archivo Fallback', sans-serif;
+    --font-ui: 'Archivo Variable', 'Archivo Fallback', sans-serif;
+    --font-text: 'Newsreader Variable', 'Newsreader Fallback', serif;
+
+    /* Ejes variables */
+    --wdth-poster: 62; /* hero y titulares de cartel */
+    --wdth-title: 70; /* titulares de sección */
+    --wdth-ui: 100; /* etiquetas, botones, campos */
+    --wght-black: 900; /* números y titulares */
+    --wght-bold: 700; /* sellos y UI fuerte */
+    --wght-semi: 600; /* botones y UI */
+    --wght-body: 450; /* texto largo */
+
+    /* Interletraje */
+    --track-poster: -0.035em;
+    --track-title: -0.02em;
+    --track-ui: 0.01em;
+    --track-label: 0.08em; /* sólo micro-etiquetas de dato; nunca "eyebrow" */
+
+    /* Interlíneas por uso */
+    --lh-poster: 0.8;
+    --lh-display: 0.92;
+    --lh-title: 1.02;
+    --lh-ui: 1.25;
+    --lh-body: 1.5;
+    --lh-long: 1.62;
+
+    /* -------------------------------------------------------------------------
+       TIPOGRAFÍA — ESCALA FLUIDA (320 → 1440)
+       ---------------------------------------------------------------------- */
+    --step--1: clamp(0.75rem, 0.735rem + 0.075vw, 0.8125rem);
+    --step-0: clamp(1.0625rem, 1.03rem + 0.15vw, 1.1875rem);
+    --step-1: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+    --step-2: clamp(1.75rem, 1.5rem + 1.2vw, 2.5rem);
+    --step-3: clamp(2.5rem, 2rem + 2.5vw, 4rem);
+    --step-4: clamp(3.5rem, 2.5rem + 5vw, 7rem);
+    --step-5: clamp(4.5rem, 3rem + 8vw, 11rem); /* marcador de sección 01–06 */
+    /* --step-6 (tope del cartel) se eliminó: el tamaño de los números del hero
+       no sale de la escala tipográfica sino del ancho del contenedor
+       (--hero-num). Un token en la escala que nadie usa es una trampa. */
+
+    --measure: 62ch;
+    --measure-tight: 46ch;
+    --measure-ui: 68ch;
+
+    /* -------------------------------------------------------------------------
+       ESPACIADO (base 4) y RITMO VERTICAL
+       Ninguna sección repite el mismo aire que la anterior: es deliberado.
+       ---------------------------------------------------------------------- */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --space-24: 6rem;
+
+    /* Ritmo: tres escalones, no cinco. La suscripción usa --space-12 (48px)
+       directamente en su sección corta y los accesos rápidos --space-16
+       (64px). Se eliminaron --section-xs y --section-s porque eran pasos
+       intermedios que nadie usaba... y este comentario los seguía declarando
+       justo debajo. Ahora el comentario y el código dicen lo mismo. */
+    --section-m: 7rem; /* listas y contenido */
+    --section-l: clamp(6rem, 12vw, 11rem); /* aperturas de sección */
+    --section-ink: clamp(4rem, 8vw, 7rem); /* sección a sangre invertida */
+
+    /* -------------------------------------------------------------------------
+       REJILLA  4 col (<768) · 8 col (≥768) · 12 col (≥1024)
+       gutter 16/24/24 · margen 16/32/48 · máximo 1360
+       ---------------------------------------------------------------------- */
+    --grid-cols: 4;
+    --grid-gutter: var(--space-4);
+    --grid-margin: var(--space-4);
+    --grid-max: 1360px;
+
+    /* -------------------------------------------------------------------------
+       REGLAS, RADIOS Y TRAZOS
+       La jerarquía se construye con grosor de regla, nunca con sombras.
+       ---------------------------------------------------------------------- */
+    --rule-heavy: 6px;
+    --rule: 2px;
+    --hairline: 1px;
+    --radius-ui: 2px;
+    --radius-0: 0px;
+
+    /* Iconos: SVG de trazo cuadrado de 2 px */
+    --icon-stroke: 2;
+    --icon-sm: 16px;
+    --icon-md: 20px;
+    --icon-lg: 24px;
+
+    /* -------------------------------------------------------------------------
+       MOVIMIENTO
+       Se anima lo que AYUDA A COMPRENDER (foco, camvho de estado, aperturas).
+       La cuenta atrás NO se anima: es un dato.
+       ---------------------------------------------------------------------- */
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+    --dur-slow: 640ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+
+    /* -------------------------------------------------------------------------
+       INTERACCIÓN Y CAPAS
+       ---------------------------------------------------------------------- */
+    --tap: 44px;
+    /*
+     * Alto REAL de la cabecera sticky, para descontarlo al saltar a un ancla.
+     * Un valor fijo no sirve: la cabecera mide 62 px en móvil y 74 en
+     * escritorio. Se declara aquí y la cabecera la re-declara al cambiar de
+     * alto, así `:target` y cualquier `scroll-padding` la leen sin duplicar.
+     */
+    --header-h: 62px;
+    --z-sticky: 10;
+    --z-nav: 100;
+    --z-skip: 200;
+
+    /* -------------------------------------------------------------------------
+       MARCADOR (MarkBand)
+       La banda se dimensiona en em del texto que subraya, así que el mismo
+       componente sirve para un dato de 17 px y para una fecha de 100 px.
+       ---------------------------------------------------------------------- */
+    /* LA BANDA SE ANCLA A LA LÍNEA BASE, NO AL BORDE DE LA CAJA.
+       Error corregido (ver DESIGN.md § Correcciones aprendidas): al anclar la
+       banda al fondo de la caja, ésta incluye el descendente (0.21em en
+       Archivo) y en titulares grandes caía por debajo de la base: parecía un
+       subrayado. Ahora se mide en em desde LA BASE:
+         --mark-band-rise  cuánto sube la banda por encima de la base
+         --mark-band-sink  cuánto baja por debajo (cubre descendentes y "ç")
+         --mark-band-desc  descendente de la familia, para descontarlo
+       Resultado: mismo gesto a 17 px y a 380 px. */
+    --mark-band-rise: 0.26em;
+    --mark-band-sink: 0.08em;
+    --mark-band-desc: 0.21em;
+    --mark-band-h: calc(var(--mark-band-rise) + var(--mark-band-sink)); /* 0.34em */
+    --mark-band-bottom: calc(var(--mark-band-desc) - var(--mark-band-sink)); /* 0.13em */
+    --mark-band-bleed: 0.22em; /* sangrado lateral: la banda rebasa el texto */
+    /* La placa: variante de bloque del marcador, para datos a tamaño de cartel.
+       Donde la banda subraya una palabra, la placa "imprime" la línea entera. */
+    --mark-plate-pad-y: 0.14em;
+    --mark-plate-pad-x: 0.28em;
+
+    /* -------------------------------------------------------------------------
+       HERO-CARTEL (elemento memorable)
+       Los números se dimensionan por ANCHO DE CONTENEDOR (cqw), no por viewport:
+       el mismo componente se comporta igual a 390 y a 1440.
+       Cifra tabular de Archivo a wdth 62 = 0.44 em (medido en el woff2).
+       ---------------------------------------------------------------------- */
+    --hero-num-advance: 0.44; /* ancho de una cifra tnum / em */
+    --hero-num-digits: 2; /* se sobreescribe por inline style según la cifra */
+    --hero-num-min: 2rem;
+    --hero-num-max: 384px;
+    --hero-num-lh: 0.8;
+    --hero-band-h: 0.34em; /* altura de la banda del cartel, en em del número */
+    --hero-pad: clamp(var(--space-6), 5cqw, var(--space-16));
+  }
+
+  /* Ajustes de rejilla por breakpoint. Literales en @media por diseño. */
+  @media (min-width: 768px) {
+    :root {
+      --grid-cols: 8;
+      --grid-gutter: var(--space-6);
+      --grid-margin: var(--space-8);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    :root {
+      --grid-cols: 12;
+      --grid-gutter: var(--space-6);
+      --grid-margin: var(--space-12);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-fast: 0ms;
+      --dur-base: 0ms;
+      --dur-slow: 0ms;
+    }
+  }
+}
+
+/* =============================================================================
+   @contrast — pares verificados por `npm run check:tokens`
+   Formato: nombre | primer token | segundo token | mínimo exigido
+   Mínimos WCAG 2.2 AA: 4.5 texto normal · 3 texto grande, UI y foco.
+   Los pares marcados como FORBIDDEN son usos PROHIBIDOS: el checker falla si
+   alguno llega a pasar (si pasara, el color habría cambiado sin revisar el
+   contrato).
+
+   BLOQUE @contrast
+   ink-on-paper            | --ink     | --paper      | 4.5
+   ink-soft-on-paper       | --ink-soft| --paper      | 4.5
+   ink-mute-on-paper       | --ink-mute| --paper      | 4.5
+   ink-mute-on-paper-sunk  | --ink-mute| --paper-sunk | 4.5
+   paper-on-ink            | --paper   | --ink        | 4.5
+   paper-sunk-on-ink       | --paper-sunk | --ink     | 4.5
+   ink-on-mark             | --ink     | --mark       | 4.5
+   on-mark-on-mark         | --on-mark | --mark       | 4.5
+   white-on-alert          | --on-alert| --alert      | 4.5
+   paper-on-alert          | --paper   | --alert      | 4.5
+   mark-on-ink             | --mark    | --ink        | 3
+   alert-on-ink            | --alert   | --ink        | 3
+   alert-on-paper          | --alert   | --paper      | 3
+   focus-on-paper          | --focus   | --paper      | 3
+   focus-on-mark           | --focus   | --mark       | 3
+   focus-inverse-on-ink    | --focus-inverse | --ink  | 3
+   focus-inverse-on-alert  | --focus-inverse | --alert| 3
+   ink-on-alert            | --ink     | --alert      | FORBIDDEN
+   print-ink-on-paper      | --print-ink | --print-paper | 4.5
+   ink-mute-on-ink         | --ink-mute| --ink        | FORBIDDEN
+   mark-on-paper           | --mark    | --paper      | FORBIDDEN
+   FIN BLOQUE @contrast
+   ========================================================================== */

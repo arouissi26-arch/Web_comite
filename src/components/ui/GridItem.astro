@@ -1,0 +1,28 @@
+---
+/**
+ * GridItem.astro — hijo de Grid con span responsivo.
+ * El span viaja como variables CSS; el cálculo lo hace components.css.
+ */
+interface Props {
+  base?: number;
+  md?: number;
+  lg?: number;
+  /** Ocupa de la primera a la última columna */
+  all?: boolean;
+  as?: 'div' | 'li' | 'section' | 'article' | 'aside';
+  class?: string;
+}
+
+const { base, md, lg, all = false, as: Tag = 'div', class: className } = Astro.props;
+const style = [
+  base !== undefined ? `--col-span:${base}` : '',
+  md !== undefined ? `--md-col-span:${md}` : '',
+  lg !== undefined ? `--lg-col-span:${lg}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<Tag class:list={[all ? 'u-all' : '', className]} style={style || undefined}>
+  <slot />
+</Tag>

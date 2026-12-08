@@ -1,0 +1,792 @@
+---
+/**
+ * SiteHeader.astro — cabecera persistente.
+ *
+ * Composición (misma en los dos anchos, cambia sólo la densidad):
+ *   [01] wordmark «CCV» con LA ÚNICA banda de marcador de la cabecera + nombre
+ *   [02] a la derecha: sello compacto de estado (cuadrado, nunca píldora),
+ *        conmutador de idioma y, en móvil, el botón de menú (≥44 px)
+ *   [03] regla inferior de 2 px
+ *
+ * POR QUÉ EL SELLO VA EN LA CABECERA
+ * Quien llega desde WhatsApp a una página interior necesita saber «¿hay huelga
+ * ahora?» sin volver al inicio. El sello lo responde en 40 px. Es la única
+ * información de estado que se repite fuera del hero, y por eso es compacta.
+ *
+ * MENÚ MÓVIL: <dialog> nativo con showModal(). Da foco atrapado, Esc y
+ * backdrop sin escribir 100 líneas de JS. El estado de aria-expanded se
+ * sincroniza desde el evento `close` (fallo real documentado en DESIGN §16).
+ */
+import type { Locale } from '../../i18n';
+import { useTranslations, formatDateShort } from '../../i18n';
+import { NAV_KEYS, ROUTES, route, altRoute } from '../../lib/routes';
+import type { HeroState } from '../../lib/strike';
+import { SITE } from '../../lib/site';
+
+interface Props {
+  locale: Locale;
+  /** Clave de ruta actual, para aria-current y para el conmutador. */
+  routeKey: keyof typeof ROUTES;
+  /** Estado del hero: alimenta el sello compacto. */
+  hero: HeroState;
+  /**
+   * URL equivalente en el otro idioma, con prefijo de idioma incluido. Es la
+   * que ya resolvió el layout —con el slug del comunicado, el número o la
+   * página concreta—. Sin esto la cabecera volvía a calcularla desde
+   * `routeKey` y el conmutador de un comunicado llevaba al ÍNDICE en el otro
+   * idioma en vez de al comunicado.
+   */
+  altHref?: string;
+}
+
+const { locale, routeKey, hero, altHref } = Astro.props;
+const dict = useTranslations(locale);
+
+/* Etiqueta corta del sello. En la cabecera NO cabe «Urgent · menys de 48 h»:
+   se usa la palabra sola. El detalle está en el title y en el hero. */
+const shortState: Record<HeroState['kind'], string> = {
+  scheduled: dict.states.scheduled,
+  urgent: dict.states.urgent.split(' · ')[0] ?? dict.states.urgent,
+  ongoing: dict.states.ongoing,
+  pending: dict.states.pending,
+  finished: dict.states.finished,
+  cancelled: dict.states.cancelled,
+  none: dict.states.none,
+};
+
+const stateLabel = shortState[hero.kind];
+const stateDate =
+  hero.kind === 'scheduled' ||
+  hero.kind === 'urgent' ||
+  hero.kind === 'ongoing' ||
+  hero.kind === 'pending'
+    ? formatDateShort(hero.startsAt)
+    : hero.kind === 'finished' || hero.kind === 'cancelled'
+      ? formatDateShort(hero.startsAt)
+      : null;
+
+/* El layout ya resolvió la ruta equivalente; si no la hubiera, se cae al mapa
+   de rutas (que sólo acierta en páginas sin slug). */
+const alt = altHref ?? altRoute(locale, routeKey);
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<header class="site-header">
+  <div class="site-header__inner container">
+    <a
+      class="brand"
+      href={route(locale, 'home')}
+      aria-label={`${SITE.shortName} — ${dict.sections.home}`}
+    >
+      {
+        /* LA ÚNICA banda de marcador de la cabecera: detrás de las siglas. Es un
+          dato (el nombre oficial), no decoración. */
+      }
+      <span class="brand__mark mark-plate">CCV</span>
+      <span class="brand__full">{SITE.name}</span>
+    </a>
+
+    <nav class="site-nav" aria-label={dict.nav.label}>
+      <ol class="site-nav__list">
+        {
+          NAV_KEYS.map((key) => {
+            const n = ROUTES[key].n ?? '';
+            const isCurrent = key === routeKey;
+            return (
+              <li>
+                <a
+                  class="site-nav__link"
+                  href={route(locale, key)}
+                  aria-current={isCurrent ? 'page' : undefined}
+                >
+                  <span class="site-nav__n u-tabular" aria-hidden="true">
+                    {n}
+                  </span>
+                  <span class="site-nav__label">
+                    {
+                      dict.sections[
+                        key === 'statements'
+                          ? 'statements'
+                          : key === 'map'
+                            ? 'map'
+                            : key === 'calendar'
+                              ? 'calendar'
+                              : key === 'chat'
+                                ? 'chat'
+                                : key === 'contact'
+                                  ? 'contact'
+                                  : 'home'
+                      ]
+                    }
+                  </span>
+                </a>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </nav>
+
+    <div class="site-header__tools">
+      {
+        /* Sello compacto de estado. Enlace al calendario: el sello es un dato,
+          no un botón, pero lleva a donde el dato se explica. */
+      }
+      <a
+        class:list={['stamp', 'stamp--compact', `stamp--${hero.kind}`]}
+        href={route(locale, 'calendar')}
+        title={`${dict.states[hero.kind]}${stateDate ? ` · ${stateDate}` : ''}`}
+      >
+        <span class="stamp__label">{stateLabel}</span>
+        {stateDate && <span class="stamp__date u-tabular">{stateDate}</span>}
+      </a>
+
+      <a
+        class="lang-switch"
+        href={alt}
+        hreflang={locale === 'ca' ? 'es' : 'ca'}
+        lang={locale === 'ca' ? 'es' : 'ca'}
+      >
+        <span class="u-visually-hidden">{dict.nav.langSwitch}</span>
+        <span aria-hidden="true">{locale === 'ca' ? 'ES' : 'CA'}</span>
+      </a>
+
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="menu-mobil"
+        aria-label={dict.nav.open}
+        data-menu-toggle
+      >
+        <span class="menu-toggle__lines" aria-hidden="true"></span>
+        <span class="menu-toggle__text">{dict.nav.menu}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+{/* ── MENÚ MÓVIL ────────────────────────────────────────────────────────── */}
+<dialog class="menu-panel" id="menu-mobil" aria-label={dict.nav.menu}>
+  <div class="menu-panel__head">
+    <span class="menu-panel__title">{dict.nav.menu}</span>
+    <button class="menu-close" type="button" aria-label={dict.nav.close} data-menu-close>
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+
+  <nav class="menu-panel__nav" aria-label={dict.nav.label}>
+    <ol>
+      {
+        NAV_KEYS.map((key) => {
+          const n = ROUTES[key].n ?? '';
+          const isCurrent = key === routeKey;
+          const sectionKey =
+            key === 'statements'
+              ? 'statements'
+              : key === 'map'
+                ? 'map'
+                : key === 'calendar'
+                  ? 'calendar'
+                  : key === 'chat'
+                    ? 'chat'
+                    : key === 'contact'
+                      ? 'contact'
+                      : 'home';
+          return (
+            <li>
+              <a
+                class:list={['menu-panel__link', isCurrent && 'is-current']}
+                href={route(locale, key)}
+                aria-current={isCurrent ? 'page' : undefined}
+              >
+                <span class="menu-panel__n u-tabular">{pad(Number(n))}</span>
+                <span class="menu-panel__label">{dict.sections[sectionKey]}</span>
+                {isCurrent && <span class="mark-band menu-panel__band" aria-hidden="true" />}
+              </a>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </nav>
+
+  <div class="menu-panel__foot">
+    <a class="menu-panel__sub" href={route(locale, 'subscribe')}>{dict.nav.subscribeShort}</a>
+    <a class="lang-switch lang-switch--panel" href={alt} hreflang={locale === 'ca' ? 'es' : 'ca'}>
+      <span aria-hidden="true">{locale === 'ca' ? 'Castellà' : 'Catalán'}</span>
+      <span aria-hidden="true"> · {locale === 'ca' ? 'ES' : 'CA'}</span>
+      <span class="u-visually-hidden">{dict.nav.langSwitch}</span>
+    </a>
+    <p class="menu-panel__note">{dict.footer.disclaimer}</p>
+  </div>
+</dialog>
+
+<script>
+  /**
+   * Menú móvil — vanilla, sin dependencias (~35 líneas).
+   *
+   * NO se usa un framework para esto: abrir un <dialog> y devolver el foco son
+   * 20 líneas y 0 KB de runtime. Una isla aquí costaría más que el problema.
+   */
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const panel = document.getElementById('menu-mobil') as HTMLDialogElement | null;
+  const closeBtn = panel?.querySelector<HTMLButtonElement>('[data-menu-close]');
+
+  const labels = {
+    open: toggle?.getAttribute('aria-label') ?? '',
+    close: closeBtn?.getAttribute('aria-label') ?? '',
+  };
+
+  function openMenu(): void {
+    if (!panel || !toggle) return;
+    panel.showModal();
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-label', labels.close);
+    closeBtn?.focus();
+  }
+
+  function closeMenu(): void {
+    panel?.close();
+  }
+
+  toggle?.addEventListener('click', () => {
+    if (panel?.open) closeMenu();
+    else openMenu();
+  });
+
+  closeBtn?.addEventListener('click', closeMenu);
+
+  /* Esc cierra el <dialog> de forma NATIVA, sin pasar por closeMenu(): el
+     estado y el foco se sincronizan desde el evento `close`, que es el único
+     que se dispara en los tres caminos (botón, Esc, backdrop). */
+  panel?.addEventListener('close', () => {
+    if (!toggle) return;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', labels.open);
+    toggle.focus();
+  });
+
+  /*
+   * TRAMPA DE FOCO EXPLÍCITA.
+   * `<dialog showModal>` casi lo hace: los elementos fuera quedan inertes y
+   * Tab recorre sólo los del diálogo. Pero en Chromium el Primer Tab después
+   * del último elemento caía en `BODY` (un hueco sin foco visible) antes de
+   * volver al primer enlace. Con teclado eso es «he perdido el cursor».
+   * Aquí se cierra el ciclo a mano: del último al primero y del primero
+   * (Mayús+Tab) al último.
+   */
+  panel?.addEventListener('keydown', (e) => {
+    if (!panel || e.key !== 'Tab') return;
+    const items = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+    if (items.length === 0) return;
+    const first = items[0]!;
+    const last = items[items.length - 1]!;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  /* Al navegar dentro del panel, el <dialog> se cierra solo: en navegación
+     normal la página cambia, pero en el view de transiciones futuras no. */
+  panel?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) panel.close();
+  });
+</script>
+
+<style>
+  /* ===========================================================================
+     CABECERA
+     ======================================================================== */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-nav);
+    background-color: var(--paper);
+    border-block-end: var(--rule) solid var(--ink);
+    /* Avisa de su alto real para que los saltos a ancla no queden debajo.
+       Se re-declara en 1200 (68) y 1440 (72), más el borde de 2 px. */
+    --header-h: 62px;
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 60px;
+    padding-block: var(--space-2);
+    /* El contenedor se mide a sí mismo para el ajuste de 320 px de abajo. */
+    container-type: inline-size;
+  }
+
+  /* ── Marca ───────────────────────────────────────────────────────────────── */
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    text-decoration: none;
+    color: var(--ink);
+    /*
+     * La marca NO cede: es el nombre del sitio y su banda de marcador es la
+     * única de la cabecera (§8). Antes tenía `min-width: 0`, así que cuando el
+     * sello + conmutador + menú no cabían, la marca se comprimía a 9 px y se
+     * salía por debajo del sello («CO» encima de «CONVOCADA» a 320 px). El
+     * espacio lo cede el botón de menú (ver el `@container` de abajo).
+     */
+    flex: none;
+    min-inline-size: var(--tap);
+    min-block-size: var(--tap);
+  }
+
+  .brand__mark {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    letter-spacing: var(--track-poster);
+    line-height: 1;
+    /* La banda del wordmark es la ÚNICA de la cabecera (§8 del contrato). */
+    padding-block: 0.06em;
+  }
+
+  .brand__full {
+    display: none;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-semi);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    line-height: 1.15;
+    color: var(--ink-soft);
+    max-width: 22ch;
+  }
+
+  /* ── Navegación de escritorio ────────────────────────────────────────────── */
+  .site-nav {
+    display: none;
+  }
+
+  .site-nav__list {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .site-nav__link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35em;
+    padding: var(--space-2) var(--space-2);
+    min-height: var(--tap);
+    align-items: center;
+    text-decoration: none;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-semi);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    white-space: nowrap;
+    border-block-end: var(--rule) solid transparent;
+  }
+
+  .site-nav__n {
+    font-weight: var(--wght-bold);
+    color: var(--ink-mute);
+    font-size: 0.85em;
+  }
+
+  .site-nav__link:hover {
+    background-color: var(--paper-sunk);
+  }
+
+  .site-nav__link[aria-current='page'] {
+    border-block-end-color: var(--ink);
+  }
+
+  .site-nav__link[aria-current='page'] .site-nav__n {
+    color: var(--ink);
+  }
+
+  /* ── Herramientas ────────────────────────────────────────────────────────── */
+  .site-header__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+
+  /*
+   * El sello compacto: cuadrado, sin píldora — pero con 44 px de alto, porque
+   * es un ENLACE al calendario y en móvil se toca con el pulgar. Antes medía
+   * 25 px («min-height: 0»): por debajo del mínimo táctil de §11 y del 2.5.5
+   * de WCAG. El texto interior sigue a --step--1; sólo crece la caja.
+   */
+  :global(.stamp--compact) {
+    min-block-size: var(--tap);
+    padding-block: var(--space-1);
+    gap: var(--space-2);
+    text-decoration: none;
+  }
+
+  /*
+   * A 320 px no caben marca + «CONVOCADA 11/03/2027» + ES + Menú con etiqueta.
+   * Se retira la PALABRA del botón, nunca el icono: quedan tres líneas dentro
+   * de un cuadrado de 44 px con `aria-label` («Obre el menú»). El sello y el
+   * conmutador de idioma se quedan enteros porque son datos y navegación.
+   * Se mide el contenedor, no el viewport: la cabecera también vive embebida.
+   *
+   * EL CORTE ES 374, NO 340. Medido: con la etiqueta, la cabecera ocupa
+   * 44 (marca) + 269 (herramientas) + 32 (márgenes) + 24 (dos huecos) = 369 px.
+   * A 375 px (iPhone SE/13 mini) quedaban 7 px de aire y a 360 el bloque se
+   * COMPRIMÍA a −7 px: la marca perdía su caja de 44. Por debajo de 375 se
+   * retira la palabra y sobran 110 px.
+   */
+  @container (max-width: 374px) {
+    .menu-toggle__text {
+      display: none;
+    }
+
+    /* 16 px de relleno a cada lado + 16 px de icono = 48; con el padding
+       reducido daba 42. Se fija en 44 para no bajar del mínimo táctil. */
+    .menu-toggle {
+      min-inline-size: var(--tap);
+      padding-inline: var(--space-3);
+      justify-content: center;
+    }
+  }
+
+  :global(.stamp--compact .stamp__date) {
+    display: none;
+  }
+
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* «ES» son 32 px de contenido; `min-width: 44` se SUMABA al relleno del
+       botón y medía 56. El conmutador de idioma ES un cuadrado de 44: se fija
+       el ancho, no el mínimo. A 320 px esos 12 px eran la diferencia entre
+       caber y comprimir la marca. */
+    inline-size: var(--tap);
+    min-width: var(--tap);
+    min-height: var(--tap);
+    border: var(--hairline) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-label);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .lang-switch:hover {
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  /* Botón de menú: 44 px mínimo, tres líneas dibujadas con CSS (sin iconos de
+     librería, §11 del contrato). */
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background: none;
+    border: var(--hairline) solid var(--ink);
+    border-radius: var(--radius-ui);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-label);
+    cursor: pointer;
+  }
+
+  .menu-toggle:hover {
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .menu-toggle__lines {
+    display: block;
+    width: 16px;
+    height: 2px;
+    background-color: currentColor;
+    /* Dos líneas más, separadas 5 px: se dibujan con box-shadow, que aquí no
+       es decorativo (es el icono). */
+    box-shadow:
+      0 -5px 0 currentColor,
+      0 5px 0 currentColor;
+  }
+
+  /* ── Menú móvil (dialog) ─────────────────────────────────────────────────── */
+  /* Un <dialog> cerrado debe ser display:none. Si se declara `display:flex`
+     sin más, gana a la regla del navegador y el panel aparece DENTRO del flujo
+     de la página. Por eso el display sólo se aplica con [open]. */
+  .menu-panel {
+    position: fixed;
+    inset: 0;
+    /*
+     * `inset: 0` NO basta: la hoja del navegador da a <dialog> `height:
+     * fit-content` y `margin: auto`, y eso gana. El panel quedaba en 618 px
+     * dentro de una ventana de 900 y debajo asomaba el ::backdrop negro: el
+     * menú no era «a pantalla completa». Altura explícita + margin 0.
+     */
+    block-size: 100dvh;
+    inline-size: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background-color: var(--paper);
+    color: var(--ink);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .menu-panel[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .menu-panel::backdrop {
+    background-color: var(--ink);
+    /* Sin transparencias decorativas (§14): el backdrop es tinta plana. */
+  }
+
+  .menu-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-4) var(--grid-margin);
+    border-block-end: var(--rule-heavy) solid var(--ink);
+    flex-shrink: 0;
+  }
+
+  .menu-panel__title {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+  }
+
+  .menu-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap);
+    height: var(--tap);
+    background: none;
+    border: var(--hairline) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-size: var(--step-1);
+    line-height: 1;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .menu-close:hover {
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .menu-panel__nav {
+    flex: 1;
+    overflow-y: auto;
+    padding-inline: var(--grid-margin);
+  }
+
+  .menu-panel__nav ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .menu-panel__link {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    min-height: var(--tap);
+    text-decoration: none;
+    color: var(--ink);
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .menu-panel__n {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    line-height: 1;
+    color: var(--ink-mute);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .menu-panel__label {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+
+  .menu-panel__link.is-current .menu-panel__n,
+  .menu-panel__link.is-current .menu-panel__label {
+    color: var(--ink);
+  }
+
+  /* La página actual se subraya con la banda: una sola en todo el panel. */
+  .menu-panel__band {
+    position: absolute;
+    inset-block-start: auto;
+    inset-block-end: 0.35em;
+    inset-inline-start: 0;
+    width: 100%;
+    height: 0;
+    /* No es una banda real (no hay texto que subrayar): es una regla gruesa de
+       marcador que marca la fila actual. Se dibuja como bloque, no como banda. */
+    height: 6px;
+    background-image: none;
+    background-color: var(--mark);
+    display: block;
+  }
+
+  .menu-panel__foot {
+    padding: var(--space-4) var(--grid-margin) var(--space-6);
+    border-block-start: var(--rule) solid var(--ink);
+    display: grid;
+    gap: var(--space-3);
+    flex-shrink: 0;
+  }
+
+  .menu-panel__sub {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-bold);
+    color: var(--ink);
+    text-decoration: none;
+    border-block-end: var(--rule) solid var(--ink);
+    align-self: start;
+  }
+
+  .lang-switch--panel {
+    justify-self: start;
+    padding-inline: var(--space-4);
+    width: auto;
+    gap: 0.25em;
+  }
+
+  .menu-panel__note {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    line-height: var(--lh-body);
+    max-width: var(--measure-tight);
+  }
+
+  /* ── Escritorio ≥1024 ────────────────────────────────────────────────────── */
+  @media (min-width: 1200px) {
+    .site-header {
+      --header-h: 70px;
+    }
+
+    .site-header__inner {
+      min-height: 68px;
+      gap: var(--space-4);
+    }
+
+    /*
+     * DOS DEFECTOS DE LA CABECERA, ARREGLADOS A LA VEZ:
+     *
+     * 1. `1024px` era el punto de corte equivocado. Con la marca completa
+     *    («Comissió de Comunicació de Vagues», 209 px) + seis enlaces 01–06 +
+     *    sello + conmutador, a 1024 px la marca se comprimía a 0 px y el resto
+     *    desbordaba (scrollWidth 1122 dentro de 1024). La navegación numerada
+     *    entra a partir de 1200 px, con aire; por debajo, el menú de pantalla
+     *    completa — que es una pieza mejor para un portátil pequeño que una
+     *    barra de dos líneas.
+     * 2. Usa TODA la ventana (menos los márgenes de la rejilla) en vez de la
+     *    columna de --grid-max: el contenido sí se limita, la cabecera no.
+     */
+    .site-header__inner {
+      max-inline-size: none;
+    }
+
+    .brand {
+      flex: none;
+    }
+
+    .site-nav {
+      display: block;
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    .site-nav__list {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .site-header__tools {
+      flex: none;
+    }
+
+    .menu-toggle {
+      display: none;
+    }
+
+    .menu-panel {
+      display: none;
+    }
+
+    .brand__full {
+      display: block;
+    }
+
+    /*
+     * La fecha dentro del sello va sobre el RELLENO del sello (--ink en
+     * «convocada», --alert en urgente, --mark en curs). Por eso NO puede ser
+     * --ink-mute: ese par (95,94,87 sobre 17,17,14) mide 2,90:1 y es uno de los
+     * prohibidos del sistema. Se hereda el color del sello, que ya está
+     * resuelto por estado (--on-ink / --on-alert / --on-mark) y pasa AA.
+     */
+    :global(.stamp--compact .stamp__date) {
+      display: inline;
+      color: inherit;
+      opacity: 0.85;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .site-header {
+      --header-h: 74px;
+    }
+
+    .site-header__inner {
+      min-height: 72px;
+    }
+  }
+</style>

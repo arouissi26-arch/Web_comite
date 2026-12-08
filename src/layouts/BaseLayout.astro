@@ -1,0 +1,154 @@
+---
+/**
+ * BaseLayout.astro — estructura de documento de todas las páginas.
+ *
+ * Responsabilidades:
+ *  · <html lang> correcto y hreflang recíproco ca↔es (SEO + accesibilidad).
+ *  · Meta description, canonical, OG tipográfica (sin fotos de personas).
+ *  · Skip link como primer elemento enfocable.
+ *  · Carga del CSS por capas en el ORDEN correcto: tokens → reset → base →
+ *    components. Es el único sitio donde se importan estilos globales.
+ *  · Preload de como máximo 2 woff2 (los de subset latin: son los que el
+ *    usuario necesita para ver la primera pantalla sin FOUT).
+ */
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/reset.css';
+import '../styles/base.css';
+import '../styles/components.css';
+import { useTranslations, type Locale } from '../i18n';
+import { tokenHex } from '../lib/server/palette';
+
+interface Props {
+  locale: Locale;
+  /** Ruta de ESTE idioma, sin prefijo y CON barra final: /calendari/ */
+  path: string;
+  /**
+   * Ruta del OTRO idioma. Obligatoria para las páginas del mapa de rutas: las
+   * rutas ca/es no son simétricas (/calendari/ vs /calendario/), así que repetir
+   * `path` en el hreflang apuntaría a una URL que no existe (soft 404).
+   */
+  altPath?: string;
+  title: string;
+  description?: string;
+  /** noindex: fuera del sitemap (espécimen, gracias, etc.) */
+  noindex?: boolean;
+  /** La página usa el hero-cartel: precarga las dos fuentes de display */
+  hero?: boolean;
+  /** Imagen OG específica (por defecto, la tarjeta tipográfica del idioma). */
+  ogImage?: string;
+  /** Tipo de página para Open Graph. */
+  ogType?: 'website' | 'article';
+}
+
+const {
+  locale,
+  path,
+  altPath,
+  title,
+  description,
+  noindex = false,
+  hero = true,
+  ogImage: ogImageProp,
+  ogType = 'website',
+} = Astro.props;
+const dict = useTranslations(locale);
+/*
+ * URL ABSOLUTA, CON O SIN SUBDIRECTORIO.
+ *
+ * `new URL('/ca/', site)` DESCARTA el path del `site`: si el sitio se publica
+ * en `https://usuario.github.io/Web_comite/`, la canonical salía sin
+ * `/Web_comite/` y apuntaba a una página inexistente. Por eso el prefijo se
+ * toma de `BASE_URL` de Astro (vacío cuando el sitio va en la raíz).
+ *
+ * `Astro.site` YA acaba en «/» (es una URL). Concatenar otra barra generaba
+ * «https://…//ca/calendari/»: `new URL` normaliza y no deja pasar el caso.
+ */
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canonical = new URL(`${base}/${locale}${path}`, Astro.site ?? 'https://ccv.example.org').href;
+/* Sin `altPath`, el otro idioma usa la misma ruta (correcto sólo cuando las
+   rutas coinciden, p. ej. /mapa/). Las páginas reales siempre lo pasan. */
+const otherPath = altPath ?? path;
+const siteUrl = Astro.site ?? new URL('https://ccv.example.org');
+/* siteUrl es una URL con barra final: se usa como base, no como prefijo.
+   Las rutas que llegan aquí ya empiezan por «/», así que hay que reponer el
+   prefijo de subdirectorio (`base`) a mano. */
+const abs = (p: string) => new URL(`${base}${p}`, siteUrl).href;
+const ogImage = new URL(`${base}${ogImageProp ?? `/og/ccv-og-${locale}.png`}`, siteUrl).href;
+const metaDescription = description ?? dict.meta.description;
+// theme-color no admite var(): se lee del bloque @palette de tokens.css.
+const themeColor = tokenHex('--paper');
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={metaDescription} />
+    <link rel="canonical" href={canonical} />
+
+    <!-- hreflang recíproco: cada idioma apunta al otro y a sí mismo -->
+    <link rel="alternate" hreflang="ca" href={abs(`/ca${locale === 'ca' ? path : otherPath}`)} />
+    <link rel="alternate" hreflang="es" href={abs(`/es${locale === 'es' ? path : otherPath}`)} />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={abs(`/ca${locale === 'ca' ? path : otherPath}`)}
+    />
+
+    <!-- Preload: solo los dos woff2 del subset latin (máximo 2, a propósito).
+         El subset latin-ext (ŀ) se descarga solo si la página lo usa. -->
+    {
+      hero && (
+        <>
+          <link
+            rel="preload"
+            href={`${base}/fonts/archivo-variable-wdth-latin.woff2`}
+            as="font"
+            type="font/woff2"
+            crossorigin="anonymous"
+          />
+          <link
+            rel="preload"
+            href={`${base}/fonts/newsreader-variable-latin.woff2`}
+            as="font"
+            type="font/woff2"
+            crossorigin="anonymous"
+          />
+        </>
+      )
+    }
+
+    <meta name="theme-color" content={themeColor} />
+    <meta name="color-scheme" content="light" />
+
+    <!-- Open Graph / Twitter — imagen tipográfica, nunca una foto -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={dict.meta.siteName} />
+    <meta property="og:locale" content={dict.meta.locale} />
+    <meta property="og:locale:alternate" content={locale === 'ca' ? 'es_ES' : 'ca_ES'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content={dict.meta.siteName} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:image" content={ogImage} />
+
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="sitemap" href={`${base}/sitemap.xml`} />
+  </head>
+  <body>
+    <a class="skip-link" href="#contingut">{dict.a11y.skipToContent}</a>
+    <slot />
+  </body>
+</html>

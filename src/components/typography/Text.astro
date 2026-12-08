@@ -1,0 +1,32 @@
+---
+/**
+ * Text.astro — texto del sistema, con la variante correcta para cada uso.
+ *
+ *   <Text>Temps fins a l'inici…</Text>              → cuerpo de UI
+ *   <Text variant="lead">…</Text>                    → entradilla
+ *   <Text variant="long" as="div">…</Text>           → texto largo en serif
+ *   <Text variant="small">Darrera verificació…</Text> → metadatos
+ *
+ * La serif se usa SÓLO en texto largo (comunicats, propósito, chat). Nunca en
+ * UI: mezclar registros destruye la jerarquía del sistema.
+ */
+interface Props {
+  variant?: 'body' | 'lead' | 'long' | 'small' | 'data';
+  as?: 'p' | 'div' | 'span' | 'dd' | 'dt';
+  id?: string;
+  class?: string;
+}
+
+const { variant = 'body', as: Tag = 'p', id, class: className } = Astro.props;
+const variantClass = {
+  body: 'ui-body',
+  lead: 'ui-lead',
+  long: 'long',
+  small: 'ui-small',
+  data: 'ui-data',
+}[variant];
+---
+
+<Tag class:list={[variantClass, className]} id={id}>
+  <slot />
+</Tag>

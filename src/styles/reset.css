@@ -1,0 +1,137 @@
+/* =============================================================================
+   reset.css — reset mínimo y explícito (capa `reset`)
+   Sólo lo que corrige inconsistencias del navegador. No impone estética:
+   todo lo visual viene de tokens.css y base.css.
+   ========================================================================== */
+
+@layer reset {
+  /* Modelo de caja predecible en todo el documento */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Márgenes por defecto fuera: el ritmo lo decide el sistema de espaciado */
+  * {
+    margin: 0;
+  }
+
+  html {
+    /* En móvil, sin "bounce" horizontal ni zoom accidental en rotación */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* La página no debe desplazarse en horizontal jamás */
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100dvh;
+    line-height: var(--lh-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Listas: se usan como estructura, no como decoración */
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    padding: 0;
+  }
+
+  /* Imágenes y medios: nunca desbordan */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* Formularios heredan tipografía (si no, caen en la fuente del sistema) */
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  /* Botones: sin estilo nativo, sin cursor por defecto en móvil */
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  /* Títulos: mismo peso tipográfico que el resto; sin márgenes ocultos */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  /* Enlaces: el color lo decide el componente, no el navegador */
+  a {
+    color: inherit;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.18em;
+  }
+
+  /* Tablas: sin espacios fantasma entre celdas */
+  table {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+
+  /* El atributo hidden siempre gana a un display de componente */
+  [hidden] {
+    display: none !important;
+  }
+
+  /* Foco visible coherente; los componentes pueden afinar el anillo */
+  :focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: var(--space-1);
+  }
+
+  /*
+   * Anclas: no se esconden bajo la cabecera sticky.
+   *
+   * Antes: `:target { scroll-margin-block-start: var(--space-16) }` — 64 px
+   * fijos, mientras la cabecera mide 62 px en móvil y 74 en escritorio. A 1440
+   * el destino quedaba 10 px POR DEBAJO de la cabecera. Además el margen sólo
+   * existía en el elemento con `:target`, así que no cubría los saltos por
+   * `scrollIntoView` (filtro de passades) ni los encabezados de sección.
+   *
+   * Ahora: se descuenta el alto real de la cabecera (`--header-h`, que la
+   * cabecera re-declara en cada breakpoint) y vale para todo destino con id.
+   */
+  :where([id], main, section, h1, h2, h3) {
+    scroll-margin-block-start: calc(var(--header-h) + var(--space-3));
+  }
+
+  /* Evita que una palabra larguísima rompa la rejilla en móvil */
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  a,
+  li {
+    overflow-wrap: break-word;
+  }
+}

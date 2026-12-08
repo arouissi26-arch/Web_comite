@@ -1,0 +1,59 @@
+---
+/**
+ * Textarea.astro — campo de texto largo (chat, contacte).
+ */
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  placeholder?: string;
+  rows?: number;
+  class?: string;
+}
+
+const {
+  id,
+  name,
+  label,
+  hint,
+  error,
+  required = false,
+  placeholder,
+  rows = 5,
+  class: className,
+} = Astro.props;
+
+const hintId = hint ? `${id}-hint` : undefined;
+const errorId = error ? `${id}-error` : undefined;
+const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+---
+
+<div class:list={['field', error && 'field--invalid', className]}>
+  <label class="field__label" for={id}>{label}</label>
+  <textarea
+    class="textarea"
+    id={id}
+    name={name}
+    rows={rows}
+    required={required}
+    placeholder={placeholder}
+    aria-describedby={describedBy}
+    aria-invalid={error ? 'true' : undefined}></textarea>
+  {
+    hint && (
+      <p class="field__hint" id={hintId}>
+        {hint}
+      </p>
+    )
+  }
+  {
+    error && (
+      <p class="field__error" id={errorId} role="alert">
+        {error}
+      </p>
+    )
+  }
+</div>

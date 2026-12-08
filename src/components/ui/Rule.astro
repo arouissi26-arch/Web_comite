@@ -1,0 +1,32 @@
+---
+/**
+ * Rule.astro — regla de tinta. La jerarquía del sistema se construye con estas
+ * tres grosores y nada más: 6 px (heavy), 2 px (base), 1 px (hair).
+ */
+interface Props {
+  weight?: 'hair' | 'base' | 'heavy';
+  /** Corta (120px): abre sección, no separa contenido */
+  short?: boolean;
+  tone?: 'ink' | 'mute';
+  as?: 'hr' | 'div';
+  class?: string;
+}
+
+const {
+  weight = 'base',
+  short = false,
+  tone = 'ink',
+  as: Tag = 'hr',
+  class: className,
+} = Astro.props;
+const classes = [
+  'rule',
+  weight === 'heavy' && 'rule--heavy',
+  weight === 'hair' && 'rule--hair',
+  tone === 'mute' && 'rule--mute',
+  short && 'rule--short',
+  className,
+];
+---
+
+<Tag class:list={classes} role={Tag === 'div' ? 'presentation' : undefined} />

@@ -1,0 +1,20 @@
+---
+/**
+ * Numbered.astro — numeración 01–06 como motivo recurrente.
+ *
+ * Conecta la numeración oficial de los comunicats con el menú y el sumario de
+ * la home. El número no es decoración: es la misma cifra que usa la comisión
+ * para referirse a cada sección.
+ */
+interface Props {
+  as?: 'ol' | 'ul';
+  start?: number;
+  class?: string;
+}
+
+const { as: Tag = 'ol', start = 1, class: className } = Astro.props;
+---
+
+<Tag class:list={['numbered', className]} start={start}>
+  <slot />
+</Tag>
