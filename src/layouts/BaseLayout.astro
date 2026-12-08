@@ -43,7 +43,10 @@ interface Props {
   routePath?: string | undefined;
 }
 
-const DEFAULT_OG = (l: Lang) => `/og/og-${l}.png`;
+/* Ruta relativa a /public, SIN el prefijo de `base`: el prefijo se aplica
+   abajo con `import.meta.env.BASE_URL`. Si se pasara ya prefijada, GitHub
+   Pages la pediría como `/Web_comite/Web_comite/og/...` (404). */
+const DEFAULT_OG = (l: Lang) => `og/og-${l}.png`;
 
 const {
   lang,
@@ -118,7 +121,13 @@ const canonical = new URL(routePath ?? ownBase, SITE.url).toString();
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={new URL(ogImage, SITE.url).toString()} />
+    <meta
+      property="og:image"
+      content={new URL(
+        `${import.meta.env.BASE_URL}${ogImage.replace(/^\//, "")}`,
+        SITE.url,
+      ).toString()}
+    />
     <meta property="og:image:width" content={String(SITE.og.width)} />
     <meta property="og:image:height" content={String(SITE.og.height)} />
     <meta name="twitter:card" content="summary_large_image" />
@@ -126,13 +135,13 @@ const canonical = new URL(routePath ?? ownBase, SITE.url).toString();
     <!-- Una sola precarga: la fuente del cartel (elemento LCP del hero). -->
     <link
       rel="preload"
-      href={`/fonts/archivo-wdth-wght.woff2`}
+      href={`${import.meta.env.BASE_URL}fonts/archivo-wdth-wght.woff2`}
       as="font"
       type="font/woff2"
       crossorigin="anonymous"
     />
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} type="image/svg+xml" />
 
     <!-- Datos estructurados mínimos: organización, sin inventar datos. -->
     <script

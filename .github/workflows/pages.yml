@@ -1,0 +1,84 @@
+# Publica la web en GitHub Pages: https://<usuario>.github.io/Web_comite/
+#
+# POR QUÉ EXISTE
+# Pages no ejecuta Astro: sirve archivos. Este workflow construye el sitio con
+# el subdirectorio real (`BASE_PATH=/Web_comite`), añade `.nojekyll` y sube
+# `dist/`. Además es la única rama que publica: `main`.
+#
+# POR QUÉ EL SITIO VIVE EN UN SUBDIRECTORIO (y qué se tocó para que funcione)
+# Pages sirve el repositorio en `https://usuario.github.io/Web_comite/`, no en
+# la raíz del dominio. Sin prefijo, todos los enlaces del HTML apuntan a
+# `usuario.github.io/ca/` (404). El prefijo entra por `base` de Astro:
+#   - `pathFor()` (i18n/ui.ts) lo pone en todos los enlaces internos;
+#   - `astro.config.mjs` prefija redirects y activos `/_astro/…`;
+#   - `BaseLayout` lo pone en la precarga de la fuente y el favicon;
+#   - `SITE.url` (config/site.ts) sale de `site`, para canonical/OG/sitemap;
+#   - `robots.txt` se genera en el build con el origen y el prefijo reales.
+#
+# UNA VEZ, EN EL REPOSITORIO: Settings → Pages → Source: **GitHub Actions**.
+name: Deploy a GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Comprobaciones que no necesitan navegador
+        run: |
+          npm run check:tokens
+          npm run lint
+          npm run typecheck
+          npm run test
+
+      # Los datos marcados `example: true` sólo se publican con permiso
+      # explícito. La demo del instituto vive de ellos: son ficticios y la web
+      # lo dice en cada página (aviso de demostración).
+      - name: Build
+        env:
+          CCV_ALLOW_EXAMPLES: "1"
+          PUBLIC_SITE_URL: https://${{ github.repository_owner }}.github.io
+          BASE_PATH: /${{ github.event.repository.name }}
+        run: npm run build
+
+      # Pages no sirve las carpetas que empiezan por guion bajo (_astro) si
+      # Jekyll las procesa: .nojekyll lo desactiva.
+      - name: .nojekyll
+        run: touch dist/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

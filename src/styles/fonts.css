@@ -27,7 +27,7 @@
 /* --- Archivo: fuente del cartel y de la UI ------------------------------- */
 @font-face {
   font-family: "ArchivoCCV";
-  src: url("/fonts/archivo-wdth-wght.woff2") format("woff2");
+  src: url("../fonts/archivo-wdth-wght.woff2") format("woff2");
   font-weight: 100 900;
   font-stretch: 62% 125%;
   font-style: normal;
@@ -52,7 +52,7 @@
 /* --- Newsreader: texto largo -------------------------------------------- */
 @font-face {
   font-family: "NewsreaderCCV";
-  src: url("/fonts/newsreader-wght.woff2") format("woff2");
+  src: url("../fonts/newsreader-wght.woff2") format("woff2");
   font-weight: 200 800;
   font-style: normal;
   font-display: swap;

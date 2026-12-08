@@ -12,11 +12,19 @@
  */
 const email = import.meta.env.CCV_EMAIL ?? process.env.CCV_EMAIL ?? "";
 
+/*
+ * Origen público del sitio. En local y en CI es el marcador; en GitHub Pages
+ * el workflow pasa `PUBLIC_SITE_URL` y aquí llega como `site` de Astro.
+ * Se toma de Astro en vez de `process.env` para que los metadatos no puedan
+ * discrepar de lo que el build cree que es su origen.
+ */
+const SITE_URL = (import.meta.env.SITE ?? "https://ccv.example.org").replace(/\/+$/, "");
+
 export const SITE = {
   name: "Comissió de Comunicació de Vagues",
   short: "CCV",
-  /** Cambiar por el dominio real al desplegar. Astro lo usa para canonical/OG. */
-  url: "https://ccv.example.org",
+  /** Dominio real al desplegar: canonical, OG, sitemap y robots salen de aquí. */
+  url: SITE_URL,
   /** Vacío = no publicado. Se muestra "pendent" en vez de inventar una bula. */
   email,
   emailPending: email === "",

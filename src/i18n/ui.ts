@@ -852,10 +852,20 @@ export const ROUTES = {
 
 export type RouteKey = keyof typeof ROUTES;
 
+/**
+ * Prefijo del despliegue. En local y en CI es la raíz; en GitHub Pages el
+ * sitio vive en un subdirectorio (`/Web_comite/`), y sin este prefijo todos
+ * los enlaces del HTML apuntaban a `usuario.github.io/ca/` (404).
+ *
+ * Se lee de `base` de Astro, que a su vez sale de `BASE_PATH` en el workflow
+ * de Pages. Forma siempre: `/` o `/algo/`.
+ */
+const BASE_PREFIX = import.meta.env.BASE_URL.replace(/\/+$/, "");
+
 /** Devuelve "/ca/calendari/" etc. Siempre con barra final. */
 export function pathFor(lang: Lang, key: RouteKey): string {
   const seg: string = ROUTES[key][lang];
-  return seg ? `/${lang}/${seg}/` : `/${lang}/`;
+  return seg ? `${BASE_PREFIX}/${lang}/${seg}/` : `${BASE_PREFIX}/${lang}/`;
 }
 
 export function otherLang(lang: Lang): Lang {

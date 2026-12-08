@@ -14,6 +14,7 @@
  * Se elimina (o se deja tras login) cuando empiecen las páginas reales.
  */
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { pathFor } from "@/i18n/ui";
 import Container from "@/components/ui/Container.astro";
 import Rule from "@/components/ui/Rule.astro";
 import Button from "@/components/ui/Button.astro";
@@ -182,7 +183,7 @@ const stamps = [
   <nav class="spec-nav">
     <Container>
       <div class="spec-nav__inner">
-        <a class="spec-nav__brand" href="/ca/_sistema/">
+        <a class="spec-nav__brand" href={pathFor("ca", "especimen")}>
           <span>CCV</span>
           <span class="spec-nav__label">Espècimen</span>
         </a>

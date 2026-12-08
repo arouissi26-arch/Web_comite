@@ -25,6 +25,12 @@ const STRICT =
   process.env.CCV_STRICT === "1" ||
   (process.env.NODE_ENV === "production" && process.env.CCV_STRICT === "1");
 const PROD = process.env.CCV_PROD === "1";
+/**
+ * Publicación de la demostración: los datos ficticios están permitidos y la
+ * web los señala en pantalla. Sin esta variable, un build de producción con
+ * contenido de ejemplo sólo emite aviso (no rompe el build).
+ */
+const ALLOW_EXAMPLES = process.env.CCV_ALLOW_EXAMPLES === "1";
 
 const errors = [];
 const warnings = [];
@@ -103,7 +109,7 @@ for (const [n, langs] of byNumber) {
 const examples = valid.filter((e) => String(e.data.example) === "true").map((e) => e.file);
 if (examples.length > 0) {
   const label = `contenido marcado \`example: true\`: ${examples.length} archivo(s)`;
-  if (PROD || STRICT) {
+  if ((PROD || STRICT) && !(ALLOW_EXAMPLES && !STRICT)) {
     (STRICT ? errors : warnings).push(
       `${label}. En producción debe sustituirse por contenido real.`,
     );
