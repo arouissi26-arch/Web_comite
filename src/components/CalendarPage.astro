@@ -1,0 +1,151 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import StatusStamp, { type StatusKind } from './StatusStamp.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { pathFor, type Locale } from '../i18n/routes';
+import { computeHeroState, formatMadridDate, type HeroState } from '../lib/hero-state';
+import { uniqueVagues } from '../lib/content';
+import { anchorId } from '../lib/slug';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = siteCopy[locale];
+const allEntries = await getCollection('vagues');
+const events = uniqueVagues(allEntries, locale);
+const releases = await getCollection('comunicats');
+const now = new Date();
+const renderedEvents = await Promise.all(events.map(async (entry) => {
+  const { Content } = await render(entry);
+  const missing = !allEntries.some((candidate) => candidate.data.translationKey === entry.data.translationKey && candidate.data.language === locale);
+  const state = computeHeroState(now, [{
+    id: entry.data.translationKey, status: entry.data.status, startAt: entry.data.startAt,
+    endAt: entry.data.endAt, updatedAt: entry.data.updatedAt,
+  }]);
+  const stampState: StatusKind = state.type === 'urgent' ? 'urgent' : state.type === 'en_curs' ? 'active'
+    : state.type === 'finalitzada' ? 'finished' : state.type === 'cancellada' ? 'cancelled'
+      : state.type === 'programada' ? 'called' : entry.data.status === 'pending' ? 'pending' : 'called';
+  const label = state.type === 'urgent' ? copy.urgent : state.type === 'en_curs' ? copy.active
+    : state.type === 'finalitzada' ? copy.finished : state.type === 'cancellada' ? copy.cancelled
+      : state.type === 'programada' ? copy.called : entry.data.status === 'pending' ? copy.pending : copy.called;
+  const dt = new Date(entry.data.startAt);
+  const dateParts = new Intl.DateTimeFormat(locale === 'ca' ? 'ca-ES' : 'es-ES', {
+    timeZone: 'Europe/Madrid', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(dt);
+  const day = dateParts.find((part) => part.type === 'day')?.value ?? '--';
+  const month = dateParts.find((part) => part.type === 'month')?.value ?? copy.datePending;
+  const time = new Intl.DateTimeFormat(locale === 'ca' ? 'ca-ES' : 'es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }).format(dt);
+  const when = Date.parse(entry.data.startAt) >= now.getTime() ? 'upcoming' : 'past';
+  const href = `${pathFor('calendar', locale)}#${anchorId(entry.data.translationKey)}`;
+  const associatedRelease = entry.data.associatedRelease;
+  const release = associatedRelease ? releases.find((item) => item.data.translationKey === associatedRelease || item.data.slug === associatedRelease) : undefined;
+  const releasePath = release ? `${pathFor('releases', locale)}${release.data.slug}/` : undefined;
+  return { entry, Content, missing, stampState, label, day, month, time, when, href, releasePath };
+}));
+const exampleData = events.some((entry) => entry.data.example);
+const nextEvent = renderedEvents.find((event) => event.when === 'upcoming' && event.entry.data.status === 'called');
+const nextDate = nextEvent ? formatMadridDate(nextEvent.entry.data.startAt, locale) : copy.datePending;
+---
+<BaseLayout locale={locale} routeKey="calendar" exampleData={exampleData}>
+  <main id="main" class="calendar-page">
+    <section class="calendar-intro" aria-labelledby="calendar-title">
+      <Container>
+        <p class="section-label">01 — {copy.pageTitle.calendar}</p>
+        <Heading id="calendar-title" level={1} size="step-4">{copy.pageTitle.calendar}</Heading>
+        <p class="calendar-intro__next">{copy.liveDate}: <strong><span class="mark-band">{nextDate}</span></strong></p>
+      </Container>
+    </section>
+    <section class="calendar-register" aria-labelledby="register-title">
+      <Container>
+        <div class="calendar-register__header">
+          <Heading id="register-title" level={2} size="step-2">{copy.openRecord}</Heading>
+          <div class="calendar-filters" role="group" aria-label={copy.filterCalendar}>
+            <button type="button" data-filter="upcoming" aria-pressed="false">{copy.next}</button>
+            <button type="button" data-filter="past" aria-pressed="false">{copy.previous}</button>
+            <button type="button" data-filter="all" aria-pressed="true">{copy.all}</button>
+          </div>
+        </div>
+        <p class="filter-result" data-filter-result data-result-template={copy.filterResult} role="status"></p>
+        {renderedEvents.length ? (
+          <ol class="calendar-list">
+            {renderedEvents.map(({ entry, Content, missing, stampState, label, day, month, time, when, releasePath }) => (
+              <li id={anchorId(entry.data.translationKey)} data-event-when={when} class="calendar-record">
+                <article class="calendar-record__article">
+                  <time class="calendar-record__date" datetime={entry.data.startAt}>
+                    <span class="calendar-record__day">{day}</span>
+                    <span class="calendar-record__month">{month}</span>
+                    <span class="calendar-record__time">{time}</span>
+                  </time>
+                  <div class="calendar-record__body">
+                    <StatusStamp state={stampState} label={label} />
+                    {missing && <p class="translation-notice">{copy.translationNotice.replace('{language}', entry.data.language === 'ca' ? (locale === 'ca' ? 'català' : 'catalán') : (locale === 'ca' ? 'castellà' : 'castellano'))}</p>}
+                    {entry.data.example && <p class="example-inline">{copy.exampleBanner}</p>}
+                    <h3>{entry.data.title}</h3>
+                    <dl class="event-facts">
+                      <div><dt>{copy.convenerLabel}</dt><dd>{entry.data.convocante || copy.convenerPending}</dd></div>
+                      <div><dt>{copy.causesLabel}</dt><dd>{entry.data.causes || copy.causePending}</dd></div>
+                      <div><dt>{copy.livePlace}</dt><dd>{entry.data.place || copy.placePending}</dd></div>
+                    </dl>
+                    <div class="calendar-record__content"><Content /></div>
+                    {releasePath && <a href={releasePath}>{copy.releaseNumber} →</a>}
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ol>
+        ) : <p class="calendar-empty">{copy.noEvents}</p>}
+      </Container>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const filterButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const records = [...document.querySelectorAll<HTMLElement>('[data-event-when]')];
+  const result = document.querySelector<HTMLElement>('[data-filter-result]');
+  const update = (filter: string) => {
+    let visible = 0;
+    for (const record of records) {
+      const show = filter === 'all' || record.dataset.eventWhen === filter;
+      record.hidden = !show;
+      if (show) visible += 1;
+    }
+    for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    if (result) result.textContent = (result.dataset.resultTemplate ?? '{count}').replace('{count}', String(visible));
+  };
+  for (const button of filterButtons) button.addEventListener('click', () => update(button.dataset.filter ?? 'all'));
+  if (filterButtons.length) update('all');
+</script>
+
+<style>
+  .calendar-intro { padding-block: var(--section-m); border-bottom: var(--rule) solid var(--ink); }
+  .section-label { margin-bottom: var(--space-4); font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; color: var(--ink-mute); }
+  .calendar-intro__next { margin-top: var(--space-6); font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; }
+  .calendar-intro__next .mark-band { color: var(--ink); background: var(--mark); }
+  .calendar-register { padding-block: var(--section-s); }
+  .calendar-register__header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
+  .calendar-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .calendar-filters button { min-height: var(--tap); padding-inline: var(--space-3); border: var(--rule) solid var(--ink); border-radius: var(--radius-ui); background: transparent; color: var(--ink); }
+  .calendar-filters button[aria-pressed='true'], .calendar-filters button:hover { background: var(--ink); color: var(--paper); }
+  .filter-result { color: var(--ink-mute); font-size: var(--step--1); }
+  .calendar-list { list-style: none; border-top: var(--rule-heavy) solid var(--ink); }
+  .calendar-record { border-bottom: var(--rule) solid var(--ink); }
+  .calendar-record__article { display: grid; grid-template-columns: var(--space-36) 1fr; gap: var(--space-4); padding-block: var(--space-6); }
+  .calendar-record__date { display: flex; flex-direction: column; align-items: start; font-variant-numeric: tabular-nums; }
+  .calendar-record__day { font: var(--weight-poster) var(--step-4)/var(--leading-tight) 'Archivo', sans-serif; font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-poster); }
+  .calendar-record__month { font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; }
+  .calendar-record__time { margin-top: var(--space-2); color: var(--ink-mute); font-size: var(--step--1); }
+  .calendar-record__body { display: grid; align-content: start; gap: var(--space-3); }
+  .calendar-record__body h3 { font-size: var(--step-2); }
+  .event-facts { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
+  .event-facts dt { color: var(--ink-mute); font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; }
+  .event-facts dd { font-family: 'Newsreader', 'Newsreader fallback', Georgia, serif; }
+  .calendar-record__content { font-family: 'Newsreader', 'Newsreader fallback', Georgia, serif; }
+  .calendar-record__body > a { justify-self: start; font-weight: var(--weight-ui); }
+  .calendar-empty { padding-block: var(--space-8); border-top: var(--rule) solid var(--ink); }
+  .translation-notice, .example-inline { padding: var(--space-2); background: var(--paper-sunk); color: var(--ink); font-size: var(--step--1); }
+  .calendar-record[hidden] { display: none; }
+  @media (min-width: 768px) { .calendar-record__article { grid-template-columns: var(--space-36) 1fr; gap: var(--space-8); padding-block: var(--space-8); } .event-facts { grid-template-columns: repeat(3, 1fr); gap: var(--space-4); } }
+</style>

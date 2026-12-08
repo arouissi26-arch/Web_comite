@@ -1,0 +1,151 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroPoster from './HeroPoster.astro';
+import SubscriptionForm from './SubscriptionForm.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import Text from './Text.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { pathFor, type Locale } from '../i18n/routes';
+import { computeCurrentState, uniqueVagues } from '../lib/content';
+import { formatMadridDate, formatMadridDateOnly } from '../lib/hero-state';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = siteCopy[locale];
+const vagueEntries = await getCollection('vagues');
+const releases = await getCollection('comunicats');
+const uniqueEvents = uniqueVagues(vagueEntries, locale);
+const now = new Date();
+const state = computeCurrentState(vagueEntries, now);
+const currentEvent = 'vaga' in state ? uniqueEvents.find((entry) => entry.data.translationKey === state.vaga.id) : undefined;
+const upcoming = uniqueEvents.find((entry) => entry.data.status === 'called' && Date.parse(entry.data.startAt) > now.getTime());
+const releaseGroups = new Map<string, typeof releases>();
+for (const release of releases) {
+  const group = releaseGroups.get(release.data.translationKey) ?? [];
+  group.push(release);
+  releaseGroups.set(release.data.translationKey, group);
+}
+const latestGroup = [...releaseGroups.values()].sort((a, b) => (b[0]?.data.number ?? 0) - (a[0]?.data.number ?? 0))[0] ?? [];
+const latestRelease = latestGroup.find((entry) => entry.data.language === locale) ?? latestGroup[0];
+const releaseTranslationMissing = Boolean(latestRelease && !latestGroup.some((entry) => entry.data.language === locale));
+const { Content: LatestReleaseContent } = latestRelease ? await render(latestRelease) : { Content: undefined };
+const heroExampleData = Boolean(currentEvent?.data.example);
+const exampleData = Boolean(heroExampleData || latestRelease?.data.example);
+const email = import.meta.env.PUBLIC_CONTACT_EMAIL?.trim();
+const emailText = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : copy.contactEmailPending;
+const eventDate = upcoming ? formatMadridDate(upcoming.data.startAt, locale) : copy.datePending;
+const releaseNumber = latestRelease ? String(latestRelease.data.number).padStart(3, '0') : '—';
+const releasesPrefix = pathFor('releases', locale);
+const releasePath = latestRelease ? `${releasesPrefix}${latestRelease.data.slug}/` : pathFor('releases', locale);
+const translationLanguage = latestRelease?.data.language === 'ca' ? (locale === 'ca' ? 'català' : 'catalán') : (locale === 'ca' ? 'castellà' : 'castellano');
+---
+<BaseLayout locale={locale} routeKey="home" state={state} exampleData={exampleData}>
+  <main id="main">
+    <HeroPoster locale={locale} state={state} event={currentEvent} latestUpdate={currentEvent ? formatMadridDate(currentEvent.data.updatedAt, locale) : copy.noCallLastUpdate} exampleData={heroExampleData} />
+
+    <section class="home-summary" aria-labelledby="summary-title">
+      <Container>
+        <Heading id="summary-title" level={2} size="step-3">{copy.summary}</Heading>
+        <ol class="summary-list">
+          <li><a href={pathFor('calendar', locale)}><span class="summary-list__number">01</span><span>{copy.nav.calendar}</span><span class="summary-list__value">{eventDate}</span></a></li>
+          <li><a href={pathFor('releases', locale)}><span class="summary-list__number">02</span><span>{copy.nav.releases}</span><span class="summary-list__value">{releaseNumber}</span></a></li>
+          <li><a href={pathFor('map', locale)}><span class="summary-list__number">03</span><span>{copy.nav.map}</span><span class="summary-list__value">{upcoming?.data.place || copy.placePending}</span></a></li>
+          <li><a href={pathFor('chat', locale)}><span class="summary-list__number">04</span><span>{copy.nav.chat}</span><span class="summary-list__value">{copy.chatMode}</span></a></li>
+          <li><a href={pathFor('contact', locale)}><span class="summary-list__number">05</span><span>{copy.nav.contact}</span><span class="summary-list__value">{emailText}</span></a></li>
+        </ol>
+      </Container>
+    </section>
+
+    <section class="home-latest" aria-labelledby="latest-title">
+      <Container>
+        <div class="home-latest__heading"><span>02 / {copy.nav.releases}</span><Heading id="latest-title" level={2} size="step-3">{copy.latestRelease}</Heading></div>
+        {latestRelease ? (
+          <article class="release-sheet">
+            <div class="release-sheet__number">{releaseNumber}</div>
+            <div class="release-sheet__body">
+              <p class="release-sheet__meta">{copy.releaseNumber} {releaseNumber}/{latestRelease.data.schoolYear} · {formatMadridDateOnly(latestRelease.data.date, locale)}</p>
+              {releaseTranslationMissing && <p class="translation-notice">{copy.translationNotice.replace('{language}', translationLanguage)}</p>}
+              <h3>{latestRelease.data.title}</h3>
+              {latestRelease.data.example && <p class="example-inline">{copy.exampleBanner}</p>}
+              {LatestReleaseContent && <div class="release-sheet__excerpt"><LatestReleaseContent /></div>}
+              <section class="release-sheet__changes" aria-label={copy.changeLog}>
+                <p>{copy.changeLog}</p>
+                <ol>{latestRelease.data.changes.map((change) => <li><time datetime={change.date}>{formatMadridDateOnly(change.date, locale)}</time><span>{change.summary}</span></li>)}</ol>
+              </section>
+              <a href={releasePath}>{copy.openRecord} →</a>
+            </div>
+          </article>
+        ) : (
+          <div class="home-latest__empty"><p>{copy.noReleases}</p><a href={pathFor('releases', locale)}>{copy.openRecord} →</a></div>
+        )}
+      </Container>
+    </section>
+
+    <section class="home-purpose" aria-labelledby="purpose-title">
+      <Container>
+        <Heading id="purpose-title" level={2} size="step-4">{copy.purposeLabel}</Heading>
+        <blockquote class="home-purpose__quote"><Text size="step-2">{copy.purpose}</Text></blockquote>
+        <div class="home-purpose__process">
+          <span>02 — {copy.processLabel}</span>
+          <Text size="step-1">{copy.process}</Text>
+        </div>
+        <p class="neutrality-note"><strong>{copy.neutralityDraftLabel}</strong><br />{copy.aboutRole}</p>
+        <a href={pathFor('about', locale)}>{copy.nav.about} →</a>
+      </Container>
+    </section>
+
+    <section class="home-subscription" aria-labelledby="subscription-title">
+      <Container class="home-subscription__inner">
+        <div><Heading id="subscription-title" level={2} size="step-2">{copy.subscriptionTitle}</Heading><Text size="step--1">{copy.subscriptionDescription}</Text></div>
+        <SubscriptionForm locale={locale} compact idPrefix={`home-${locale}`} />
+      </Container>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .home-summary { padding-block: var(--section-m); }
+  .home-summary h2 { margin-bottom: var(--space-8); }
+  .summary-list { list-style: none; border-top: var(--rule) solid var(--ink); }
+  .summary-list li { border-bottom: var(--hairline) solid var(--ink); }
+  .summary-list a { min-height: calc(var(--space-12) + var(--space-2)); display: grid; grid-template-columns: var(--space-8) 1fr; align-items: center; gap: var(--space-3); padding-block: var(--space-3); text-decoration: none; }
+  .summary-list a:hover { background: var(--paper-sunk); }
+  .summary-list__number { font-size: var(--step--1); font-weight: var(--weight-ui); font-variant-numeric: tabular-nums; }
+  .summary-list__value { grid-column: 2; color: var(--ink-mute); font-size: var(--step--1); }
+  .home-latest { padding-block: var(--section-s); background: var(--paper-sunk); }
+  .home-latest__heading { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
+  .home-latest__heading > span { font-size: var(--step--1); color: var(--ink-mute); }
+  .release-sheet { display: grid; grid-template-columns: var(--space-12) 1fr; gap: var(--space-4); padding: var(--space-4); border: var(--rule) solid var(--ink); background: var(--paper); }
+  .release-sheet__number { font: var(--weight-poster) var(--step-2)/var(--leading-tight) 'Archivo', sans-serif; font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-poster); }
+  .release-sheet__meta, .release-sheet__changes > p { color: var(--ink-mute); font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; }
+  .release-sheet__changes ol { display: grid; gap: var(--space-2); margin-top: var(--space-2); list-style: none; }
+  .release-sheet__changes li { display: grid; grid-template-columns: minmax(5rem, auto) 1fr; gap: var(--space-3); font-size: var(--step--1); }
+  .release-sheet__changes time { color: var(--ink-mute); }
+  .neutrality-note strong { font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; }
+  .release-sheet h3 { margin-block: var(--space-3); font-size: var(--step-2); }
+  .release-sheet__excerpt { margin-block: var(--space-4); font-size: var(--step--1); }
+  .release-sheet__excerpt p { font-family: 'Newsreader', 'Newsreader fallback', Georgia, serif; }
+  .release-sheet a, .home-latest__empty a { display: inline-block; margin-top: var(--space-4); font-weight: var(--weight-ui); }
+  .home-latest__empty { padding-block: var(--space-6); border-top: var(--rule) solid var(--ink); }
+  .home-purpose { padding-block: var(--section-l); background: var(--ink); color: var(--paper); }
+  .home-purpose h2 { max-width: var(--purpose-heading-measure); }
+  .home-purpose__quote { margin-block: var(--space-8); border-inline-start: var(--rule-heavy) solid var(--paper); padding-inline-start: var(--space-6); }
+  .home-purpose__quote p { max-width: var(--measure); }
+  .home-purpose__process { display: grid; gap: var(--space-3); max-width: var(--measure); margin-block: var(--space-12); padding-top: var(--space-6); border-top: var(--hairline) solid var(--paper); }
+  .home-purpose__process span { font-size: var(--step--1); }
+  .home-purpose__process p, .neutrality-note { font-family: 'Newsreader', 'Newsreader fallback', Georgia, serif; }
+  .neutrality-note { max-width: var(--measure); margin-bottom: var(--space-6); }
+  .home-purpose a { font-weight: var(--weight-ui); }
+  .home-subscription { padding-block: var(--section-xs); }
+  :global(.home-subscription__inner) { display: grid; gap: var(--space-6); }
+  .home-subscription h2 { margin-bottom: var(--space-2); }
+  .example-inline, .translation-notice { margin-block: var(--space-3); padding: var(--space-2); background: var(--paper-sunk); color: var(--ink); font-size: var(--step--1); }
+  @media (min-width: 768px) {
+    .summary-list a { grid-template-columns: var(--space-8) minmax(var(--summary-title-min), 1fr) minmax(var(--summary-value-min), 1fr); }
+    .summary-list__value { grid-column: auto; justify-self: end; text-align: end; }
+    .release-sheet { grid-template-columns: var(--space-16) 1fr; gap: var(--space-8); padding: var(--space-8); }
+    :global(.home-subscription__inner) { grid-template-columns: 1fr 1fr; align-items: center; }
+  }
+</style>

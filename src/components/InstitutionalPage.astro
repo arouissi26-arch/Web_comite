@@ -1,0 +1,62 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import { publicMembers } from '../data/members';
+import { siteCopy } from '../i18n/site-copy';
+import { pathFor, type Locale, type RouteKey } from '../i18n/routes';
+interface Props { locale: Locale; routeKey: 'about' | 'privacy' | 'legal' | 'changes' }
+const { locale, routeKey } = Astro.props;
+const copy = siteCopy[locale];
+const releases = await getCollection('comunicats');
+const localized = new Map<string, (typeof releases)[number]>();
+for (const entry of releases) {
+  const chosen = localized.get(entry.data.translationKey);
+  if (!chosen || entry.data.language === locale) localized.set(entry.data.translationKey, entry);
+}
+const publishedReleases = [...localized.values()].sort((a, b) => b.data.number - a.data.number);
+---
+<BaseLayout locale={locale} routeKey={routeKey as RouteKey}>
+  <main id="main" class:list={['institutional-page', `institutional-page--${routeKey}`]}>
+    <Container class="institutional-page__intro"><p class="section-label">{copy.nav[routeKey]}</p><Heading level={1} size="step-4">{copy.pageTitle[routeKey]}</Heading></Container>
+    <Container class="institutional-page__body">
+      {routeKey === 'about' ? <>
+        <section class="institutional-section">
+          <Heading level={2} size="step-2">{copy.purposeLabel}</Heading>
+          <p class="institutional-lead">{copy.purpose}</p>
+          <p class="pending-note"><strong>{copy.neutralityDraftLabel}</strong> — {copy.aboutRole}</p>
+        </section>
+        <section class="institutional-section">
+          <Heading level={2} size="step-2">{copy.processLabel}</Heading>
+          <p>{copy.process}</p>
+          <p class="pending-note">{copy.requirementsPending}</p>
+        </section>
+        <section class="institutional-section">
+          <Heading level={2} size="step-2">{copy.members}</Heading>
+          {publicMembers.length ? <ul class="member-list">{publicMembers.map((member) => <li>{member.displayName}</li>)}</ul> : <p class="pending-note">{copy.memberListPending}</p>}
+        </section>
+      </> : routeKey === 'changes' ? <>
+        {publishedReleases.length ? <ol class="changes-register">{publishedReleases.map((entry) => <li><time datetime={entry.data.date}>{new Intl.DateTimeFormat(locale === 'ca' ? 'ca-ES' : 'es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'long' }).format(new Date(entry.data.date))}</time><a href={`${pathFor('releases', locale)}${entry.data.slug}/`}>{copy.releaseNumber} {String(entry.data.number).padStart(2, '0')} — {entry.data.title}</a>{entry.data.changes.map((change) => <p>{change.summary}</p>)}</li>)}</ol> : <p>{copy.noChanges}</p>}
+      </> : <section class="legal-pending"><p class="legal-pending__label">{copy.legalPending}</p><p>{copy.legalPlaceholder}</p><p>{copy.contactEmailPending}</p><p>{copy.under14}</p></section>}
+    </Container>
+  </main>
+</BaseLayout>
+<style>
+  :global(.institutional-page__intro) { padding-block: var(--section-m); border-bottom: var(--rule) solid var(--ink); }
+  .section-label { margin-bottom: var(--space-4); color: var(--ink-mute); font-size: var(--step--1); }
+  :global(.institutional-page__body) { display: grid; max-width: var(--measure); gap: var(--space-8); padding-block: var(--section-m); }
+  .institutional-section { display: grid; gap: var(--space-4); padding-bottom: var(--space-8); border-bottom: var(--rule) solid var(--ink); }
+  .institutional-section > p, .legal-pending > p:not(.legal-pending__label) { font-family: 'Newsreader', 'Newsreader fallback', Georgia, serif; font-size: var(--step-1); }
+  .institutional-lead { font-size: var(--step-2) !important; line-height: var(--leading-copy); }
+  .pending-note { padding-inline-start: var(--space-3); border-inline-start: var(--rule-heavy) solid var(--mark); }
+  .member-list { list-style: none; }
+  .member-list li { padding-block: var(--space-3); border-bottom: var(--hairline) solid var(--ink); }
+  .legal-pending { display: grid; gap: var(--space-4); border-block: var(--rule-heavy) solid var(--ink); padding-block: var(--space-5); }
+  .legal-pending__label { font: var(--weight-ui) var(--step-0)/var(--leading-ui) 'Archivo', sans-serif; }
+  .changes-register { list-style: none; border-top: var(--rule-heavy) solid var(--ink); }
+  .changes-register li { display: grid; gap: var(--space-3); padding-block: var(--space-5); border-bottom: var(--rule) solid var(--ink); }
+  .changes-register time { color: var(--ink-mute); font-size: var(--step--1); }
+  .changes-register a { font-weight: var(--weight-ui); }
+  @media print { :global(.institutional-page__body) { max-width: none; } }
+</style>

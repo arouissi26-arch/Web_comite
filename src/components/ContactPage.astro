@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import ContactForm from './ContactForm.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { type Locale } from '../i18n/routes';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = siteCopy[locale];
+const configuredEmail = import.meta.env.PUBLIC_CONTACT_EMAIL?.trim();
+const email = configuredEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configuredEmail) ? configuredEmail : undefined;
+---
+<BaseLayout locale={locale} routeKey="contact">
+  <main id="main" class="contact-page">
+    <Container class="contact-page__intro"><p class="section-label">06 — {copy.pageTitle.contact}</p><Heading level={1} size="step-4">{copy.pageTitle.contact}</Heading></Container>
+    <Container class="contact-layout">
+      <section class="contact-details" aria-labelledby="contact-details-title">
+        <Heading id="contact-details-title" level={2} size="step-2">{copy.information}</Heading>
+        <p>{email ? <a href={`mailto:${email}`}>{email}</a> : copy.contactEmailPending}</p>
+        <p class="contact-details__pending">{copy.requirementsPending}</p>
+      </section>
+      <section aria-labelledby="contact-form-title">
+        <Heading id="contact-form-title" level={2} size="step-2">{copy.message}</Heading>
+        <p class="contact-form-intro">{copy.contactMock}</p>
+        <ContactForm locale={locale} />
+      </section>
+    </Container>
+  </main>
+</BaseLayout>
+
+<style>
+  :global(.contact-page__intro) { padding-block: var(--section-m); border-bottom: var(--rule) solid var(--ink); }
+  .section-label { margin-bottom: var(--space-4); color: var(--ink-mute); font-size: var(--step--1); }
+  :global(.contact-layout) { display: grid; gap: var(--space-12); padding-block: var(--section-m); }
+  :global(.contact-layout h2) { margin-bottom: var(--space-4); }
+  .contact-details { padding-bottom: var(--space-8); border-bottom: var(--rule) solid var(--ink); }
+  .contact-details__pending, .contact-form-intro { margin-top: var(--space-4); font-size: var(--step--1); color: var(--ink-mute); }
+  @media (min-width: 768px) { :global(.contact-layout) { grid-template-columns: 1fr 1fr; gap: var(--space-12); } .contact-details { padding-bottom: 0; border-bottom: 0; border-inline-end: var(--rule) solid var(--ink); padding-inline-end: var(--space-8); } }
+</style>

@@ -1,0 +1,127 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import StatusStamp from './StatusStamp.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { type Locale } from '../i18n/routes';
+import { uniqueVagues } from '../lib/content';
+import { anchorId } from '../lib/slug';
+import { formatMadridDate } from '../lib/hero-state';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = siteCopy[locale];
+const allEntries = await getCollection('vagues');
+const events = uniqueVagues(allEntries, locale);
+const points = await Promise.all(events.filter((entry) => entry.data.coordinates && entry.data.place).map(async (entry, index) => {
+  const { Content } = await render(entry);
+  const missing = !allEntries.some((candidate) => candidate.data.translationKey === entry.data.translationKey && candidate.data.language === locale);
+  return {
+    entry, Content, index: index + 1, missing,
+    id: anchorId(entry.data.translationKey),
+    latitude: entry.data.coordinates!.latitude,
+    longitude: entry.data.coordinates!.longitude,
+    label: entry.data.place!,
+  };
+}));
+const exampleData = points.some((point) => point.entry.data.example);
+const tileUrl = import.meta.env.PUBLIC_MAP_TILE_URL?.trim() || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+---
+<BaseLayout locale={locale} routeKey="map" exampleData={exampleData}>
+  <main id="main" class="map-page">
+    <header class="map-page__intro">
+      <Container><p class="section-label">04 — {copy.pageTitle.map}</p><Heading level={1} size="step-4">{copy.pageTitle.map}</Heading></Container>
+    </header>
+    {points.length ? (
+      <section class="map-hero" aria-label={copy.mapAccessibleList}>
+        <div id="meeting-map" class="map-canvas" data-map data-points={JSON.stringify(points.map(({ index, latitude, longitude, label, id }) => ({ index, latitude, longitude, label, id })))} data-tile-url={tileUrl} role="application" aria-label={copy.mapAccessibleList} tabindex="0"></div>
+      </section>
+    ) : (
+      <section class="map-empty" aria-labelledby="map-empty-title">
+        <Container><p class="map-empty__number" aria-hidden="true">03</p><Heading id="map-empty-title" level={2} size="step-2">{copy.mapEmpty}</Heading><p>{copy.mapPending}</p></Container>
+      </section>
+    )}
+    <section class="map-list-section" aria-labelledby="map-list-title">
+      <Container>
+        <Heading id="map-list-title" level={2} size="step-2">{copy.mapAccessibleList}</Heading>
+        {points.length ? <ol class="map-list">
+          {points.map(({ entry, Content, index, missing, id, label }) => (
+            <li id={`punt-${id}`} class="map-list__item">
+              <span class="map-list__number">{String(index).padStart(2, '0')}</span>
+              <div>
+                <h3>{label}</h3>
+                <StatusStamp state={entry.data.status === 'pending' ? 'pending' : entry.data.status === 'cancelled' ? 'cancelled' : 'called'} label={entry.data.status === 'pending' ? copy.pending : entry.data.status === 'cancelled' ? copy.cancelled : copy.called} />
+                <time class="map-list__date" datetime={entry.data.startAt}>{copy.liveDate}: {formatMadridDate(entry.data.startAt, locale)}</time>
+                {missing && <p class="translation-notice">{copy.translationNotice.replace('{language}', entry.data.language === 'ca' ? 'català' : 'castellà')}</p>}
+                <p>{entry.data.causes || copy.causePending}</p>
+                <div class="map-list__content"><Content /></div>
+              </div>
+            </li>
+          ))}
+        </ol> : <p class="map-list__pending">{copy.mapPending}</p>}
+      </Container>
+    </section>
+  </main>
+</BaseLayout>
+
+{points.length > 0 && <script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  const element = document.querySelector<HTMLElement>('[data-map]');
+  if (element) {
+    const points = JSON.parse(element.dataset.points ?? '[]') as { index: number; latitude: number; longitude: number; label: string; id: string }[];
+    const center: [number, number] = [
+      points.reduce((total, point) => total + point.latitude, 0) / points.length,
+      points.reduce((total, point) => total + point.longitude, 0) / points.length,
+    ];
+    const map = L.map(element, { keyboard: true, scrollWheelZoom: false }).setView(center, 12);
+    L.tileLayer(element.dataset.tileUrl ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, subdomains: 'abc',
+    }).addTo(map);
+    for (const point of points) {
+      const markerIcon = L.divIcon({
+        className: 'ccv-map-marker',
+        html: `<span aria-hidden="true">${String(point.index).padStart(2, '0')}</span>`,
+        iconSize: [36, 36], iconAnchor: [18, 18],
+      });
+      const marker = L.marker([point.latitude, point.longitude], { icon: markerIcon, title: point.label, alt: point.label, keyboard: true }).addTo(map);
+      const popup = document.createElement('strong');
+      popup.textContent = point.label;
+      marker.bindPopup(popup);
+    }
+    if (points.length > 1) map.fitBounds(points.map((point) => [point.latitude, point.longitude]), { padding: [24, 24] });
+  }
+</script>}
+
+<style>
+  .map-page__intro { padding-block: var(--section-s); }
+  .section-label { margin-bottom: var(--space-4); color: var(--ink-mute); font-size: var(--step--1); }
+  .map-hero { position: relative; min-height: 24rem; border-block: var(--rule-heavy) solid var(--ink); background: var(--paper-sunk); }
+  .map-canvas { width: 100%; min-height: 24rem; z-index: 0; }
+  .leaflet-tile-pane { filter: grayscale(1); }
+  .map-list__date { display: block; margin-bottom: var(--space-3); color: var(--ink-mute); font-size: var(--step--1); }
+  .map-empty { min-height: 24rem; display: flex; align-items: center; padding-block: var(--section-m); background: var(--paper-sunk); border-block: var(--rule-heavy) solid var(--ink); }
+  .map-empty__number { font: var(--weight-poster) var(--step-5)/var(--leading-tight) 'Archivo', sans-serif; color: var(--ink-mute); }
+  .map-empty h2 { max-width: var(--measure); margin-block: var(--space-4); }
+  .map-list-section { padding-block: var(--section-m); }
+  .map-list-section h2 { margin-bottom: var(--space-6); }
+  .map-list { list-style: none; border-top: var(--rule) solid var(--ink); }
+  .map-list__item { display: grid; grid-template-columns: var(--space-12) 1fr; gap: var(--space-4); padding-block: var(--space-6); border-bottom: var(--hairline) solid var(--ink); }
+  .map-list__number { font: var(--weight-display) var(--step-2)/var(--leading-tight) 'Archivo', sans-serif; font-variant-numeric: tabular-nums; }
+  .map-list__item h3 { margin-bottom: var(--space-3); font-size: var(--step-1); }
+  .map-list__content { margin-top: var(--space-3); font-family: 'Newsreader', 'Newsreader fallback', Georgia, serif; }
+  .map-list__pending, .translation-notice { margin-top: var(--space-4); padding: var(--space-3); background: var(--paper-sunk); }
+  :global(.ccv-map-marker) { border: var(--rule) solid var(--ink); background: var(--mark); color: var(--ink); font: var(--weight-ui) var(--step--1)/1 'Archivo', sans-serif; text-align: center; }
+  :global(.ccv-map-marker span) { display: grid; width: 100%; height: 100%; place-items: center; }
+  @media (min-width: 768px) { .map-hero, .map-canvas, .map-empty { min-height: 32rem; } .map-list__item { grid-template-columns: var(--space-16) 1fr; gap: var(--space-8); } }
+  @media (min-width: 1024px) {
+    .map-page { display: grid; grid-template-columns: minmax(0, var(--map-main-column)) minmax(var(--map-list-min), var(--map-list-column)); }
+    .map-page__intro { grid-column: 1 / -1; }
+    .map-hero, .map-empty { grid-column: 1; grid-row: 2; min-height: 100%; }
+    .map-canvas { height: 100%; min-height: 32rem; }
+    .map-list-section { grid-column: 2; grid-row: 2; padding-block: var(--space-6); border-inline-start: var(--rule) solid var(--ink); }
+  }
+</style>

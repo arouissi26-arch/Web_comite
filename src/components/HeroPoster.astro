@@ -1,0 +1,322 @@
+---
+import Container from './Container.astro';
+import MarkBand from './MarkBand.astro';
+import StatusStamp, { type StatusKind } from './StatusStamp.astro';
+import { pathFor, type Locale } from '../i18n/routes';
+import { siteCopy } from '../i18n/site-copy';
+import { countdownParts, formatCountdownText, formatMadridDate, type HeroState } from '../lib/hero-state';
+import type { VagueEntry } from '../lib/content';
+
+interface Props { locale: Locale; state: HeroState; event?: VagueEntry | undefined; latestUpdate?: string; exampleData?: boolean }
+const { locale, state, event, latestUpdate, exampleData = false } = Astro.props;
+const copy = siteCopy[locale];
+const isNoCall = state.type === 'sense_convocatoria';
+const stateKind: StatusKind | undefined = state.type === 'programada' ? 'called'
+  : state.type === 'urgent' ? 'urgent' : state.type === 'en_curs' ? 'active'
+    : state.type === 'finalitzada' ? 'finished' : state.type === 'cancellada' ? 'cancelled' : undefined;
+const stateLabel = state.type === 'programada' ? copy.called : state.type === 'urgent' ? copy.urgent
+  : state.type === 'en_curs' ? copy.active : state.type === 'finalitzada' ? copy.finished
+    : state.type === 'cancellada' ? copy.cancelled : copy.noCall;
+const startAt = event?.data.startAt ?? ('vaga' in state ? state.vaga.startAt : undefined);
+const endAt = event?.data.endAt ?? ('vaga' in state ? state.vaga.endAt : undefined);
+const dateLabel = startAt ? formatMadridDate(startAt, locale) : copy.datePending;
+const placeLabel = event?.data.place?.trim() || copy.placePending;
+const convocatoriaLabel = event?.data.convocante?.trim() || copy.convenerPending;
+const initialMinutes = state.type === 'programada' || state.type === 'urgent' ? state.remainingMinutes : 0;
+const initialParts = countdownParts(initialMinutes);
+const initialNumber = state.type === 'programada' || state.type === 'urgent'
+  ? String(Math.min(initialParts.days, 999)).padStart(3, '0')
+  : state.type === 'en_curs' || state.type === 'finalitzada' || state.type === 'cancellada' ? '000' : '';
+const initialReadable = state.type === 'programada' || state.type === 'urgent'
+  ? formatCountdownText(initialMinutes, copy)
+  : state.type === 'en_curs' ? copy.active : state.type === 'finalitzada' ? copy.finished
+    : state.type === 'cancellada' ? copy.cancelled : '';
+const simulatedStates = import.meta.env.DEV || (import.meta.env.PUBLIC_DEPLOY_ENV === 'preview' && import.meta.env.PUBLIC_ALLOW_DEMO_STATES === 'true');
+const localeData = {
+  locale,
+  timeLeft: copy.timeLeft, conjunction: copy.conjunction,
+  day: copy.day, days: copy.days, hour: copy.hour, hours: copy.hours, minute: copy.minute, minutes: copy.minutes,
+};
+---
+<ccv-hero-controller
+  class="hero-controller"
+  data-locale={locale}
+  data-state={state.type}
+  data-target={startAt}
+  data-enabled-simulation={String(simulatedStates)}
+  data-copy={JSON.stringify(localeData)}
+  data-example={String(exampleData)}
+  data-label-called={copy.called}
+  data-label-urgent={copy.urgent}
+  data-label-active={copy.active}
+  data-label-finished={copy.finished}
+  data-label-cancelled={copy.cancelled}
+  data-label-no-call={copy.noCall}
+  data-pending-date={copy.datePending}
+  data-pending-place={copy.placePending}
+  data-pending-convener={copy.convenerPending}
+  data-no-call-update={latestUpdate || copy.noCallLastUpdate}
+  data-event-end={endAt}
+>
+  <section class:list={['hero-poster', `hero-poster--${state.type}`]} id="hero-poster" aria-labelledby="hero-heading">
+    <Container class="hero-poster__inner">
+      <div class="hero-poster__count">
+        <h1 class="hero-poster__heading" id="hero-heading">{copy.stateHeading}</h1>
+        <p class="hero-poster__number" data-count-number aria-hidden="true" hidden={isNoCall}>{initialNumber}</p>
+        <p class="hero-poster__no-call" data-no-call hidden={!isNoCall}>{copy.noCall}</p>
+        <p class="hero-poster__readable" data-count-readable>{initialReadable}</p>
+      </div>
+      <div class="hero-poster__details">
+        {stateKind && <StatusStamp state={stateKind} label={stateLabel} class="hero-poster__stamp" data-state-stamp="true" />}
+        {!stateKind && <span class="hero-poster__stamp status-stamp" data-state-stamp hidden></span>}
+        <p class="hero-poster__date-wrap" data-date-wrap hidden={isNoCall}>
+          <MarkBand as="span" enter={Boolean(event && !exampleData)} class="hero-poster__date" data-event-date>{dateLabel}</MarkBand>
+        </p>
+        <p class="hero-poster__convener" data-convener>{isNoCall ? latestUpdate || copy.noCallLastUpdate : convocatoriaLabel}</p>
+        <p class="hero-poster__place" data-place hidden={isNoCall}>{placeLabel}</p>
+        <p class="hero-poster__requirements" data-requirements hidden={isNoCall}>{copy.requirementsPending}</p>
+        {exampleData && simulatedStates && <p class="hero-poster__example" data-example-note>{copy.exampleBanner}</p>}
+        <a class="hero-poster__link" href={pathFor('calendar', locale)} data-calendar-link>{copy.openRecord}<span aria-hidden="true"> →</span></a>
+        <a class="hero-poster__subscribe" href={pathFor('subscription', locale)} data-subscribe-link hidden={!isNoCall}>{copy.nav.subscription}</a>
+      </div>
+    </Container>
+  </section>
+  <aside class="hero-status-bar" data-status-bar aria-label={copy.information} hidden>
+    <Container class="hero-status-bar__inner">
+      <span class="hero-status-bar__label" data-bar-state>{stateLabel}</span>
+      <span data-bar-date>{isNoCall ? copy.noCallLastUpdate : dateLabel}</span>
+      <span class="hero-status-bar__number" data-bar-number aria-hidden="true">{initialNumber}</span>
+    </Container>
+  </aside>
+</ccv-hero-controller>
+
+<script>
+  type DemoState = 'sense_convocatoria' | 'programada' | 'urgent' | 'en_curs' | 'finalitzada' | 'cancellada';
+  const demoStates: DemoState[] = ['sense_convocatoria', 'programada', 'urgent', 'en_curs', 'finalitzada', 'cancellada'];
+  const classNames = ['hero-poster--sense_convocatoria', 'hero-poster--programada', 'hero-poster--urgent', 'hero-poster--en_curs', 'hero-poster--finalitzada', 'hero-poster--cancellada'];
+
+  class HeroController extends HTMLElement {
+    private observer?: IntersectionObserver;
+    private minuteTimer?: number;
+    private interval?: number;
+    private readonly poster = this.querySelector<HTMLElement>('.hero-poster');
+    private readonly number = this.querySelector<HTMLElement>('[data-count-number]');
+    private readonly readable = this.querySelector<HTMLElement>('[data-count-readable]');
+    private readonly date = this.querySelector<HTMLElement>('[data-date-wrap] .mark-band');
+    private readonly dateWrap = this.querySelector<HTMLElement>('[data-date-wrap]');
+    private readonly noCall = this.querySelector<HTMLElement>('[data-no-call]');
+    private readonly place = this.querySelector<HTMLElement>('[data-place]');
+    private readonly requirements = this.querySelector<HTMLElement>('[data-requirements]');
+    private readonly convener = this.querySelector<HTMLElement>('[data-convener]');
+    private readonly stamp = this.querySelector<HTMLElement>('[data-state-stamp]');
+    private readonly bar = this.querySelector<HTMLElement>('[data-status-bar]');
+    private target = this.dataset.target;
+    private endTarget = this.dataset.eventEnd;
+    private state = this.dataset.state as DemoState;
+
+    connectedCallback() {
+      const simulationAllowed = this.dataset.enabledSimulation === 'true';
+      const requestedState = new URL(window.location.href).searchParams.get('estado') as DemoState | null;
+      if (simulationAllowed && requestedState && demoStates.includes(requestedState)) this.applyDemo(requestedState);
+      if (this.target && ['programada', 'urgent', 'en_curs'].includes(this.state)) this.startCountdown();
+      this.watchHero();
+    }
+
+    disconnectedCallback() {
+      this.observer?.disconnect();
+      window.clearTimeout(this.minuteTimer);
+      window.clearInterval(this.interval);
+    }
+
+    private applyDemo(state: DemoState) {
+      if (!this.poster || !this.number || !this.readable || !this.date || !this.stamp) return;
+      this.state = state;
+      this.poster.classList.remove(...classNames);
+      this.poster.classList.add(`hero-poster--${state}`);
+      this.dataset.example = 'true';
+      this.querySelector<HTMLElement>('[data-example-note]')?.removeAttribute('hidden');
+      const labels: Record<DemoState, string> = {
+        sense_convocatoria: this.dataset.labelNoCall ?? '', programada: this.dataset.labelCalled ?? '',
+        urgent: this.dataset.labelUrgent ?? '', en_curs: this.dataset.labelActive ?? '',
+        finalitzada: this.dataset.labelFinished ?? '', cancellada: this.dataset.labelCancelled ?? '',
+      };
+      const isNoCall = state === 'sense_convocatoria';
+      if (!isNoCall) {
+        const previewDate = new Date(Date.now() + (state === 'programada' ? 72 : state === 'urgent' ? 25 : state === 'en_curs' ? -1 : -180) * 60 * 60 * 1000);
+        this.date.textContent = new Intl.DateTimeFormat(this.dataset.locale === 'ca' ? 'ca-ES' : 'es-ES', {
+          timeZone: 'Europe/Madrid', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit',
+        }).format(previewDate);
+      }
+      const stampState: Record<Exclude<DemoState, 'sense_convocatoria'>, string> = {
+        programada: '', urgent: 'status-stamp--urgent', en_curs: 'status-stamp--active',
+        finalitzada: 'status-stamp--finished', cancellada: 'status-stamp--cancelled',
+      };
+      this.stamp.textContent = labels[state];
+      this.stamp.className = `hero-poster__stamp status-stamp ${isNoCall ? '' : stampState[state as Exclude<DemoState, 'sense_convocatoria'>]}`;
+      this.stamp.toggleAttribute('hidden', isNoCall);
+      this.number.toggleAttribute('hidden', isNoCall);
+      this.querySelector<HTMLElement>('[data-date-wrap]')?.toggleAttribute('hidden', isNoCall);
+      this.noCall?.toggleAttribute('hidden', !isNoCall);
+      this.place?.toggleAttribute('hidden', isNoCall);
+      this.requirements?.toggleAttribute('hidden', isNoCall);
+      this.querySelector<HTMLElement>('[data-subscribe-link]')?.toggleAttribute('hidden', !isNoCall);
+      this.target = undefined;
+      this.endTarget = undefined;
+      if (state === 'programada' || state === 'urgent') {
+        const hours = state === 'urgent' ? 25 : 72;
+        const targetDate = new Date(Date.now() + hours * 60 * 60 * 1000);
+        this.target = targetDate.toISOString();
+        this.endTarget = new Date(targetDate.getTime() + 2 * 60 * 60 * 1000).toISOString();
+        this.date.textContent = new Intl.DateTimeFormat(this.dataset.locale === 'ca' ? 'ca-ES' : 'es-ES', {
+          timeZone: 'Europe/Madrid', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit',
+        }).format(targetDate);
+        this.dateWrap?.removeAttribute('hidden');
+        this.startCountdown();
+      } else if (state === 'en_curs') {
+        this.target = new Date(Date.now() - 60_000).toISOString();
+        this.endTarget = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+        this.number.textContent = '000';
+        this.readable.textContent = labels[state];
+        this.startCountdown();
+      } else if (state === 'finalitzada' || state === 'cancellada') {
+        this.number.textContent = '000';
+        this.readable.textContent = labels[state];
+      } else {
+        this.number.textContent = '';
+        this.readable.textContent = labels[state];
+      }
+      this.querySelector<HTMLElement>('[data-convener]')!.textContent = isNoCall
+        ? this.dataset.noCallUpdate ?? '' : this.dataset.pendingConvener ?? '';
+      this.querySelector<HTMLElement>('[data-bar-state]')!.textContent = labels[state];
+      this.querySelector<HTMLElement>('[data-bar-date]')!.textContent = this.date.textContent ?? '';
+      this.querySelector<HTMLElement>('[data-bar-number]')!.textContent = this.number.textContent ?? '';
+      const globalDemoBanner = document.querySelector<HTMLElement>('[data-demo-urgency]');
+      if (globalDemoBanner) {
+        globalDemoBanner.toggleAttribute('hidden', state !== 'urgent');
+        const bannerDate = globalDemoBanner.querySelector<HTMLElement>('[data-demo-banner-date] .mark-band');
+        if (bannerDate) bannerDate.textContent = this.date.textContent ?? '';
+      }
+      document.querySelector<HTMLElement>('[data-demo-example-banner]')?.toggleAttribute('hidden', false);
+      this.state = state;
+      this.dataset.state = state;
+      this.target = ['programada', 'urgent', 'en_curs'].includes(state) ? this.target : undefined;
+      if (this.target) this.updateCount();
+    }
+
+    private startCountdown() {
+      if (!this.target) return;
+      this.updateCount();
+      window.clearTimeout(this.minuteTimer);
+      window.clearInterval(this.interval);
+      const wait = 60_000 - (Date.now() % 60_000);
+      this.minuteTimer = window.setTimeout(() => {
+        this.updateCount();
+        this.interval = window.setInterval(() => this.updateCount(), 60_000);
+      }, wait);
+    }
+
+    private updateCount() {
+      if (!this.target || !this.number || !this.readable) return;
+      const now = Date.now();
+      const targetMs = Date.parse(this.target);
+      if (!Number.isFinite(targetMs)) return;
+      if (['programada', 'urgent'].includes(this.state) && targetMs <= now) this.setTimedState('en_curs');
+      if (this.state === 'en_curs') {
+        if (this.endTarget && Date.parse(this.endTarget) <= now) this.setTimedState('finalitzada');
+        if (this.state === 'en_curs') {
+          this.number.textContent = '000';
+          this.readable.textContent = this.dataset.labelActive ?? '';
+          this.updateStatusBar(this.dataset.labelActive ?? '', '000');
+          return;
+        }
+      }
+      if (!['programada', 'urgent'].includes(this.state)) return;
+      const minutesLeft = Math.max(0, Math.floor((targetMs - now) / 60_000));
+      const days = Math.floor(minutesLeft / 1440);
+      const parts = JSON.parse(this.dataset.copy ?? '{}') as {
+        timeLeft: string; conjunction: string; day: string; days: string;
+        hour: string; hours: string; minute: string; minutes: string;
+      };
+      const dayRemainder = Math.floor((minutesLeft % 1440) / 60);
+      const minuteRemainder = minutesLeft % 60;
+      const units: string[] = [];
+      if (days > 0) units.push(`${Math.min(days, 999)} ${days === 1 ? parts.day : parts.days}`);
+      if (dayRemainder > 0) units.push(`${dayRemainder} ${dayRemainder === 1 ? parts.hour : parts.hours}`);
+      if (days === 0 && dayRemainder > 0 && minuteRemainder > 0) units.push(`${minuteRemainder} ${minuteRemainder === 1 ? parts.minute : parts.minutes}`);
+      if (!units.length) units.push(`${Math.max(1, minuteRemainder)} ${minuteRemainder === 1 ? parts.minute : parts.minutes}`);
+      const last = units.pop() ?? '';
+      const spoken = units.length ? `${units.join(', ')} ${parts.conjunction} ${last}` : last;
+      this.number.textContent = String(Math.min(days, 999)).padStart(3, '0');
+      this.readable.textContent = `${parts.timeLeft} ${spoken}`;
+      this.updateStatusBar(this.state === 'urgent' ? this.dataset.labelUrgent ?? '' : this.dataset.labelCalled ?? '', this.number.textContent);
+    }
+
+    private setTimedState(state: 'en_curs' | 'finalitzada') {
+      if (!this.poster || !this.stamp || !this.number || !this.readable) return;
+      this.state = state;
+      this.dataset.state = state;
+      this.poster.classList.remove(...classNames);
+      this.poster.classList.add(`hero-poster--${state}`);
+      this.stamp.className = `hero-poster__stamp status-stamp ${state === 'en_curs' ? 'status-stamp--active' : 'status-stamp--finished'}`;
+      this.stamp.textContent = state === 'en_curs' ? this.dataset.labelActive ?? '' : this.dataset.labelFinished ?? '';
+      this.number.textContent = '000';
+      this.readable.textContent = this.stamp.textContent;
+      if (state === 'en_curs') document.querySelector<HTMLElement>('#global-urgency')?.setAttribute('hidden', '');
+      this.updateStatusBar(this.stamp.textContent, '000');
+    }
+
+    private updateStatusBar(label: string, number: string) {
+      this.querySelector<HTMLElement>('[data-bar-state]')!.textContent = label;
+      this.querySelector<HTMLElement>('[data-bar-number]')!.textContent = number;
+    }
+
+    private watchHero() {
+      if (!this.poster || !this.bar || !('IntersectionObserver' in window)) return;
+      this.observer = new IntersectionObserver(([entry]) => {
+        if (entry) this.bar!.toggleAttribute('hidden', entry.isIntersecting);
+      }, { threshold: 0 });
+      this.observer.observe(this.poster);
+    }
+  }
+
+  if (!customElements.get('ccv-hero-controller')) customElements.define('ccv-hero-controller', HeroController);
+</script>
+
+<style>
+  .hero-controller { display: block; }
+  .hero-poster { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); border-block: var(--rule-heavy) solid var(--ink); background: var(--paper); color: var(--ink); }
+  .hero-poster--urgent { background: var(--alert); color: var(--on-alert); border-color: var(--alert); }
+  .hero-poster--en_curs { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .hero-poster--finalitzada { background: var(--paper-sunk); color: var(--ink-mute); border-color: var(--ink-mute); }
+  :global(.hero-poster__inner) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-8); }
+  .hero-poster__count { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .hero-poster__heading { order: 2; margin-top: var(--space-4); font-size: var(--step--1); color: inherit; }
+  .hero-poster__number { min-height: calc(var(--step-6) * var(--leading-poster)); margin: 0; overflow: hidden; font: var(--weight-poster) var(--step-6)/var(--leading-poster) 'Archivo', 'Archivo poster fallback', sans-serif; letter-spacing: var(--tracking-poster); font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-poster); font-variant-numeric: tabular-nums; }
+  .hero-poster__no-call { max-width: 8ch; font: var(--weight-poster) var(--step-4)/var(--leading-tight) 'Archivo', 'Archivo fallback', sans-serif; font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-poster); }
+  .hero-poster__readable { margin-top: var(--space-2); font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', 'Archivo fallback', sans-serif; }
+  .hero-poster__details { display: grid; align-content: start; gap: var(--space-4); padding-top: var(--space-6); border-top: var(--hairline) solid currentColor; }
+  .hero-poster__date-wrap { max-width: 100%; }
+  .hero-poster__date { width: fit-content; padding-inline: var(--marker-date-padding); background: var(--mark); color: var(--ink); font: var(--weight-ui) var(--step-1)/var(--leading-ui) 'Archivo', sans-serif; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .hero-poster--cancellada .hero-poster__date { text-decoration: line-through; text-decoration-thickness: var(--rule-heavy); }
+  .hero-poster__convener, .hero-poster__place, .hero-poster__requirements { font-size: var(--step--1); }
+  .hero-poster__example { padding: var(--space-2); background: var(--paper-sunk); color: var(--ink); font-size: var(--step--1); }
+  .hero-poster__link, .hero-poster__subscribe { justify-self: start; font-weight: var(--weight-ui); }
+  .hero-status-bar { position: fixed; z-index: 10; inset-block-start: 0; inset-inline: 0; min-height: var(--tap); background: var(--paper); border-bottom: var(--rule) solid var(--ink); opacity: 1; }
+  .hero-status-bar[hidden] { display: none; }
+  :global(.hero-status-bar__inner) { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--step--1); }
+  .hero-status-bar__label { font-weight: var(--weight-ui); }
+  .hero-status-bar__number { font-variant-numeric: tabular-nums; font-weight: var(--weight-display); }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-status-bar:not([hidden]) { animation: status-in var(--dur-base) var(--ease-out) both; }
+    @keyframes status-in { from { opacity: 0; } to { opacity: 1; } }
+  }
+  @media (min-width: 768px) {
+    :global(.hero-poster__inner) { grid-template-columns: minmax(0, var(--hero-primary-column)) minmax(var(--hero-secondary-min), var(--hero-secondary-column)); align-items: center; gap: var(--space-8); padding-block: var(--space-12); }
+    .hero-poster__number { font-size: var(--hero-number-mid); min-height: calc(var(--hero-number-mid) * var(--leading-poster)); }
+    .hero-poster__details { padding-top: 0; border-top: 0; border-inline-start: var(--rule) solid currentColor; padding-inline-start: var(--space-6); }
+    .hero-status-bar { inset-block-start: var(--header-height, 0px); }
+  }
+  @media (min-width: 1024px) {
+    .hero-poster__number { font-size: var(--hero-number-large); min-height: calc(var(--hero-number-large) * var(--leading-poster)); }
+  }
+</style>

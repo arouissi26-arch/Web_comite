@@ -1,0 +1,8 @@
+---
+interface Props { id: string; label: string; type?: 'text' | 'email' | 'search'; name?: string; placeholder?: string; required?: boolean; autocomplete?: string }
+const { id, label, type = 'text', name = id, placeholder = '', required = false, autocomplete } = Astro.props;
+---
+<label class="field" for={id}>
+  {label}
+  <input class="input" id={id} name={name} type={type} placeholder={placeholder} required={required} autocomplete={autocomplete} />
+</label>

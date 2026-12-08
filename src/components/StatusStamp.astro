@@ -1,0 +1,10 @@
+---
+export type StatusKind = 'called' | 'urgent' | 'active' | 'pending' | 'finished' | 'cancelled';
+interface Props { state: StatusKind; label: string; class?: string; 'data-state-stamp'?: string }
+const { state, label, class: className = '', 'data-state-stamp': stateStamp } = Astro.props;
+const modifiers: Record<StatusKind, string> = {
+  called: '', urgent: 'status-stamp--urgent', active: 'status-stamp--active',
+  pending: 'status-stamp--pending', finished: 'status-stamp--finished', cancelled: 'status-stamp--cancelled',
+};
+---
+<span data-state-stamp={stateStamp} class:list={['status-stamp', modifiers[state], className]}>{label}</span>

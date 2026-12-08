@@ -1,0 +1,76 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { pathFor, type Locale } from '../i18n/routes';
+interface Props { locale: Locale; slug: string }
+const { locale, slug } = Astro.props;
+const copy = siteCopy[locale];
+const entries = await getCollection('comunicats');
+const requested = entries.find((entry) => entry.data.slug === slug && entry.data.language === locale);
+const fallback = requested ?? entries.find((entry) => entry.data.slug === slug);
+const detail = fallback && entries.find((entry) => entry.data.translationKey === fallback.data.translationKey && entry.data.language === locale) || fallback;
+const missing = Boolean(detail && detail.data.language !== locale);
+const Content = detail ? (await render(detail)).Content : undefined;
+const printPath = detail ? `${pathFor('releases', detail.data.language)}${detail.data.slug}/` : `${pathFor('releases', locale)}${slug}/`;
+const printUrl = Astro.site ? new URL(printPath, Astro.site).href : printPath;
+---
+<BaseLayout locale={locale} routeKey="releases" title={detail?.data.title ?? copy.pageTitle.releases} canonicalPath={detail ? `${pathFor('releases', detail.data.language)}${detail.data.slug}/` : pathFor('releases', locale)} caPath={detail ? `${pathFor('releases', 'ca')}${(entries.find((entry) => entry.data.translationKey === detail.data.translationKey && entry.data.language === 'ca') ?? detail).data.slug}/` : pathFor('releases', 'ca')} esPath={detail ? `${pathFor('releases', 'es')}${(entries.find((entry) => entry.data.translationKey === detail.data.translationKey && entry.data.language === 'es') ?? detail).data.slug}/` : pathFor('releases', 'es')} exampleData={Boolean(detail?.data.example)}>
+  <main id="main" class="release-detail">
+    <Container>
+      <a class="release-back" href={pathFor('releases', locale)}>← {copy.pageTitle.releases}</a>
+      {detail && Content ? <article class="release-document">
+        <header class="release-document__header">
+          <p class="release-document__number">{copy.releaseNumber} {String(detail.data.number).padStart(3, '0')}/{detail.data.schoolYear}</p>
+          <Heading level={1} size="step-4">{detail.data.title}</Heading>
+          <time datetime={detail.data.date}>{new Intl.DateTimeFormat(locale === 'ca' ? 'ca-ES' : 'es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'long' }).format(new Date(detail.data.date))}</time>
+          {missing && <p class="translation-notice">{copy.translationNotice.replace('{language}', detail.data.language === 'ca' ? (locale === 'ca' ? 'català' : 'catalán') : (locale === 'ca' ? 'castellà' : 'castellano'))}</p>}
+          {detail.data.example && <p class="example-inline">{copy.exampleBanner}</p>}
+        </header>
+        <div class="release-document__content"><Content /></div>
+        <section class="release-changes" aria-labelledby="change-log-title">
+          <Heading id="change-log-title" level={2} size="step-2">{copy.changeLog}</Heading>
+          <ol>{detail.data.changes.map((change) => <li><time datetime={change.date}>{new Intl.DateTimeFormat(locale === 'ca' ? 'ca-ES' : 'es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'long', timeStyle: 'short' }).format(new Date(change.date))}</time><p>{change.summary}</p></li>)}</ol>
+        </section>
+        <p class="print-meta">{copy.releaseNumber} {String(detail.data.number).padStart(3, '0')}/{detail.data.schoolYear} · {printUrl}</p>
+        <button class="button print-button" type="button" data-print>{copy.print}</button>
+        <p class="print-note">{copy.printNote}</p>
+      </article> : <p>{copy.notFound}</p>}
+    </Container>
+  </main>
+</BaseLayout>
+<script>
+  document.querySelector<HTMLButtonElement>('[data-print]')?.addEventListener('click', () => window.print());
+</script>
+<style>
+  .release-detail { padding-block: var(--space-6) var(--section-m); }
+  .release-back { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: var(--space-6); font-weight: var(--weight-ui); }
+  .release-document { max-width: var(--measure); }
+  .release-document__header { display: grid; gap: var(--space-3); padding-block: var(--space-6); border-block: var(--rule-heavy) solid var(--ink); }
+  .release-document__number { font: var(--weight-ui) var(--step-1)/var(--leading-ui) 'Archivo', sans-serif; }
+  .release-document__header > p:not(.release-document__number) { color: var(--ink-mute); }
+  .release-document__content { padding-block: var(--space-8); font-family: 'Newsreader', 'Newsreader fallback', Georgia, serif; font-size: var(--step-1); }
+  .release-changes { padding-block: var(--space-6); border-top: var(--rule) solid var(--ink); }
+  .release-changes h2 { margin-bottom: var(--space-4); }
+  .release-changes ol { list-style: none; border-top: var(--hairline) solid var(--ink); }
+  .release-changes li { display: grid; gap: var(--space-2); padding-block: var(--space-4); border-bottom: var(--hairline) solid var(--ink); }
+  .release-changes time { color: var(--ink-mute); font-size: var(--step--1); }
+  .print-button { margin-top: var(--space-4); }
+  .print-note { margin-top: var(--space-2); color: var(--ink-mute); font-size: var(--step--1); }
+  .translation-notice, .example-inline { padding: var(--space-2); background: var(--paper-sunk); }
+  .print-meta { display: none; }
+  @media print {
+    @page { size: A4; margin: var(--print-margin-a4); }
+    :global(body > *) { display: none !important; }
+    :global(body #main), :global(body #main *) { display: revert !important; }
+    :global(body #main) { padding: 0; background: transparent; }
+    :global(body) { background: transparent; color: var(--ink); }
+    .release-back, .print-button, .print-note { display: none !important; }
+    .release-document { max-width: none; }
+    .release-document__header, .release-changes { break-inside: avoid; }
+    .print-meta { display: block; margin-top: var(--space-8); padding-top: var(--space-2); border-top: var(--hairline) solid var(--ink); overflow-wrap: anywhere; font-size: var(--step--1); }
+    .release-document__content :global(p), .release-changes li { orphans: 3; widows: 3; }
+  }
+</style>

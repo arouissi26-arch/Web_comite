@@ -1,0 +1,6 @@
+---
+interface Props { weight?: 'hairline' | 'regular' | 'heavy'; class?: string }
+const { weight = 'hairline', class: className = '' } = Astro.props;
+const modifier = weight === 'heavy' ? 'rule--heavy' : weight === 'regular' ? 'rule--strong' : '';
+---
+<hr class:list={['rule', modifier, className]} />

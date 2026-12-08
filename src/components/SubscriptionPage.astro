@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import SubscriptionForm from './SubscriptionForm.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { type Locale } from '../i18n/routes';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = siteCopy[locale];
+---
+<BaseLayout locale={locale} routeKey="subscription">
+  <main id="main" class="subscription-page">
+    <Container class="subscription-page__intro"><p class="section-label">07 — {copy.pageTitle.subscription}</p><Heading level={1} size="step-4">{copy.pageTitle.subscription}</Heading></Container>
+    <Container class="subscription-layout">
+      <section aria-labelledby="subscription-info-title">
+        <Heading id="subscription-info-title" level={2} size="step-2">{copy.subscriptionTitle}</Heading>
+        <p>{copy.subscriptionDescription}</p>
+        <p class="subscription-pending"><strong>{copy.legalPending}</strong><br />{copy.under14}</p>
+      </section>
+      <SubscriptionForm locale={locale} />
+    </Container>
+  </main>
+</BaseLayout>
+<style>
+  :global(.subscription-page__intro) { padding-block: var(--section-m); border-bottom: var(--rule) solid var(--ink); }
+  .section-label { margin-bottom: var(--space-4); color: var(--ink-mute); font-size: var(--step--1); }
+  :global(.subscription-layout) { display: grid; gap: var(--space-12); padding-block: var(--section-m); }
+  :global(.subscription-layout h2) { margin-bottom: var(--space-4); }
+  :global(.subscription-layout p + p) { margin-top: var(--space-4); }
+  .subscription-pending { font-size: var(--step--1); color: var(--ink-mute); }
+  @media (min-width: 768px) { :global(.subscription-layout) { grid-template-columns: 1fr 1fr; gap: var(--space-12); } :global(.subscription-layout > :first-child) { border-inline-end: var(--rule) solid var(--ink); padding-inline-end: var(--space-8); } }
+</style>

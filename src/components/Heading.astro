@@ -1,0 +1,13 @@
+---
+interface Props { level?: 1 | 2 | 3 | 4; size?: 'step-2' | 'step-3' | 'step-4' | 'step-5'; id?: string; class?: string }
+const { level = 2, size = 'step-3', id, class: className = '' } = Astro.props;
+const Tag = `h${level}` as const;
+---
+<Tag id={id} class:list={['type-display', `type-display--${size}`, className]}><slot /></Tag>
+
+<style>
+  .type-display--step-2 { font-size: var(--step-2); }
+  .type-display--step-3 { font-size: var(--step-3); }
+  .type-display--step-4 { font-size: var(--step-4); }
+  .type-display--step-5 { font-size: var(--step-5); }
+</style>

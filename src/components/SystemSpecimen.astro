@@ -1,0 +1,180 @@
+---
+import { ui, type Locale } from '../i18n/ui';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import Text from './Text.astro';
+import Button from './Button.astro';
+import Field from './Field.astro';
+import MarkBand from './MarkBand.astro';
+import StatusStamp, { type StatusKind } from './StatusStamp.astro';
+import Rule from './Rule.astro';
+import tokenSource from '../styles/tokens.css?raw';
+import { contrastRatio } from '../utils/contrast';
+import { withBasePath } from '../i18n/routes';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const t = ui[lang];
+const ratio = (foreground: string, background: string): string => contrastRatio(tokenSource, foreground, background).toFixed(2);
+const statuses: { kind: StatusKind; label: string }[] = [
+  { kind: 'called', label: t.program },
+  { kind: 'urgent', label: t.urgent },
+  { kind: 'active', label: t.ongoing },
+  { kind: 'pending', label: t.pending },
+  { kind: 'finished', label: t.finished },
+  { kind: 'cancelled', label: t.cancelled },
+];
+const posters = [
+  { state: 'called', label: t.program, number: '002' },
+  { state: 'urgent', label: t.urgent, number: '001' },
+  { state: 'active', label: t.ongoing, number: '000' },
+  { state: 'pending', label: t.pending, number: '—' },
+  { state: 'finished', label: t.finished, number: '000' },
+  { state: 'cancelled', label: t.cancelled, number: '000' },
+];
+---
+<main id="main">
+  <header class="specimen-head">
+    <Container>
+      <div class="specimen-head__meta"><span>CCV / 01—06</span><span>{t.specimenFlag}</span></div>
+      <Rule weight="heavy" />
+      <Heading level={1} size="step-5">{t.systemTitle}<br /><span class="specimen-head__second">{t.conceptTitle}</span></Heading>
+      <Text>{t.systemIntro}</Text>
+      <div class="specimen-head__languages"><a href={withBasePath('/ca/_sistema/')} lang="ca">CA</a><span aria-hidden="true">/</span><a href={withBasePath('/es/_sistema/')} lang="es">ES</a></div>
+    </Container>
+  </header>
+
+  <section class="specimen-section" aria-labelledby="type-title">
+    <Container>
+      <div class="section-top"><span>01 — {t.typeSection}</span><Heading id="type-title" level={2} size="step-3">{t.typeTitle}</Heading></div>
+      <div class="type-scale">
+        <div class="type-row type-row--display"><span class="type-row__token">Archivo Variable · 900 / wdth 62</span><p>{t.displaySample}</p></div>
+        <div class="type-row type-row--title"><span class="type-row__token">Archivo Variable · 850 / wdth 70</span><p>{t.titleSampleTop}<br />{t.titleSampleBottom}</p></div>
+        <div class="type-row type-row--body"><span class="type-row__token">Newsreader Variable · 400</span><p>{t.purpose}</p></div>
+        <div class="type-row type-row--punct"><span class="type-row__token">{t.glyphTest}</span><p>l·l · ŀl · à è é í ò ú · ç · ï ü · ñ</p></div>
+      </div>
+    </Container>
+  </section>
+
+  <section class="specimen-section specimen-section--short" aria-labelledby="color-title">
+    <Container>
+      <div class="section-top"><span>02 — {t.colorSection}</span><Heading id="color-title" level={2} size="step-3">{t.colorTitle}</Heading></div>
+      <div class="swatches">
+        <div class="swatch swatch--paper"><b>{t.swatchPaper}</b><span>{t.swatchInk} / {t.swatchPaper} · {ratio('ink', 'paper')}:1</span></div>
+        <div class="swatch swatch--sunk"><b>{t.paperSunk}</b><span>{t.toneMute} / {t.paperSunk} · {ratio('ink-mute', 'paper-sunk')}:1</span></div>
+        <div class="swatch swatch--ink"><b>{t.swatchInk}</b><span>{t.swatchPaper} / {t.swatchInk} · {ratio('paper', 'ink')}:1</span></div>
+        <div class="swatch swatch--mark"><b>{t.swatchMark}</b><span>{t.swatchInk} / {t.swatchMark} · {ratio('ink', 'mark')}:1</span></div>
+        <div class="swatch swatch--alert"><b>{t.swatchAlert}</b><span>Blanc / Alerta · {ratio('on-alert', 'alert')}:1</span></div>
+      </div>
+      <div class="contrast-note">
+        <Text size="step--1">{`${t.contrastPrefix}: ${t.toneSoft} / paper ${ratio('ink-soft', 'paper')}:1; ${t.toneMute} / paper ${ratio('ink-mute', 'paper')}:1; ${t.toneMute} / ${t.paperSunk} ${ratio('ink-mute', 'paper-sunk')}:1; ${t.whiteInk} ${ratio('on-alert', 'ink')}:1; ${t.whiteAlert} ${ratio('on-alert', 'alert')}:1; ${t.inkAlert} ${ratio('ink', 'alert')}:1 (${t.alertWarning}); ${t.focusInk} ${ratio('ink', 'paper')}:1; ${t.focusMark} ${ratio('mark', 'ink')}:1.`}</Text>
+      </div>
+    </Container>
+  </section>
+
+  <section class="specimen-section" aria-labelledby="stamp-title">
+    <Container>
+      <div class="section-top"><span>03 — {t.stateSection}</span><Heading id="stamp-title" level={2} size="step-3">{t.stampTitle}</Heading></div>
+      <div class="stamp-list">
+        {statuses.map(({ kind, label }) => <StatusStamp state={kind} label={label} />)}
+      </div>
+      <Text size="step--1" class="note">{t.stateNote}</Text>
+    </Container>
+  </section>
+
+  <section class="specimen-section specimen-section--inverse" aria-labelledby="controls-title">
+    <Container>
+      <div class="section-top"><span>04 — {t.controlSection}</span><Heading id="controls-title" level={2} size="step-3">{t.buttonTitle}</Heading></div>
+      <div class="control-demo">
+        <div class="control-demo__buttons"><Button href="#poster-title" variant="solid">{t.button}</Button><Button href="#poster-title" variant="quiet">{t.detail}</Button></div>
+        <div class="control-demo__field"><Field id="demo-email" label={t.field} type="email" placeholder="nom@exemple.cat" /></div>
+      </div>
+      <Text size="step--1">{t.hoverNote}</Text>
+    </Container>
+  </section>
+
+  <section class="specimen-section specimen-section--short" aria-labelledby="mark-title">
+    <Container>
+      <div class="section-top"><span>05 — {t.keySection}</span><Heading id="mark-title" level={2} size="step-3">{t.markTitle}</Heading></div>
+      <Text size="step-2">{t.markLead} <MarkBand as="strong">{t.date}</MarkBand>, {t.markTail}</Text>
+    </Container>
+  </section>
+
+  <section class="specimen-section" aria-labelledby="poster-title">
+    <Container>
+      <div class="section-top"><span>06 — {t.posterSection}</span><Heading id="poster-title" level={2} size="step-3">{t.posterTitle}</Heading></div>
+      <Text size="step--1" class="note">{t.heroSection} {t.noRealPosters}</Text>
+      <div class="hero-specimens">
+        {posters.map((poster, index) => (
+          <article class="hero-sample">
+            <p class="hero-sample__label">0{index + 1} / {poster.label}</p>
+            <div class:list={['hero-poster', poster.state === 'urgent' && 'hero-poster--urgent', poster.state === 'active' && 'hero-poster--active', poster.state === 'finished' && 'hero-poster--finished', poster.state === 'cancelled' && 'hero-poster--cancelled']}>
+              <p class="hero-poster__number" aria-label={poster.number === '02' ? 'Dos dies' : poster.number}>{poster.number}</p>
+              <div class="hero-poster__details">
+                <StatusStamp state={poster.state as StatusKind} label={poster.label} />
+                <p class="hero-poster__date">{t.date}</p>
+                <Text size="step--1">{t.place}</Text>
+                <a href="#poster-title" class="poster-link">{t.detail} <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <footer class="specimen-footer">
+    <Container><Rule weight="heavy" /><p>{t.chatTransparency}</p><span>CCV · 01—06</span></Container>
+  </footer>
+</main>
+
+<style>
+  .specimen-head { padding-block: var(--space-8) var(--section-s); }
+  .specimen-head__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); font-size: var(--step--1); color: var(--ink-mute); }
+  .specimen-head h1 { margin-block: var(--space-8); }
+  .specimen-head__second { color: var(--ink-soft); }
+  .specimen-head > .container > p { font-size: var(--step-1); }
+  .specimen-head__languages { display: flex; gap: var(--space-3); margin-top: var(--space-6); font-weight: var(--weight-ui); }
+  .section-top { display: grid; gap: var(--space-4); margin-bottom: var(--space-8); }
+  .section-top > span, .type-row__token { font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; color: var(--ink-mute); }
+  .type-scale { border-top: var(--rule) solid var(--ink); }
+  .type-row { display: grid; gap: var(--space-3); padding-block: var(--space-6); border-bottom: var(--hairline) solid var(--ink); }
+  .type-row p { max-width: 100%; }
+  .type-row--display p { font: var(--weight-poster) var(--step-4)/var(--leading-specimen-display) 'Archivo', sans-serif; letter-spacing: var(--tracking-specimen-display); font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-poster); }
+  .type-row--title p { font: var(--weight-display) var(--step-3)/var(--leading-specimen-title) 'Archivo', sans-serif; letter-spacing: var(--tracking-specimen-title); font-variation-settings: 'wdth' var(--width-display), 'wght' var(--weight-display); }
+  .type-row--body p { font-size: var(--step-1); max-width: var(--measure); }
+  .type-row--punct p { font: var(--weight-field) var(--step-1)/var(--leading-ui) 'Archivo', sans-serif; overflow-wrap: anywhere; }
+  .swatches { display: grid; grid-template-columns: repeat(var(--specimen-swatch-columns), minmax(0, 1fr)); gap: var(--rule); background: var(--ink); border: var(--rule) solid var(--ink); }
+  .swatch { min-height: var(--specimen-swatch-height); display: grid; align-content: space-between; gap: var(--space-4); padding: var(--space-4); font-size: var(--step--1); }
+  .swatch b { font-size: var(--step-1); }
+  .swatch--paper { background: var(--paper); color: var(--ink); }
+  .swatch--sunk { background: var(--paper-sunk); color: var(--ink); }
+  .swatch--ink { background: var(--ink); color: var(--paper); }
+  .swatch--mark { background: var(--mark); color: var(--ink); }
+  .swatch--alert { background: var(--alert); color: var(--on-alert); }
+  .contrast-note { margin-top: var(--space-4); }
+  .note { color: var(--ink-mute); margin-top: var(--space-4); }
+  .control-demo { display: grid; gap: var(--space-8); margin-block: var(--space-8); }
+  .control-demo__buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .control-demo__field { max-width: var(--specimen-measure); padding: var(--space-4); background: var(--paper); color: var(--ink); }
+  .hero-specimens { margin-top: var(--space-8); }
+  .hero-poster { padding-inline: var(--space-4); }
+  .hero-poster__details { border-top: var(--hairline) solid currentColor; }
+  .hero-poster--urgent .hero-poster__details, .hero-poster--active .hero-poster__details { border-color: currentColor; }
+  .hero-poster__date { font-family: 'Archivo', sans-serif; }
+  .hero-poster__number { font-family: 'Archivo', 'Archivo poster fallback', sans-serif; }
+  .poster-link { justify-self: start; font: var(--weight-ui) var(--step--1)/var(--leading-caption) 'Archivo', sans-serif; text-underline-offset: var(--underline-offset-large); }
+  .specimen-footer { padding-block: var(--section-s); font-size: var(--step--1); }
+  .specimen-footer p { max-width: var(--measure); }
+  .specimen-footer span { display: inline-block; margin-top: var(--space-8); font-weight: var(--weight-ui); }
+  .mobile-break { display: initial; }
+  @media (min-width: 768px) {
+    .specimen-head { padding-block: var(--space-12) var(--section-m); }
+    .specimen-head h1 { max-width: var(--specimen-heading-measure); }
+    .mobile-break { display: none; }
+    .type-row { grid-template-columns: var(--specimen-label-column) var(--specimen-copy-column); align-items: start; }
+    .type-row--body p { columns: var(--specimen-body-columns); column-gap: var(--grid-gap); }
+    .swatches { grid-template-columns: repeat(var(--specimen-swatch-columns), minmax(0, 1fr)); }
+    .control-demo { grid-template-columns: var(--specimen-control-columns); align-items: start; }
+  }
+</style>

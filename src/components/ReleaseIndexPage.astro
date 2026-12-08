@@ -1,0 +1,61 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { pathFor, type Locale } from '../i18n/routes';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = siteCopy[locale];
+const entries = await getCollection('comunicats');
+const unique = new Map<string, (typeof entries)[number]>();
+for (const entry of entries) {
+  const chosen = unique.get(entry.data.translationKey);
+  if (!chosen || entry.data.language === locale) unique.set(entry.data.translationKey, entry);
+}
+const releases = [...unique.values()].sort((a, b) => a.data.number - b.data.number);
+const hasExamples = releases.some((entry) => entry.data.example);
+---
+<BaseLayout locale={locale} routeKey="releases" exampleData={hasExamples}>
+  <main id="main" class="release-index">
+    <Container class="release-index__intro"><p class="section-label">02 — {copy.pageTitle.releases}</p><Heading level={1} size="step-4">{copy.pageTitle.releases}</Heading></Container>
+    <Container>
+      {releases.length ? <ol class="release-register">
+        {releases.map((entry) => (
+          <li class="release-register__item">
+            <a href={`${pathFor('releases', locale)}${entry.data.slug}/`}>
+              <span class="release-register__number">{String(entry.data.number).padStart(2, '0')}</span>
+              <span class="release-register__main"><strong>{entry.data.title}</strong><span>{copy.year}: {entry.data.schoolYear}</span><time datetime={entry.data.date}>{new Intl.DateTimeFormat(locale === 'ca' ? 'ca-ES' : 'es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'long' }).format(new Date(entry.data.date))}</time></span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <details class="release-register__changes">
+              <summary>{copy.changeLog} ({entry.data.changes.length})</summary>
+              <ol>{entry.data.changes.map((change) => <li><time datetime={change.date}>{new Intl.DateTimeFormat(locale === 'ca' ? 'ca-ES' : 'es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'long' }).format(new Date(change.date))}</time><span>{change.summary}</span></li>)}</ol>
+            </details>
+            {entry.data.example && <p class="example-inline">{copy.exampleBanner}</p>}
+          </li>
+        ))}
+      </ol> : <p class="release-index__empty">{copy.noReleases}</p>}
+    </Container>
+  </main>
+</BaseLayout>
+<style>
+  :global(.release-index__intro) { padding-block: var(--section-m); border-bottom: var(--rule) solid var(--ink); }
+  .section-label { margin-bottom: var(--space-4); color: var(--ink-mute); font-size: var(--step--1); }
+  .release-register { list-style: none; border-top: var(--rule-heavy) solid var(--ink); }
+  .release-register__item { border-bottom: var(--rule) solid var(--ink); }
+  .release-register__item > a { display: grid; grid-template-columns: var(--space-12) 1fr auto; gap: var(--space-4); align-items: start; min-height: var(--tap); padding-block: var(--space-5); color: var(--ink); text-decoration: none; }
+  .release-register__item > a:hover strong { text-decoration: underline; text-decoration-thickness: var(--rule); text-underline-offset: var(--space-1); }
+  .release-register__number { font: var(--weight-poster) var(--step-2)/var(--leading-tight) 'Archivo', sans-serif; font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-poster); }
+  .release-register__main { display: grid; gap: var(--space-2); }
+  .release-register__main strong { font-size: var(--step-1); }
+  .release-register__main span, .release-register__main time { color: var(--ink-mute); font-size: var(--step--1); }
+  .release-index__empty { padding-block: var(--space-8); border-top: var(--rule) solid var(--ink); }
+  .release-register__changes { margin: 0 0 var(--space-4) calc(var(--space-12) + var(--space-4)); }
+  .release-register__changes summary { min-height: var(--tap); display: flex; align-items: center; width: fit-content; font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; cursor: pointer; }
+  .release-register__changes ol { display: grid; gap: var(--space-2); list-style: none; padding-block: var(--space-2) var(--space-4); }
+  .release-register__changes li { display: grid; grid-template-columns: minmax(5rem, auto) 1fr; gap: var(--space-3); font-size: var(--step--1); }
+  .release-register__changes time { color: var(--ink-mute); }
+  .example-inline { padding: var(--space-2); background: var(--paper-sunk); font-size: var(--step--1); }
+</style>

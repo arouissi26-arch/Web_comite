@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/Container.astro';
+import Heading from '../components/Heading.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { pathFor } from '../i18n/routes';
+---
+<BaseLayout locale="ca" routeKey="home" noindex canonicalPath={null}>
+  <main id="main" class="not-found"><Container><p class="not-found__number" aria-hidden="true">404</p><Heading level={1} size="step-4">{siteCopy.ca.notFound}</Heading><p><a href={pathFor('home', 'ca')}>{siteCopy.ca.backHome}</a> · <a href={pathFor('home', 'es')} lang="es">{siteCopy.es.backHome}</a></p></Container></main>
+</BaseLayout>
+<style>.not-found { padding-block: var(--section-m); }.not-found__number { font: var(--weight-poster) var(--step-6)/var(--leading-tight) 'Archivo', sans-serif; font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-poster); }.not-found a { display: inline-flex; min-height: var(--tap); align-items: center; margin-top: var(--space-6); font-weight: var(--weight-ui); }</style>

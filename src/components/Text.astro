@@ -1,0 +1,12 @@
+---
+interface Props { as?: 'p' | 'div' | 'blockquote'; size?: 'step--1' | 'step-0' | 'step-1' | 'step-2'; class?: string }
+const { as: Tag = 'p', size = 'step-0', class: className = '' } = Astro.props;
+---
+<Tag class:list={['type-long', `type-long--${size}`, className]}><slot /></Tag>
+
+<style>
+  .type-long--step--1 { font-size: var(--step--1); }
+  .type-long--step-0 { font-size: var(--step-0); }
+  .type-long--step-1 { font-size: var(--step-1); }
+  .type-long--step-2 { font-size: var(--step-2); }
+</style>

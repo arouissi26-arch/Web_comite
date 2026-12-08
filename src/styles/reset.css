@@ -1,0 +1,16 @@
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { min-width: 320px; scroll-behavior: var(--scroll-mode); }
+  body, h1, h2, h3, h4, p, figure, blockquote, dl, dd { margin: 0; }
+  ul, ol { margin: 0; padding: 0; }
+  img, picture, svg, video, canvas { display: block; max-width: 100%; }
+  button, input, textarea, select { font: inherit; }
+  button { color: inherit; }
+  a { color: inherit; }
+  table { border-collapse: collapse; }
+  :focus { outline: none; }
+  :focus-visible { outline: var(--rule) solid var(--focus); outline-offset: var(--focus-offset); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: var(--dur-reduced) !important; animation-iteration-count: 1 !important; transition-duration: var(--dur-reduced) !important; }
+  }
+}

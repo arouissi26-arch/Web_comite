@@ -1,0 +1,120 @@
+@layer tokens {
+  :root {
+    /* Color roles: paper is the default canvas; sunk is the quiet secondary surface. */
+    --paper: #F4F3EE;
+    --paper-sunk: #E9E8E1;
+    --ink: #11110E;
+    --ink-soft: #3A3A34;
+    --ink-mute: #66655C;
+    --mark: #FFD60A;
+    --alert: #D6281C;
+    --on-alert: #FFFFFF;
+    --focus: var(--ink);
+
+    /* Fluid type scale, tuned for 320–1440 px viewports. */
+    --step--1: clamp(.8125rem, .79rem + .12vw, .875rem);
+    --step-0: clamp(1.0625rem, 1.03rem + .15vw, 1.1875rem);
+    --step-1: clamp(1.25rem, 1.15rem + .5vw, 1.5rem);
+    --step-2: clamp(1.75rem, 1.5rem + 1.2vw, 2.5rem);
+    --step-3: clamp(2.5rem, 2rem + 2.5vw, 4rem);
+    --step-4: clamp(3.5rem, 2.5rem + 5vw, 7rem);
+    --step-5: clamp(4.5rem, 3rem + 8vw, 11rem);
+    --step-6: clamp(7rem, 1.65rem + 50vw, 24rem);
+    --measure: 62ch;
+
+    /* Four-point spacing system. */
+    --space-1: .25rem;
+    --space-2: .5rem;
+    --space-3: .75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --space-24: 6rem;
+    --space-36: 9rem;
+    --section-xs: 3rem;
+    --section-s: 4.5rem;
+    --section-m: 7rem;
+    --section-l: clamp(6rem, 12vw, 11rem);
+
+    /* Grid contract: 4 / 8 / 12 cols, 16/24/24 gutters, 16/32/48 margins. */
+    --grid-gap: 1rem;
+    --page-gutter: 1rem;
+    --content-max: 85rem;
+    --columns: 4;
+
+    /* Type emphasis, measure and highlight geometry. */
+    --weight-display: 850;
+    --weight-poster: 900;
+    --width-display: 70;
+    --width-poster: 62;
+    --weight-ui: 700;
+    --weight-field: 650;
+    --leading-body: 1.5;
+    --leading-tight: .94;
+    --leading-poster: .76;
+    --leading-ui: 1.3;
+    --leading-button: 1;
+    --leading-caption: 1.4;
+    --leading-specimen-display: .85;
+    --leading-specimen-title: .92;
+    --tracking-display: -.045em;
+    --tracking-poster: -.09em;
+    --tracking-label: .04em;
+    --tracking-specimen-display: -.06em;
+    --tracking-specimen-title: -.05em;
+    --marker-inline-inset: .08em;
+    --marker-block-inset: .05em;
+    --marker-block-padding: .12em;
+    --marker-date-padding: .16em;
+    --underline-offset: .18em;
+    --underline-offset-large: .25em;
+    --focus-offset: 3px;
+    --specimen-measure: 32rem;
+    --specimen-heading-measure: 11ch;
+    --specimen-swatch-height: 7rem;
+    --summary-title-min: 12rem;
+    --summary-value-min: 12rem;
+    --purpose-heading-measure: 10ch;
+    --hero-primary-column: 1.55fr;
+    --hero-secondary-column: .8fr;
+    --hero-secondary-min: 15rem;
+    --hero-number-mid: clamp(11rem, 25vw, 23rem);
+    --hero-number-large: clamp(15rem, 28vw, 24rem);
+    --specimen-label-column: 2fr;
+    --specimen-copy-column: 10fr;
+    --specimen-swatch-columns: 2;
+    --specimen-body-columns: 2;
+    --specimen-control-columns: 1fr 1fr;
+
+    /* Rules, geometry, motion and minimum touch size. */
+    --rule-heavy: 6px;
+    --rule: 2px;
+    --hairline: 1px;
+    --radius-ui: 2px;
+    --radius-0: 0;
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+    --dur-slow: 640ms;
+    --dur-reduced: .01ms;
+    --scroll-mode: smooth;
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --ease-inout: cubic-bezier(.65, 0, .35, 1);
+    --tap: 44px;
+    --header-height: calc(var(--tap) + var(--space-4));
+    --menu-backdrop-opacity: .72;
+    --print-margin-a4: 18mm;
+    --map-main-column: 1.35fr;
+    --map-list-column: .85fr;
+    --map-list-min: 22rem;
+  }
+
+  @media (min-width: 768px) {
+    :root { --grid-gap: 1.5rem; --page-gutter: 2rem; --columns: 8; --specimen-swatch-columns: 5; }
+  }
+
+  @media (min-width: 1024px) {
+    :root { --page-gutter: 3rem; --columns: 12; }
+  }
+}

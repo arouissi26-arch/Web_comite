@@ -1,0 +1,49 @@
+---
+import Container from './Container.astro';
+import { pathFor, type Locale } from '../i18n/routes';
+import { siteCopy } from '../i18n/site-copy';
+import { publicMembers } from '../data/members';
+interface Props { locale: Locale; caPath?: string; esPath?: string }
+const { locale, caPath = pathFor('home', 'ca'), esPath = pathFor('home', 'es') } = Astro.props;
+const copy = siteCopy[locale];
+const email = import.meta.env.PUBLIC_CONTACT_EMAIL?.trim();
+const legalKeys = ['privacy', 'legal', 'changes', 'about'] as const;
+---
+<footer class="site-footer">
+  <Container>
+    <div class="site-footer__top">
+      <div>
+        <p class="site-footer__name">{copy.siteName}</p>
+        <p class="site-footer__role">{copy.footer}</p>
+      </div>
+      <div class="site-footer__contact">
+        {email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+          ? <a href={`mailto:${email}`}>{email}</a>
+          : <span>{copy.contactEmailPending}</span>}
+      </div>
+    </div>
+    <div class="site-footer__bottom">
+      <nav aria-label={copy.footer}>
+        <ul>{legalKeys.map((key) => <li><a href={pathFor(key, locale)}>{copy.nav[key]}</a></li>)}</ul>
+      </nav>
+      <a href={pathFor('subscription', locale)}>{copy.nav.subscription}</a>
+      {publicMembers.length > 0 && <div class="site-footer__members">
+        <span>{copy.members}</span>
+        <ul>{publicMembers.map((member) => <li>{member.displayName}</li>)}</ul>
+      </div>}
+      <div class="site-footer__locale"><a href={caPath} lang="ca">CA</a><span aria-hidden="true"> / </span><a href={esPath} lang="es">ES</a></div>
+    </div>
+  </Container>
+</footer>
+
+<style>
+  .site-footer { padding-block: var(--section-s); background: var(--ink); color: var(--paper); }
+  .site-footer__top, .site-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-8); }
+  .site-footer__top { padding-bottom: var(--space-8); border-bottom: var(--rule) solid var(--paper); }
+  .site-footer__name { font: var(--weight-display) var(--step-1)/var(--leading-ui) 'Archivo', sans-serif; max-width: none; }
+  .site-footer__role, .site-footer__contact { margin-top: var(--space-2); font-size: var(--step--1); }
+  .site-footer__bottom { padding-top: var(--space-6); align-items: start; font-size: var(--step--1); }
+  .site-footer ul { display: flex; flex-wrap: wrap; gap: var(--space-4); list-style: none; }
+  .site-footer a { text-underline-offset: var(--underline-offset); }
+  .site-footer__members ul { display: grid; margin-top: var(--space-2); }
+</style>

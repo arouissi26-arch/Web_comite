@@ -1,0 +1,160 @@
+---
+import Container from './Container.astro';
+import StatusStamp from './StatusStamp.astro';
+import { pathFor, type Locale, type RouteKey } from '../i18n/routes';
+import { siteCopy } from '../i18n/site-copy';
+import type { HeroState } from '../lib/hero-state';
+
+interface Props { locale: Locale; currentKey: RouteKey; state: HeroState; caPath: string; esPath: string }
+const { locale, currentKey, state, caPath, esPath } = Astro.props;
+const copy = siteCopy[locale];
+const navKeys: RouteKey[] = ['home', 'calendar', 'releases', 'map', 'chat', 'contact'];
+const stateLabel = state.type === 'sense_convocatoria' ? copy.noCall
+  : state.type === 'programada' ? copy.called
+    : state.type === 'urgent' ? copy.urgent
+      : state.type === 'en_curs' ? copy.active
+        : state.type === 'finalitzada' ? copy.finished : copy.cancelled;
+const stampState = state.type === 'urgent' ? 'urgent'
+  : state.type === 'en_curs' ? 'active'
+    : state.type === 'finalitzada' ? 'finished'
+      : state.type === 'cancellada' ? 'cancelled'
+        : state.type === 'programada' ? 'called' : undefined;
+---
+<header class="site-header">
+  <Container class="site-header__inner">
+    <a class="brand" href={pathFor('home', locale)} aria-label={copy.siteName}>
+      <span class="brand__mark" aria-hidden="true">CCV</span>
+      <span class="brand__name">{copy.siteName}</span>
+    </a>
+    <nav class="desktop-nav" aria-label={copy.navigation}>
+      {navKeys.map((key, index) => (
+        <a href={pathFor(key, locale)} aria-current={currentKey === key ? 'page' : undefined}>
+          <span class="desktop-nav__number">0{index + 1}</span>{copy.nav[key]}
+        </a>
+      ))}
+    </nav>
+    <div class="site-header__tools">
+      {stampState ? <StatusStamp state={stampState} label={stateLabel} class="header-stamp" /> : <span class="header-status" aria-label={stateLabel}>{stateLabel}</span>}
+      <button class="menu-trigger" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label={copy.menu}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" /></svg>
+      </button>
+    </div>
+  </Container>
+</header>
+
+<dialog class="mobile-menu" id="mobile-menu" aria-labelledby="menu-heading">
+  <div class="mobile-menu__top">
+    <p id="menu-heading" class="mobile-menu__brand">CCV / {copy.menu}</p>
+    <button class="menu-close" type="button" aria-label={copy.closeMenu}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" /></svg>
+    </button>
+  </div>
+  <nav aria-label={copy.navigation}>
+    <ol class="mobile-menu__list">
+      {navKeys.map((key, index) => (
+        <li><a href={pathFor(key, locale)} aria-current={currentKey === key ? 'page' : undefined}>
+          <span class="mobile-menu__number">0{index + 1}</span><span>{copy.nav[key]}</span>
+        </a></li>
+      ))}
+    </ol>
+  </nav>
+  <div class="mobile-menu__bottom">
+    <a class="mobile-menu__subscription" href={pathFor('subscription', locale)}>{copy.nav.subscription}</a>
+    <div class="language-switch" aria-label={copy.language}>
+      <a href={caPath} lang="ca" aria-current={locale === 'ca' ? 'page' : undefined}>CA</a>
+      <span aria-hidden="true">/</span>
+      <a href={esPath} lang="es" aria-current={locale === 'es' ? 'page' : undefined}>ES</a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>('.menu-trigger');
+  const dialog = document.querySelector<HTMLDialogElement>('#mobile-menu');
+  const closeButton = dialog?.querySelector<HTMLButtonElement>('.menu-close');
+
+  if (trigger && dialog && closeButton) {
+    const closeMenu = () => {
+      if (dialog.open) dialog.close();
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    };
+    trigger.addEventListener('click', () => {
+      dialog.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
+      closeButton.focus();
+    });
+    closeButton.addEventListener('click', closeMenu);
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeMenu();
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeMenu();
+    });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') return;
+      const focusable = [...dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')];
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    });
+    dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', 'false'));
+  }
+</script>
+
+<style>
+  .site-header { background: var(--paper); border-bottom: var(--rule) solid var(--ink); }
+  :global(.site-header__inner) { min-height: calc(var(--tap) + var(--space-4)); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+  .brand { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; text-decoration: none; }
+  .brand__mark { font-family: 'Archivo', 'Archivo fallback', sans-serif; font-size: var(--step-2); font-weight: var(--weight-poster); line-height: var(--leading-button); letter-spacing: var(--tracking-poster); font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-poster); }
+  .brand__name { max-width: 16ch; font-size: var(--step--1); line-height: var(--leading-ui); }
+  .desktop-nav { display: none; }
+  .site-header__tools { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+  .header-stamp { min-height: var(--tap); max-width: 11rem; }
+  .header-status { max-width: 11rem; padding: var(--space-2); border: var(--rule) solid var(--ink); font-size: var(--step--1); line-height: var(--leading-ui); }
+  .menu-trigger, .menu-close { width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: var(--space-2); border: var(--rule) solid var(--ink); border-radius: var(--radius-ui); background: var(--paper); color: var(--ink); cursor: pointer; }
+  .menu-trigger { flex: 0 0 var(--tap); }
+  .menu-trigger:hover, .menu-close:hover { background: var(--ink); color: var(--paper); }
+  .menu-trigger svg, .menu-close svg { width: 100%; height: 100%; }
+  .mobile-menu { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: var(--page-gutter); border: 0; background: var(--paper); color: var(--ink); }
+  .mobile-menu::backdrop { background: var(--ink); opacity: var(--menu-backdrop-opacity); }
+  .mobile-menu[open] { display: flex; flex-direction: column; }
+  .mobile-menu__top, .mobile-menu__bottom { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+  .mobile-menu__brand { font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; }
+  .mobile-menu nav { flex: 1; min-height: 0; display: flex; }
+  .mobile-menu__list { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; list-style: none; margin-block: var(--space-4); }
+  .mobile-menu__list li { border-bottom: var(--hairline) solid var(--ink); }
+  .mobile-menu__list a { min-height: var(--tap); display: grid; grid-template-columns: 2.5rem 1fr; align-items: baseline; gap: var(--space-3); padding-block: var(--space-3); font: var(--weight-display) var(--step-2)/var(--leading-tight) 'Archivo', sans-serif; font-variation-settings: 'wdth' var(--width-poster), 'wght' var(--weight-display); text-decoration: none; }
+  .mobile-menu__number { align-self: center; font-size: var(--step--1); font-weight: var(--weight-ui); font-variant-numeric: tabular-nums; }
+  .mobile-menu__subscription { font-weight: var(--weight-ui); }
+  .language-switch { display: flex; gap: var(--space-2); font-weight: var(--weight-ui); }
+  .mobile-menu a:hover { text-decoration-thickness: var(--rule); }
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-menu[open] { animation: menu-fade var(--dur-base) var(--ease-out) both; }
+    @keyframes menu-fade { from { opacity: 0; } to { opacity: 1; } }
+  }
+  @media (min-width: 1024px) {
+    :global(.site-header__inner) { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'brand tools' 'nav nav'; gap: var(--space-2) var(--space-4); padding-block: var(--space-2); }
+    .brand { grid-area: brand; }
+    .site-header__tools { grid-area: tools; margin-inline-start: 0; }
+    .brand__name { max-width: 19ch; }
+    .desktop-nav { grid-area: nav; display: flex; align-items: stretch; justify-content: space-between; gap: var(--space-2); margin-inline-start: 0; }
+    .desktop-nav a { display: flex; align-items: center; gap: var(--space-1); padding-inline: var(--space-2); font-size: var(--step--1); font-weight: var(--weight-ui); line-height: var(--leading-ui); text-decoration: none; }
+    .desktop-nav a[aria-current='page'] { text-decoration: underline; text-decoration-thickness: var(--rule); text-underline-offset: var(--underline-offset); }
+    .desktop-nav__number { font-variant-numeric: tabular-nums; color: var(--ink-mute); }
+    .menu-trigger, .mobile-menu { display: none !important; }
+  }
+  @media (min-width: 1440px) {
+    :global(.site-header__inner) { display: flex; flex-wrap: nowrap; gap: var(--space-4); padding-block: 0; }
+    .brand { flex: 0 0 auto; }
+    .desktop-nav { flex: 1 1 auto; justify-content: center; gap: var(--space-2); margin-inline-start: var(--space-4); }
+    .site-header__tools { flex: 0 0 auto; margin-inline-start: 0; }
+  }
+</style>

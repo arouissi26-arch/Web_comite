@@ -1,0 +1,92 @@
+---
+import '../styles/base.css';
+import archivoFontUrl from '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2?url';
+import newsreaderFontUrl from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url';
+import { getVagues } from '../lib/content';
+import { computeCurrentState } from '../lib/content';
+import { formatMadridDate, type HeroState } from '../lib/hero-state';
+import { pathFor, withBasePath, type Locale, type RouteKey } from '../i18n/routes';
+import { siteCopy } from '../i18n/site-copy';
+import { anchorId } from '../lib/slug';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import GlobalUrgencyBanner from '../components/GlobalUrgencyBanner.astro';
+
+interface Props {
+  locale: Locale;
+  routeKey: RouteKey;
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  canonicalPath?: string | null;
+  caPath?: string;
+  esPath?: string;
+  state?: HeroState;
+  exampleData?: boolean;
+}
+const {
+  locale, routeKey, title = siteCopy[locale].pageTitle[routeKey],
+  description = siteCopy[locale].description[routeKey], noindex = false,
+  canonicalPath = pathFor(routeKey, locale), caPath = pathFor(routeKey, 'ca'),
+  esPath = pathFor(routeKey, 'es'), state, exampleData = false,
+} = Astro.props;
+const copy = siteCopy[locale];
+const currentState = state ?? computeCurrentState(await getVagues());
+const urgent = currentState.type === 'urgent';
+const dateLabel = urgent ? formatMadridDate(currentState.vaga.startAt, locale) : '';
+const urgencyId = urgent ? anchorId(currentState.vaga.id) : '';
+const urgencyHref = `${pathFor('calendar', locale)}#${urgencyId}`;
+const previewDemoEnabled = import.meta.env.DEV || (import.meta.env.PUBLIC_DEPLOY_ENV === 'preview' && import.meta.env.PUBLIC_ALLOW_DEMO_STATES === 'true');
+const allowExampleBanner = import.meta.env.DEV || import.meta.env.PUBLIC_DEPLOY_ENV === 'preview';
+const origin = Astro.site;
+const absolute = (path: string) => origin ? new URL(withBasePath(path), origin).href : withBasePath(path);
+const canonical = canonicalPath === null ? undefined : absolute(canonicalPath);
+const socialImage = absolute(`/og/${locale}.png`);
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <link rel="alternate" hreflang="ca" href={absolute(caPath)} />
+    <link rel="alternate" hreflang="es" href={absolute(esPath)} />
+    <link rel="alternate" hreflang="x-default" href={absolute(pathFor('home', 'ca'))} />
+    <title>{title} · {copy.siteName}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={locale === 'ca' ? 'ca_ES' : 'es_ES'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical ?? absolute(pathFor(routeKey, locale))} />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage} />
+    <link rel="preload" href={archivoFontUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={newsreaderFontUrl} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{copy.skip}</a>
+    {urgent && !exampleData && <GlobalUrgencyBanner locale={locale} date={dateLabel} href={urgencyHref} />}
+    {!urgent && previewDemoEnabled && <GlobalUrgencyBanner locale={locale} date={copy.datePending} href={pathFor('calendar', locale)} demo />}
+    {exampleData && allowExampleBanner && <div class="example-banner" role="note">{copy.exampleBanner}</div>}
+    {!exampleData && previewDemoEnabled && <div class="example-banner" data-demo-example-banner hidden role="note">{copy.exampleBanner}</div>}
+    <SiteHeader locale={locale} currentKey={routeKey} state={currentState} caPath={caPath} esPath={esPath} />
+    <slot />
+    <SiteFooter locale={locale} caPath={caPath} esPath={esPath} />
+  </body>
+</html>
+
+<style>
+  .skip-link { position: fixed; z-index: 20; inset-block-start: var(--space-2); inset-inline-start: var(--page-gutter); min-height: var(--tap); display: flex; align-items: center; padding-inline: var(--space-4); background: var(--ink); color: var(--paper); transform: translateY(-150%); }
+  .skip-link:focus { transform: translateY(0); }
+  .skip-link:focus-visible { outline-color: var(--mark); }
+  .example-banner { padding: var(--space-2) var(--page-gutter); background: var(--paper-sunk); border-bottom: var(--rule) dashed var(--ink); font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; }
+</style>

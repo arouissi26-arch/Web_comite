@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SystemSpecimen from '../../components/SystemSpecimen.astro';
+import { ui } from '../../i18n/ui';
+import { withBasePath } from '../../i18n/routes';
+const caPath = withBasePath('/ca/_sistema/');
+const esPath = withBasePath('/es/_sistema/');
+export function getStaticPaths() { return [{ params: { sistema: '_sistema' } }]; }
+---
+<BaseLayout locale="es" routeKey="home" title={ui.es.systemTitle} description={ui.es.systemIntro} noindex canonicalPath={null} caPath={caPath} esPath={esPath}>
+  <SystemSpecimen lang="es" />
+</BaseLayout>

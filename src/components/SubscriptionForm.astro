@@ -1,0 +1,104 @@
+---
+import type { Locale } from '../i18n/routes';
+import { siteCopy } from '../i18n/site-copy';
+import Field from './Field.astro';
+import Button from './Button.astro';
+interface Props { locale: Locale; compact?: boolean; idPrefix?: string }
+const { locale, compact = false, idPrefix = 'subscription' } = Astro.props;
+const copy = siteCopy[locale];
+const demoStatesEnabled = import.meta.env.DEV || (import.meta.env.PUBLIC_DEPLOY_ENV === 'preview' && import.meta.env.PUBLIC_ALLOW_DEMO_STATES === 'true');
+---
+<form class:list={['subscription-form', compact && 'subscription-form--compact']} data-subscription-form data-locale={locale} novalidate>
+  <Field id={`${idPrefix}-email`} name="email" label={copy.email} type="email" required autocomplete="email" />
+  <label class="consent-field" for={`${idPrefix}-consent`}>
+    <input id={`${idPrefix}-consent`} name="consent" type="checkbox" required aria-describedby={`${idPrefix}-legal`} />
+    <span>{copy.consent}</span>
+  </label>
+  <p class="legal-pending" id={`${idPrefix}-legal`}><strong>{copy.legalPending}</strong><br />{copy.under14}</p>
+  <p class="subscription-form__mock">{copy.subscriptionMock}</p>
+  <Button type="submit">{copy.subscribe}</Button>
+  <p class="form-error" id={`${idPrefix}-error`} data-form-error role="alert" hidden></p>
+  <p class="form-status" data-form-status role="status" aria-live="polite"></p>
+  {demoStatesEnabled && <div class="subscription-demo" data-subscription-demo hidden>
+    <button type="button" data-demo-state="pending">{copy.optInPending}</button>
+    <button type="button" data-demo-state="confirmed">{copy.optInConfirmed}</button>
+    <button type="button" data-demo-state="error">{copy.optInError}</button>
+    <button type="button" data-demo-state="unsubscribed">{copy.optInUnsubscribed}</button>
+  </div>}
+</form>
+
+<script>
+  import { MockSubscriptionService } from '../services/subscription-service';
+  import { siteCopy } from '../i18n/site-copy';
+
+  const demoStatesEnabled = import.meta.env.DEV || (import.meta.env.PUBLIC_DEPLOY_ENV === 'preview' && import.meta.env.PUBLIC_ALLOW_DEMO_STATES === 'true');
+  const mock = new MockSubscriptionService();
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-subscription-form]')) {
+    const locale = form.dataset.locale === 'es' ? 'es' : 'ca';
+    const copy = siteCopy[locale];
+    const email = form.querySelector<HTMLInputElement>('input[type="email"]');
+    const consent = form.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    const status = form.querySelector<HTMLElement>('[data-form-status]');
+    const error = form.querySelector<HTMLElement>('[data-form-error]');
+    const demo = form.querySelector<HTMLElement>('[data-subscription-demo]');
+    const setState = (value: string) => {
+      const messages: Record<string, string> = {
+        pending: copy.optInPending, confirmed: copy.optInConfirmed,
+        error: copy.optInError, unsubscribed: copy.optInUnsubscribed,
+      };
+      if (status) status.textContent = messages[value] ?? copy.optInError;
+    };
+
+    if (demoStatesEnabled) {
+      demo?.removeAttribute('hidden');
+      for (const button of demo?.querySelectorAll<HTMLButtonElement>('[data-demo-state]') ?? []) {
+        button.addEventListener('click', () => setState(button.dataset.demoState ?? 'error'));
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!email || !consent || !status || !error) return;
+      error.hidden = true;
+      email.removeAttribute('aria-invalid');
+      email.removeAttribute('aria-describedby');
+      consent.removeAttribute('aria-invalid');
+      consent.setAttribute('aria-describedby', `${consent.id.replace(/-consent$/, '')}-legal`);
+      if (!email.validity.valid) {
+        email.setAttribute('aria-invalid', 'true');
+        email.setAttribute('aria-describedby', error.id);
+        error.textContent = copy.emailRequired;
+        error.hidden = false;
+        email.focus();
+        return;
+      }
+      if (!consent.checked) {
+        consent.setAttribute('aria-invalid', 'true');
+        consent.setAttribute('aria-describedby', `${consent.getAttribute('aria-describedby')} ${error.id}`);
+        error.textContent = copy.consent;
+        error.hidden = false;
+        consent.focus();
+        return;
+      }
+      const result = await mock.requestConfirmation(email.value, consent.checked);
+      setState(result);
+      status.textContent = `${copy.optInPending}. ${copy.subscriptionMock}`;
+    });
+  }
+</script>
+
+<style>
+  .subscription-form { display: grid; gap: var(--space-4); }
+  .consent-field { display: grid; grid-template-columns: var(--tap) 1fr; align-items: start; gap: var(--space-2); font-size: var(--step--1); }
+  .consent-field input { width: var(--tap); height: var(--tap); accent-color: var(--ink); }
+  .legal-pending, .subscription-form__mock { font-size: var(--step--1); }
+  .legal-pending strong { display: inline-block; margin-bottom: var(--space-2); }
+  .subscription-form__mock { color: var(--ink-mute); }
+  .form-error { padding: var(--space-2); border-inline-start: var(--rule-heavy) solid var(--alert); color: var(--ink); }
+  .form-status { min-height: var(--step-1); }
+  .subscription-demo { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .subscription-demo button { min-height: var(--tap); padding: var(--space-2); border: var(--rule) solid var(--ink); border-radius: var(--radius-ui); background: var(--paper); color: var(--ink); }
+  .subscription-demo button:hover { background: var(--ink); color: var(--paper); }
+  .subscription-form--compact { grid-template-columns: minmax(0, 1fr); }
+  .subscription-form--compact .subscription-demo { display: none; }
+</style>

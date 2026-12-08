@@ -1,0 +1,15 @@
+---
+interface Props { as?: 'span' | 'strong' | 'time'; enter?: boolean; class?: string }
+const { as: Tag = 'span', enter = false, class: className = '' } = Astro.props;
+---
+<Tag class:list={['mark-band', enter && 'mark-band--enter', className]}><slot /></Tag>
+
+<style>
+  @keyframes mark-swipe {
+    from { -webkit-clip-path: inset(0 100% 0 0); clip-path: inset(0 100% 0 0); }
+    to { -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mark-band--enter { display: inline-block; animation: mark-swipe var(--dur-slow) var(--ease-out) both; }
+  }
+</style>

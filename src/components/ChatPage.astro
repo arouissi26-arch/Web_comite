@@ -1,0 +1,113 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from './Container.astro';
+import Heading from './Heading.astro';
+import { siteCopy } from '../i18n/site-copy';
+import { type Locale } from '../i18n/routes';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = siteCopy[locale];
+const chatCopy = {
+  about: copy.aboutRole, process: copy.process, pending: copy.requirementsPending,
+  politicalGuard: copy.chatPoliticalGuard, legalGuard: copy.chatLegalGuard, unknown: copy.chatUnknown,
+};
+---
+<BaseLayout locale={locale} routeKey="chat">
+  <main id="main" class="chat-page">
+    <Container class="chat-page__intro">
+      <p class="section-label">05 — {copy.pageTitle.chat}</p>
+      <Heading level={1} size="step-4">{copy.pageTitle.chat}</Heading>
+    </Container>
+    <Container>
+      <section class="chat-disclosure" aria-label={copy.chatTransparency}>
+        <p class="chat-disclosure__title">{copy.chatTransparency}</p>
+        <p>{copy.chatScope}</p>
+        <span class="chat-mode">{copy.chatMode}</span>
+      </section>
+      <section class="chat-transcript" aria-label={locale === 'ca' ? 'Conversació' : 'Conversación'} data-chat-log aria-live="polite">
+        <p class="chat-transcript__empty" data-chat-empty>{copy.chatPrompt}</p>
+      </section>
+      <div class="chat-suggestions" aria-label={locale === 'ca' ? 'Preguntes suggerides' : 'Preguntas sugeridas'}>
+        <button type="button" data-suggestion="0">{copy.chatQuestion1}</button>
+        <button type="button" data-suggestion="1">{copy.chatQuestion2}</button>
+        <button type="button" data-suggestion="2">{copy.chatQuestion3}</button>
+      </div>
+      <form class="chat-form" data-chat-form data-locale={locale} data-copy={JSON.stringify(chatCopy)}>
+        <label class="sr-only" for={`chat-question-${locale}`}>{copy.chatPlaceholder}</label>
+        <textarea id={`chat-question-${locale}`} class="input chat-form__input" name="question" rows="2" required placeholder={copy.chatPlaceholder}></textarea>
+        <button class="button chat-form__send" type="submit">{copy.chatSend}</button>
+      </form>
+      <p class="chat-form__note">{copy.chatTransparency}</p>
+    </Container>
+  </main>
+</BaseLayout>
+
+<script>
+  import { MockChatProvider } from '../services/chat-provider';
+  import { siteCopy } from '../i18n/site-copy';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-chat-form]')) {
+    const locale = form.dataset.locale === 'es' ? 'es' : 'ca';
+    const copy = siteCopy[locale];
+    const provider = new MockChatProvider(JSON.parse(form.dataset.copy ?? '{}'));
+    const textarea = form.querySelector<HTMLTextAreaElement>('textarea');
+    const log = document.querySelector<HTMLElement>('[data-chat-log]');
+    const empty = log?.querySelector<HTMLElement>('[data-chat-empty]');
+    const addMessage = (role: 'user' | 'assistant', text: string) => {
+      if (!log) return;
+      empty?.remove();
+      const article = document.createElement('article');
+      article.className = `chat-message chat-message--${role}`;
+      const label = document.createElement('span');
+      label.className = 'chat-message__role';
+      label.textContent = role === 'user' ? copy.yourMessage : copy.aiMessage;
+      const body = document.createElement('p');
+      body.className = 'chat-message__text';
+      body.textContent = text;
+      article.append(label, body);
+      log.append(article);
+    };
+    const ask = async (question: string) => {
+      const clean = question.trim();
+      if (!clean) return;
+      addMessage('user', clean);
+      if (textarea) textarea.value = '';
+      const answer = await provider.reply(clean);
+      addMessage('assistant', answer);
+    };
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (textarea) void ask(textarea.value);
+    });
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-suggestion]')) {
+      button.addEventListener('click', () => {
+        const prompts = [copy.chatQuestion1, copy.chatQuestion2, copy.chatQuestion3];
+        const prompt = prompts[Number(button.dataset.suggestion)];
+        if (prompt && textarea) { textarea.value = prompt; void ask(prompt); }
+      });
+    }
+  }
+</script>
+
+<style>
+  :global(.chat-page__intro) { padding-block: var(--section-m); }
+  .chat-page > .container:not(.chat-page__intro) { padding-bottom: var(--section-m); }
+  .section-label { margin-bottom: var(--space-4); color: var(--ink-mute); font-size: var(--step--1); }
+  .chat-disclosure { display: grid; gap: var(--space-3); padding-block: var(--space-4); border-block: var(--rule-heavy) solid var(--ink); }
+  .chat-disclosure__title { font: var(--weight-ui) var(--step-0)/var(--leading-ui) 'Archivo', sans-serif; }
+  .chat-mode { justify-self: start; border: var(--rule) solid var(--ink); padding: var(--space-2) var(--space-3); font: var(--weight-ui) var(--step--1)/var(--leading-button) 'Archivo', sans-serif; }
+  .chat-transcript { min-height: var(--section-m); padding-block: var(--space-6); }
+  .chat-transcript__empty { color: var(--ink-mute); }
+  .chat-message { display: grid; gap: var(--space-2); max-width: var(--measure); padding-block: var(--space-4); border-bottom: var(--hairline) solid var(--ink); }
+  .chat-message--user { margin-inline-start: auto; text-align: end; }
+  .chat-message__role { font: var(--weight-ui) var(--step--1)/var(--leading-ui) 'Archivo', sans-serif; }
+  .chat-message__text { font-family: 'Newsreader', 'Newsreader fallback', Georgia, serif; }
+  .chat-suggestions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+  .chat-suggestions button { min-height: var(--tap); padding: var(--space-2) var(--space-3); border: var(--rule) solid var(--ink); border-radius: var(--radius-ui); background: transparent; color: var(--ink); }
+  .chat-suggestions button:hover { background: var(--ink); color: var(--paper); }
+  .chat-form { display: grid; gap: var(--space-3); }
+  .chat-form__input { resize: vertical; }
+  .chat-form__send { justify-self: start; }
+  .chat-form__note { margin-top: var(--space-4); color: var(--ink-mute); font-size: var(--step--1); }
+  @media (min-width: 768px) { .chat-form { grid-template-columns: 1fr auto; align-items: end; } }
+</style>

@@ -1,0 +1,22 @@
+---
+import Container from './Container.astro';
+import MarkBand from './MarkBand.astro';
+import { siteCopy } from '../i18n/site-copy';
+import type { Locale } from '../i18n/routes';
+interface Props { locale: Locale; date: string; href: string; demo?: boolean }
+const { locale, date, href, demo = false } = Astro.props;
+const copy = siteCopy[locale];
+---
+<aside id={demo ? undefined : 'global-urgency'} class="urgency-banner" aria-label={copy.alertBanner} data-demo-urgency={demo ? '' : undefined} data-demo-mode={demo ? 'true' : undefined} hidden={demo}>
+  <Container class="urgency-banner__inner">
+    <strong>{copy.alertBanner}</strong>
+    <a href={href}><span data-demo-banner-date={demo ? '' : undefined}><MarkBand>{date}</MarkBand></span><span>{copy.openRecord}</span></a>
+  </Container>
+</aside>
+
+<style>
+  .urgency-banner { background: var(--alert); color: var(--on-alert); border-bottom: var(--rule-heavy) solid var(--alert); }
+  :global(.urgency-banner__inner) { min-height: var(--tap); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding-block: var(--space-2); font-size: var(--step--1); }
+  .urgency-banner__inner a { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font-weight: var(--weight-ui); }
+  .urgency-banner .mark-band { color: var(--ink); }
+</style>

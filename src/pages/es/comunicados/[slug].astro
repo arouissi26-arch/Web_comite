@@ -1,0 +1,12 @@
+---
+import { getCollection } from 'astro:content';
+import ReleaseDetailPage from '../../../components/ReleaseDetailPage.astro';
+export async function getStaticPaths() {
+  const entries = await getCollection('comunicats');
+  const byKey = new Map<string, (typeof entries)[number]>();
+  for (const entry of entries) if (!byKey.has(entry.data.translationKey) || entry.data.language === 'es') byKey.set(entry.data.translationKey, entry);
+  return [...byKey.values()].map((entry) => ({ params: { slug: entry.data.slug }, props: { slug: entry.data.slug } }));
+}
+const { slug } = Astro.props;
+---
+<ReleaseDetailPage locale="es" slug={slug} />

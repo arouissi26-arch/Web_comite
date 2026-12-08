@@ -1,0 +1,61 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check tokens, content, tests, lint and types
+        run: |
+          npm run check:tokens
+          npm run validate:content
+          npm run test
+          npm run lint
+          npm run typecheck
+      - name: Build for the repository Pages path
+        run: npm run build
+        env:
+          PUBLIC_SITE_URL: https://arouissi26-arch.github.io
+          PUBLIC_BASE_PATH: /Web_comite
+          PUBLIC_DEPLOY_ENV: production
+          PUBLIC_ALLOW_DEMO_STATES: 'false'
+      - name: Keep Astro assets on GitHub Pages
+        run: touch dist/.nojekyll
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
