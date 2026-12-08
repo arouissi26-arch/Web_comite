@@ -1,0 +1,99 @@
+---
+/**
+ * BaseLayout — punt d'entrada de TOTES les pàgines.
+ * lang + hreflang recíproc (des del mapa de rutes) + meta + skip link +
+ * preload de fonts. Cap estil propi: només composa.
+ */
+import '../styles/base.css'; // declara l'ordre de capes (primer!)
+import '../styles/reset.css';
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+
+// Fonts autoalojades (fontsource). wdth d'Archivo = eixos wght+wdth junts.
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/newsreader/wght.css';
+import '@fontsource-variable/newsreader/wght-italic.css';
+
+// Preload dels 2 woff2 de text principal (pressupost màxim: 2).
+import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import newsreaderLatin from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url';
+
+import { DEFAULT_LOCALE, STRINGS, type Locale } from '../i18n';
+import { ROUTES, type PageKey } from '../routes';
+// Tokens en brut: d'aquí surt el theme-color (cap hex literal al fitxer).
+import tokensRaw from '../styles/tokens.css?raw';
+
+interface Props {
+  lang?: Locale;
+  title?: string;
+  description?: string;
+  /** Pàgina del mapa de rutes → hreflang recíproc + canonical. */
+  page?: PageKey;
+  noindex?: boolean;
+}
+
+const { lang = DEFAULT_LOCALE, title, description, page, noindex = false } =
+  Astro.props;
+
+const strings = STRINGS[lang];
+const site = Astro.site ?? new URL('https://ccv.example.org');
+const pageTitle = title ? `${title} — ${strings.siteName}` : strings.defaultTitle;
+const pageDescription = description ?? strings.defaultDescription;
+
+/* hreflang recíproc: versió ca/es de la mateixa pàgina + x-default → ca. */
+const alternates = page
+  ? [
+      { lang: 'ca', href: new URL(ROUTES[page].ca, site).href },
+      { lang: 'es', href: new URL(ROUTES[page].es, site).href },
+      // x-default: versió per defecte (català) d'aquesta mateixa pàgina.
+      { lang: 'x-default', href: new URL(ROUTES[page].ca, site).href },
+    ]
+  : [];
+
+const canonical = page
+  ? new URL(ROUTES[page][lang], site).href
+  : new URL(Astro.url.pathname, site).href;
+
+/* Imatge OG tipogràfica (1200×630) generada per scripts/generate-og.mjs. */
+const ogImage = new URL(`/og/${lang}.png`, site).href;
+
+/* --paper des de tokens.css (font única de veritat, sense hex al JSX). */
+const themeColor = tokensRaw.match(/--paper:\s*(#[0-9a-fA-F]{6})/)?.[1] ?? '';
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonical} />
+    {alternates.map((a) => (
+      <link rel="alternate" hreflang={a.lang} href={a.href} />
+    ))}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <!-- Preload selectiu: 2 woff2 màxim -->
+    <link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={newsreaderLatin} as="font" type="font/woff2" crossorigin />
+
+    <!-- Open Graph / Twitter (la previsualització a WhatsApp/Telegram usa OG) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={lang === 'ca' ? 'ca_ES' : 'es_ES'} />
+    <meta property="og:site_name" content={strings.siteName} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="theme-color" content={themeColor} />
+  </head>
+  <body>
+    <a class="skip-link" href="#contingut">{strings.skipLink}</a>
+    <slot />
+  </body>
+</html>

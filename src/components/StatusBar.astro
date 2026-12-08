@@ -1,0 +1,126 @@
+---
+/**
+ * StatusBar — barra d'estat sota la capçalera: estat + data + properes
+ * dates (wireframe). Si l'estat ve de simulació (?sim / CCV_SIM), porta
+ * l'etiqueta «SIMULAT» per a no confondre amb dades reals.
+ * Actualització: a cada càrrega de pàgina (estàtic; sense pol·lució).
+ */
+import Container from './Container.astro';
+import StatusStamp from './StatusStamp.astro';
+import type { HeroState } from '../lib/hero-state';
+import { STAMPS, t, type Locale } from '../i18n';
+
+interface Props {
+  state: HeroState;
+  dateText: string | null;
+  /** Nombre de properes dates (o null → es mostra l'actualització). */
+  upcoming: number;
+  lastUpdate: string;
+  simMode?: boolean;
+  lang: Locale;
+}
+
+const { state, dateText, upcoming, lastUpdate, simMode = false, lang } = Astro.props;
+
+const stampState =
+  state === 'programada'
+    ? 'convocada'
+    : state === 'urgent'
+      ? 'urgent'
+      : state === 'encurs'
+        ? 'encurs'
+        : state === 'finalitzada'
+          ? 'finalitzada'
+          : state === 'cancelada'
+            ? 'cancelada'
+            : null;
+
+const stateText = stampState
+  ? STAMPS[lang][stampState]
+  : t('posterNoStrike', lang);
+
+const upcomingText =
+  upcoming > 0
+    ? `${upcoming} ${t(upcoming === 1 ? 'countUpcomingOne' : 'countUpcoming', lang)}`
+    : lastUpdate;
+---
+
+<div class="statusbar" aria-label={t('statusbarLabel', lang)}>
+  <Container>
+    <div class="statusbar__row">
+      <span class="statusbar__item statusbar__state">
+        {stampState ? (
+          <StatusStamp state={stampState} lang={lang} small />
+        ) : (
+          <span class="statusbar__plain">{stateText}</span>
+        )}
+      </span>
+      <span class="statusbar__item statusbar__date u-tnum">
+        {dateText ?? '—'}
+      </span>
+      <span class="statusbar__item statusbar__count">{upcomingText}</span>
+      {simMode && (
+        <span class="statusbar__sim" title="Estat forçat per a la demostració">
+          SIMULAT
+        </span>
+      )}
+    </div>
+  </Container>
+</div>
+
+<style>
+  .statusbar {
+    background: var(--paper-mute);
+    border-bottom: var(--rule) solid var(--ink);
+    color: var(--ink);
+  }
+
+  .statusbar__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    min-height: 2.25rem;
+    padding-block: 0.375rem;
+    font-size: 0.875rem;
+  }
+
+  .statusbar__item {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .statusbar__state {
+    font-weight: 700;
+  }
+
+  .statusbar__date {
+    color: var(--ink-soft);
+  }
+
+  .statusbar__count {
+    color: var(--ink-soft);
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .statusbar__sim {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--mark);
+    color: var(--ink);
+    border-radius: var(--radius-ui);
+    padding: 0.125rem 0.375rem;
+  }
+
+  /* En estret, l'actualització passa a línia pròpia. */
+  @media (max-width: 30em) {
+    .statusbar__count {
+      margin-left: 0;
+      flex-basis: 100%;
+      text-align: left;
+    }
+  }
+</style>

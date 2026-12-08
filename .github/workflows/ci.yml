@@ -1,0 +1,35 @@
+# CI del contracte visual + build. Executa, en aquest ordre:
+#   check:tokens (sense hex fora de tokens.css + contrastos WCAG)
+#   lint (ESLint) · typecheck (astro check) · build (astro build)
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instal·la dependències
+        run: npm ci
+
+      - name: Tokens (hex + contrastos)
+        run: npm run check:tokens
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build

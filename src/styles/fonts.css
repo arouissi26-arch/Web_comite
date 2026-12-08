@@ -1,0 +1,56 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   CCV · TIPOGRAFIES — autoalojades via @fontsource (node_modules).
+   Cap petició a servidors de Google (RGPD) ni a CDNs de tercers.
+
+   FITXERS I VERIFICACIÓ PRÈVIA (fontTools, 2026-12):
+   · Archivo Variable tall «wdth» → UN fitxer conté wght 100–900 I
+     wdth 62–125 (per tant, un sol @font-face permet titulares condensats
+     800–900 i UI a 100% de amplada). Feature `tnum` present → no cal
+     tercera família mono per a la cuenta enrere.
+   · Newsreader Variable tall «wght» → 200–800, `tnum` present.
+   · Cobertura ca/es verificada: à è é í ò ó ú ç ï ü ñ · (U+00B7) al subset
+     «latin»; ŀ (U+0140) al subset «latin-ext» → «paral·lel» i «paralŀlel»
+     OK. Els subsets vietnamita de fontsource mai es descarreguen
+     (unicode-range) però queden declarats: cap cost si no s'usen.
+   · font-display: swap (ve CSS fontsource). Preload: com a MÀXIM 2 woff2,
+     els dos de la pàgina (BaseLayout): Archivo latin i Newsreader latin.
+
+   FALLBACKS AMB MÈTRIQUES AJUSTADES (CLS ≤ 0,1):
+   Les dues famílies tenen un fallback local amb size-adjust /
+   ascent-override / descent-override / line-gap-override calculats per
+   igualar les mètriques de la família real (fórmula de fontaine:
+   size-adjust = amplada mitjana ponderada (xWidthAvg) primària / fallback;
+   overrides = mètriques primàries ÷ size-adjust). Valors calculats amb
+   fontTools sobre els fitxers woff2 i les mètriques Arial (Arimo) i
+   Times New Roman (Tinos). No els toquis a mà: recalcula i anota-ho a
+   DESIGN.md si canvies de tipografia.
+     Archivo  → local('Arial')…         size-adjust: 98.30%
+     Newsreader → local('Times New Roman')… size-adjust: 105.58%
+
+   NOTA: al rebotar, els caràcters es resolen per aquest ordre de pila:
+   família real → fallback local ajustat → genèrica (sans/serif).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: 'Archivo Fallback';
+  src:
+    local('Arial'),
+    local('Helvetica'),
+    local('Liberation Sans');
+  size-adjust: 98.3%;
+  ascent-override: 89.32%;
+  descent-override: 21.36%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Newsreader Fallback';
+  src:
+    local('Times New Roman'),
+    local('Tinos'),
+    local('Liberation Serif');
+  size-adjust: 105.58%;
+  ascent-override: 69.62%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+}

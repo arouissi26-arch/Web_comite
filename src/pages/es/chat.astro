@@ -1,0 +1,341 @@
+---
+/**
+ * Chat con IA — espejo de /ca/xat/: bloque de TRANSPARENCIA permanente
+ * (art. 50.1), ámbito cerrado, sin burbujas ni avatares (alineación +
+ * filete + etiqueta IA/Tu), chips de preguntas, guardrails visibles
+ * (persuasión política y asesoramiento legal → rechazo), indicador
+ * «modo simulado». Proveedor: ChatProvider + LocalSimulator.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+import Button from '../../components/Button.astro';
+
+const lang = 'es';
+
+const chips = [
+  '¿Qué hace esta web?',
+  '¿Dónde encuentro los comunicados?',
+  '¿Cómo me suscribo a avisos?',
+  '¿Qué es el calendario de huelgas?',
+];
+---
+
+<SiteLayout lang={lang} page="xat" title="Chat con IA">
+  <PageHeader
+    title="Chat con IA"
+    lead="Pregunta por el contenido de esta web. Es un sistema automático: no es una persona y no puede decidir nada por ti."
+  />
+
+  <Container>
+    <section class="transparencia" aria-label="Transparencia del chat">
+      <h2 class="transparencia__t">Transparencia (art. 50.1)</h2>
+      <ul class="transparencia__list">
+        <li>
+          <strong>Quién habla:</strong> un sistema de inteligencia
+          artificial, no una persona ni la comisión.
+        </li>
+        <li>
+          <strong>Ámbito cerrado:</strong> solo informa del contenido de esta
+          web (calendario, comunicados, mapa, suscripción).
+        </li>
+        <li>
+          <strong>No decide:</strong> no llama a votar, no da consejos
+          personales, políticos ni legales.
+        </li>
+        <li>
+          <strong>Datos:</strong> las preguntas no se guardan en esta fase
+          (simulación local en tu navegador).
+        </li>
+      </ul>
+    </section>
+
+    <div class="xat">
+      <p class="xat__mode" data-xat-mode>
+        <span class="xat__mode-dot" aria-hidden="true"></span>
+        Modo simulado · nada sale de tu navegador
+      </p>
+
+      <p class="xat__guardrails">
+        Este chat <strong>no hace campaña</strong> ni
+        <strong>asesoramiento legal</strong>: si lo pides, lo rechazará.
+      </p>
+
+      <ul class="xat__log" role="log" aria-live="polite" aria-label="Conversación" data-xat-log>
+        <li class="msg msg--ia">
+          <span class="msg__who">IA</span>
+          <p class="msg__text">
+            Hola. Puedo explicarte cómo funciona esta web: calendario,
+            comunicados, mapa y suscripción. ¿Qué quieres saber?
+          </p>
+        </li>
+      </ul>
+
+      <div class="xat__chips" data-xat-chips>
+        {
+          chips.map((c) => (
+            <button type="button" class="xat__chip" data-chip={c}>
+              {c}
+            </button>
+          ))
+        }
+      </div>
+
+      <form class="xat__form" data-xat-form>
+        <label class="xat__label" for="xat-input">Tu pregunta</label>
+        <div class="xat__row">
+          <input
+            class="xat__input"
+            id="xat-input"
+            name="prompt"
+            type="text"
+            autocomplete="off"
+            maxlength="300"
+            required
+            aria-describedby="xat-help"
+          />
+          <Button type="submit">Enviar</Button>
+        </div>
+        <p class="xat__help" id="xat-help">
+          Enter para enviar. Las respuestas son automáticas y pueden
+          equivocarse: ante la duda, mira el calendario o los comunicados.
+        </p>
+      </form>
+    </div>
+  </Container>
+</SiteLayout>
+
+<script>
+  import { LocalSimulator, missatgeError } from '../../lib/chat/simulator';
+  import type { ChatMessage } from '../../lib/chat/provider';
+
+  const provider = new LocalSimulator();
+  const log = document.querySelector<HTMLElement>('[data-xat-log]');
+  const form = document.querySelector<HTMLFormElement>('[data-xat-form]');
+  const input = document.querySelector<HTMLInputElement>('#xat-input');
+  const chips = document.querySelectorAll<HTMLButtonElement>('[data-chip]');
+
+  const history: ChatMessage[] = [];
+
+  function addMessage(role: 'ia' | 'tu', text: string): void {
+    if (!log) return;
+    const li = document.createElement('li');
+    li.className = `msg msg--${role}`;
+    const who = document.createElement('span');
+    who.className = 'msg__who';
+    who.textContent = role === 'ia' ? 'IA' : 'Tú';
+    const p = document.createElement('p');
+    p.className = 'msg__text';
+    p.textContent = text;
+    li.append(who, p);
+    log.append(li);
+    li.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function send(prompt: string): Promise<void> {
+    const text = prompt.trim();
+    if (!text) return;
+    addMessage('tu', text);
+    history.push({ role: 'tu', text });
+    try {
+      const reply = await provider.send(history, text);
+      history.push({ role: 'ia', text: reply.text });
+      addMessage('ia', reply.text);
+    } catch {
+      addMessage('ia', missatgeError('es'));
+    }
+  }
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!input) return;
+    void send(input.value);
+    input.value = '';
+    input.focus();
+  });
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const value = chip.dataset.chip ?? '';
+      if (input) input.value = value;
+      void send(value);
+      if (input) input.value = '';
+    });
+  });
+</script>
+
+<style>
+  .transparencia {
+    background: var(--paper-mute);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-0);
+    padding: var(--space-4) var(--space-5);
+    margin-top: var(--space-6);
+    max-width: 52rem;
+  }
+
+  .transparencia__t {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: 700;
+    margin: 0 0 var(--space-3);
+    color: var(--ink);
+  }
+
+  .transparencia__list {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    max-width: 70ch;
+  }
+
+  .xat {
+    max-width: 46rem;
+    margin: var(--space-6) 0 var(--space-10);
+  }
+
+  .xat__mode {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    background: var(--mark);
+    border-radius: var(--radius-ui);
+    padding: 0.25rem 0.5rem;
+  }
+
+  .xat__mode-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--ink);
+    border-radius: 0;
+  }
+
+  .xat__guardrails {
+    margin: 0 0 var(--space-5);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+    border-left: var(--rule) solid var(--ink);
+    padding-left: var(--space-3);
+    max-width: 60ch;
+  }
+
+  .xat__log {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--rule-heavy) solid var(--ink);
+  }
+
+  .msg {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .msg--tu {
+    background: var(--paper-mute);
+  }
+
+  .msg__who {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--ink);
+    padding-top: 0.15rem;
+  }
+
+  .msg--ia .msg__who {
+    color: var(--ink-mute);
+  }
+
+  .msg__text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    max-width: 60ch;
+  }
+
+  .xat__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  .xat__chip {
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+    padding: 0.375rem 0.75rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+
+  .xat__chip:hover {
+    background: var(--paper-mute);
+  }
+
+  .xat__form {
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: var(--rule) solid var(--ink);
+  }
+
+  .xat__label {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    margin-bottom: var(--space-1);
+    color: var(--ink);
+  }
+
+  .xat__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .xat__input {
+    flex: 1 1 16rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+  }
+
+  .xat__input:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .xat__help {
+    margin: var(--space-3) 0 0;
+    font-size: 0.8125rem;
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+    max-width: 60ch;
+  }
+</style>

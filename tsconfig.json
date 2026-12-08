@@ -1,0 +1,13 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist", "node_modules"],
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    /* TSX d'illes Preact (@astrojs/preact). Les .astro no ho fan servir. */
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  }
+}

@@ -1,0 +1,98 @@
+---
+/**
+ * Registre de canvis — historial públic de la web (mateixa filosofia que
+ * els comunicats: res canvia en silenci). Entrades escrites a mà al codi.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+
+const lang = 'ca';
+
+const canvis = [
+  {
+    data: '2026-12-07',
+    versio: 'v0.2',
+    text: 'Web completa: capçalera, navegació, menú, barra d’estat, banner d’urgència, peu i totes les pàgines (ca/es).',
+  },
+  {
+    data: '2026-12-07',
+    versio: 'v0.1',
+    text: 'Sistema visual aprovat (tokens, tipografia, hero-cartel, espècimen).',
+  },
+  {
+    data: '2026-12-06',
+    versio: 'v0.0',
+    text: 'Repositori i estructures inicials.',
+  },
+];
+---
+
+<SiteLayout lang={lang} page="registreCanvis" title="Registre de canvis">
+  <PageHeader
+    title="Registre de canvis"
+    lead="Tot el que canvia en aquesta web, amb data. Mateixa regla que els comunicats: res en silenci."
+  />
+
+  <Container>
+    <ol class="rc">
+      {
+        canvis.map((c) => (
+          <li class="rc__row">
+            <span class="rc__date u-tnum">{c.data}</span>
+            <span class="rc__v u-tnum">{c.versio}</span>
+            <span class="rc__text">{c.text}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </Container>
+</SiteLayout>
+
+<style>
+  .rc {
+    list-style: none;
+    margin: var(--space-6) 0 var(--space-10);
+    padding: 0;
+    border-top: var(--rule-heavy) solid var(--ink);
+    max-width: 58rem;
+  }
+
+  .rc__row {
+    display: grid;
+    grid-template-columns: 6.5rem 3.5rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: var(--rule) solid var(--ink);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+  }
+
+  .rc__date {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  .rc__v {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.8125rem;
+    color: var(--mark);
+  }
+
+  .rc__text {
+    color: var(--ink);
+  }
+
+  @media (max-width: 30em) {
+    .rc__row {
+      grid-template-columns: 6.5rem 1fr;
+    }
+
+    .rc__text {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

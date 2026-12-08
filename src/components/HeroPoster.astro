@@ -1,0 +1,534 @@
+---
+/**
+ * HeroPoster — EL CARTEL DE ESTADO (element memorable del sistema).
+ * Composició ASIMÈTRICA: xifres gegants a l'esquerra; sel·lo, dades i CTA
+ * a la columna dreta (a partir de 700 px d'amplada de contenidor, via
+ * container query — per tant, funciona igual dins un marc de 390 o de 1440).
+ * La banda de marcador va A SANGRE al peu del cartell i travessa la data.
+ *
+ * Máquina d'estats (data-state):
+ *   programada  → paper + stamp CONVOCADA
+ *   urgent      → cartell invertit a --alert (<48 h) + stamp URGENT
+ *   encurs      → cartell invertit a tinta + stamp EN CURS
+ *   finalitzada → paper, text --ink-mute + stamp FINALITZADA
+ *   cancelada   → paper, data TACHADA + stamp CANCEL·LADA
+ *   sense       → sense xifres ni stamp: "Sense convocatòria"
+ *
+ * Contingut: dades de mostra per a l'espècim; a la pàgina real vindran
+ * del calendari. Les xifres van tabulars i amb alçada de línia reservada
+ * perquè el swap de font no mogui res (CLS).
+ */
+import { DEFAULT_LOCALE, t, type Locale } from '../i18n';
+import StatusStamp from './StatusStamp.astro';
+import MarkBand from './MarkBand.astro';
+import Button from './Button.astro';
+
+export type PosterState =
+  | 'programada'
+  | 'urgent'
+  | 'encurs'
+  | 'finalitzada'
+  | 'cancelada'
+  | 'sense';
+
+interface Props {
+  state: PosterState;
+  lang?: Locale;
+  /** Dada clau: data escrita (anirà dins la banda de marcador). */
+  date?: string;
+  /** Xifres gegants del cartell ("03", "AVUI", "12.12"). */
+  digits?: string;
+  /** Unitat o línia secundària sota les xifres. */
+  unit?: string;
+  /** Compte enrere secundari (tabular). */
+  countdown?: string;
+  time?: string;
+  place?: string;
+  convener?: string;
+  ctaHref?: string;
+  /** Estat sense: línia de darrera actualització (data de build). */
+  note?: string;
+  /** Etiqueta pròpia del CTA («Subscripció» a l'estat sense). */
+  ctaLabel?: string;
+  /** ISO de l'objectiu → activa l'illa cc-countdown (compte al minut). */
+  countdownTarget?: string;
+  class?: string;
+}
+
+const {
+  state,
+  lang = DEFAULT_LOCALE,
+  date,
+  digits,
+  unit,
+  countdown,
+  time,
+  place,
+  convener,
+  ctaHref = '#calendari',
+  note,
+  ctaLabel,
+  countdownTarget,
+  class: className,
+} = Astro.props;
+
+const s = {
+  days: t('posterDays', lang),
+  until: t('posterUntil', lang),
+  now: t('posterNow', lang),
+  startsAt: t('posterStartsAt', lang),
+  ended: t('posterEnded', lang),
+  cancelled: t('posterCancelled', lang),
+  noStrike: t('posterNoStrike', lang),
+  noStrikeSub: t('posterNoStrikeSub', lang),
+  cta: t('posterCta', lang),
+  convener: t('posterConvener', lang),
+  time: t('posterTime', lang),
+  place: t('posterPlace', lang),
+};
+
+/** Estats amb sel·lo oficial (sense no en porta). */
+const stampState =
+  state === 'programada'
+    ? 'convocada'
+    : state === 'urgent'
+      ? 'urgent'
+      : state === 'encurs'
+        ? 'encurs'
+        : state === 'finalitzada'
+          ? 'finalitzada'
+          : state === 'cancelada'
+            ? 'cancelada'
+            : null;
+---
+
+<article
+  class:list={['poster', `poster--${state}`, className]}
+  data-state={state}
+>
+  <div class="poster__main">
+    <div class="poster__lead">
+      {
+        state === 'sense' ? (
+          <p class="poster__word">{s.noStrike}</p>
+        ) : (
+          <p class="poster__digits u-tnum">{digits}</p>
+        )
+      }
+      {
+        state === 'sense' || unit ? (
+          <p class="poster__unit">
+            {state === 'sense' ? s.noStrikeSub : unit}
+          </p>
+        ) : null
+      }
+      {
+        state === 'sense' && note && (
+          <p class="poster__note u-tnum">{note}</p>
+        )
+      }
+      {
+        state !== 'sense' && countdown && (
+          <p class="poster__countdown u-tnum">
+            {countdownTarget ? (
+              <cc-countdown
+                data-target={countdownTarget}
+                data-locale={lang}
+                data-now-label={t('nowLabel', lang)}
+              >
+                {countdown}
+              </cc-countdown>
+            ) : (
+              countdown
+            )}
+          </p>
+        )
+      }
+    </div>
+
+    <div class="poster__side">
+      {stampState && <StatusStamp state={stampState} lang={lang} />}
+      <dl class="poster__data">
+        {
+          time && (
+            <>
+              <dt>{s.time}</dt>
+              <dd class="u-tnum">{time}</dd>
+            </>
+          )
+        }
+        {
+          place && (
+            <>
+              <dt>{s.place}</dt>
+              <dd>{place}</dd>
+            </>
+          )
+        }
+        {
+          convener && (
+            <>
+              <dt>{s.convener}</dt>
+              <dd>{convener}</dd>
+            </>
+          )
+        }
+      </dl>
+      {(state !== 'sense' || ctaLabel) && (
+        <Button href={ctaHref} variant="outline">
+          {ctaLabel ?? s.cta}
+        </Button>
+      )}
+    </div>
+  </div>
+
+  {
+    state !== 'sense' && (
+      <MarkBand bleed class="poster__band">
+        <span
+          class:list={['poster__date', state === 'cancelada' && 'is-struck']}
+        >
+          {date}
+        </span>
+      </MarkBand>
+    )
+  }
+</article>
+
+<style>
+  /* ── Hero-cartel ────────────────────────────────────────────────────
+     Container query: el cartell es compon segons la seva pròpia amplada,
+     no segons la viewport (per això un mateix marc de 390 o 1440
+     munta la composició correcta). */
+  .poster {
+    container-name: poster;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    color: var(--ink);
+    border-top: var(--rule-heavy) solid var(--ink);
+    border-bottom: var(--rule) solid var(--ink);
+    border-radius: var(--radius-0);
+  }
+
+  .poster__main {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    padding-block: var(--space-8);
+    /* Relatiu al contenidor (cqw), no al viewport: veure tokens --poster-*. */
+    padding-inline: var(--poster-pad);
+    max-width: var(--max-w);
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  .poster__lead {
+    min-width: 0;
+  }
+
+  /* Xifres gegants: Archivo wdth 65, pes 900, alçada reservada. */
+  .poster__digits {
+    font-family: var(--font-display);
+    font-weight: var(--w-poster);
+    font-stretch: var(--wdth-poster);
+    font-size: var(--poster-digit);
+    line-height: var(--leading-poster);
+    letter-spacing: var(--tracking-poster);
+    font-variant-numeric: tabular-nums;
+    /* Reserva d'alçada: 3 dígitos caben a 320 px; el swap no mou res. */
+    min-height: calc(var(--poster-digit) * var(--leading-poster));
+  }
+
+  /* EN CURS: la paraula «AVUI» amb mida pròpia (més gran que --poster-word). */
+  .poster--encurs .poster__digits {
+    font-size: var(--poster-avui);
+    min-height: calc(var(--poster-avui) * var(--leading-poster));
+  }
+
+  .poster__word {
+    font-family: var(--font-display);
+    font-weight: var(--w-poster);
+    font-stretch: var(--wdth-poster);
+    font-size: var(--poster-word);
+    line-height: var(--leading-poster);
+    letter-spacing: var(--tracking-poster);
+    color: inherit;
+    max-width: none;
+  }
+
+  .poster__unit {
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-stretch: var(--wdth-ui);
+    font-size: var(--poster-unit);
+    line-height: var(--leading-ui);
+    margin-top: var(--space-3);
+    max-width: none;
+    color: inherit;
+  }
+
+  .poster__countdown {
+    font-family: var(--font-display);
+    font-weight: var(--w-ui-strong);
+    font-stretch: var(--wdth-ui);
+    font-size: var(--poster-countdown);
+    line-height: var(--leading-ui);
+    margin-top: var(--space-4);
+    max-width: none;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Estat sense: darrera actualització (línia discreta). */
+  .poster__note {
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-stretch: var(--wdth-ui);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+    margin-top: var(--space-4);
+    max-width: none;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* L'illa cc-countdown és un element inline dins la línia: no canvia
+     l'alçada (reserva de línia del propi paràgraf → CLS 0). */
+  cc-countdown {
+    display: inline;
+  }
+
+  /* Columna dreta: sel·lo, dades, CTA. */
+  .poster__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
+  .poster__data {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    line-height: var(--leading-ui);
+  }
+
+  .poster__data dt {
+    font-weight: var(--w-ui);
+    font-stretch: var(--wdth-ui);
+    color: var(--ink-mute);
+  }
+
+  .poster__data dd {
+    margin: 0;
+    font-weight: var(--w-ui-strong);
+    font-stretch: var(--wdth-ui);
+    color: inherit;
+  }
+
+  /* Banda de marcador a sangre al peu: travessa la data.
+     (MarkBand és un component fill: select global, el CSS només es carrega
+     amb aquest component.) */
+  :global(.poster__band) {
+    margin-top: auto;
+  }
+
+  .poster__date {
+    font-family: var(--font-display);
+    font-weight: var(--w-heading);
+    font-stretch: var(--wdth-heading);
+    font-size: var(--poster-date);
+    line-height: var(--leading-ui);
+    letter-spacing: var(--tracking-heading);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Sel·lo dins el cartell: un graó més gran per a presència visual. */
+  .poster :global(.stamp) {
+    font-size: var(--step-0);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .poster__date.is-struck {
+    text-decoration: line-through;
+    text-decoration-thickness: var(--rule-heavy);
+  }
+
+  /* ── Estats de la màquina ─────────────────────────────────────────── */
+  /* URGENT (<48 h): el cartell s'inverteix a --alert; text blanc.
+     ATENCIÓ: tinta sobre alert NO passa 4.5:1 → tot text en --on-alert. */
+  .poster--urgent {
+    background: var(--alert);
+    color: var(--on-alert);
+    border-color: var(--ink);
+  }
+
+  .poster--urgent .poster__data dt {
+    color: var(--on-alert);
+  }
+
+  /* Sel·lo URGENT sobre fons alert: contorn blanc perquè es vegi.
+     StatusStamp/Button són fills: parts `:global()` (veure nota de band). */
+  .poster--urgent :global(.stamp--urgent) {
+    border-color: var(--on-alert);
+  }
+
+  /* CTA sobre alerta: contorn i text en blanc (5.0:1). */
+  .poster--urgent :global(.btn--outline) {
+    color: var(--on-alert);
+    border-color: var(--on-alert);
+  }
+
+  .poster--urgent :global(.btn--outline:hover) {
+    background: var(--on-alert);
+    color: var(--alert);
+  }
+
+  /* EN CURS: invertit a tinta. */
+  .poster--encurs {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .poster--encurs .poster__data dt {
+    color: var(--paper-mute);
+  }
+
+  .poster--encurs :global(.btn--outline) {
+    color: var(--paper);
+    border-color: var(--paper);
+  }
+
+  .poster--encurs :global(.btn--outline:hover) {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* FINALITZADA: tot en --ink-mute, només contorn. */
+  .poster--finalitzada {
+    color: var(--ink-mute);
+    border-top-color: var(--ink-mute);
+    border-bottom-color: var(--ink-mute);
+  }
+
+  .poster--finalitzada .poster__digits,
+  .poster--finalitzada .poster__unit,
+  .poster--finalitzada .poster__word {
+    color: var(--ink-mute);
+  }
+
+  /* CANCEL·LADA: data tachada (el sel·lo ja porta tachado). */
+  .poster--cancelada .poster__digits,
+  .poster--cancelada .poster__unit {
+    color: var(--ink-mute);
+  }
+
+  /* ── Composició asimètrica (contenidor ≥700 px) ───────────────────── */
+  @container poster (min-width: 700px) {
+    .poster__main {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+      gap: var(--gutter);
+      padding-block: var(--space-12);
+    }
+
+    .poster__side {
+      align-items: flex-end;
+      text-align: right;
+      padding-bottom: var(--space-2);
+    }
+
+    .poster__data {
+      justify-items: start;
+      text-align: left;
+    }
+
+    .poster__side :global(.stamp) {
+      align-self: flex-end;
+    }
+  }
+</style>
+
+<script>
+  /**
+   * cc-countdown — ISLA (custom element, sense framework): actualitza la
+   * frase de compte enrere + xifres + unitat cada minut (alineat al canvi
+   * de minut real). NO porta aria-live (informatiu; no interromp).
+   *
+   * En hosting estàtic l'estat del cartell i el banner <48 h es recalculen
+   * a cada càrrega de pàgina; aquesta illa només manté el compte literal
+   * viu mentre la pestanya sigui oberta.
+   */
+  import { formatRemaining } from '../lib/tz';
+  import { t, type Locale } from '../i18n';
+
+  class CCCountdown extends HTMLElement {
+    private timer: number | undefined;
+
+    connectedCallback(): void {
+      this.tick();
+      // Aliniat al següent canvi de minut (no un interval descoordinat).
+      const delay = 60_000 - (Date.now() % 60_000);
+      this.timer = window.setTimeout(() => {
+        this.tick();
+        this.schedule();
+      }, delay);
+    }
+
+    disconnectedCallback(): void {
+      if (this.timer !== undefined) window.clearTimeout(this.timer);
+    }
+
+    private schedule(): void {
+      const delay = 60_000 - (Date.now() % 60_000);
+      this.timer = window.setTimeout(() => {
+        this.tick();
+        this.schedule();
+      }, delay);
+    }
+
+    private tick(): void {
+      const targetIso = this.dataset.target;
+      if (!targetIso) return;
+      const locale = (this.dataset.locale ?? 'ca') as Locale;
+      const nowLabel = this.dataset.nowLabel ?? '';
+      const target = new Date(targetIso);
+      const now = new Date();
+
+      if (now.getTime() >= target.getTime()) {
+        this.textContent = nowLabel;
+        return;
+      }
+      this.textContent = formatRemaining(now, target, locale);
+
+      // Xifres + unitat del cartell (dies → hores → minuts), mateix càlcul
+      // que el SSR: la línia es reserva, així que no hi ha salt (CLS 0).
+      const poster = this.closest('.poster');
+      const digitsEl = poster?.querySelector('.poster__digits');
+      const unitEl = poster?.querySelector('.poster__unit');
+      if (!digitsEl || !unitEl) return;
+      const mins = Math.round((target.getTime() - now.getTime()) / 60_000);
+      if (mins >= 24 * 60) {
+        digitsEl.textContent = String(Math.floor(mins / (24 * 60))).padStart(2, '0');
+        unitEl.textContent = t('posterDays', locale);
+      } else if (mins >= 60) {
+        digitsEl.textContent = String(Math.floor(mins / 60)).padStart(2, '0');
+        unitEl.textContent = t('posterHours', locale);
+      } else {
+        digitsEl.textContent = String(mins).padStart(2, '0');
+        unitEl.textContent = t('posterMinutes', locale);
+      }
+    }
+  }
+
+  if (!customElements.get('cc-countdown')) {
+    customElements.define('cc-countdown', CCCountdown);
+  }
+</script>

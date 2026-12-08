@@ -1,0 +1,19 @@
+---
+/**
+ * Grid — graella responsiva del sistema: 4 col (<768) · 8 col (≥768) ·
+ * 12 col (≥1024), gutter i marges des de tokens. Ha d'anar DINS d'un
+ * Container (o d'una secció amb padding equivalent).
+ * Ubicació de peces: columna → classe utilitària .col-1… .col-12 (afegeix
+ * a utilities quan calgui; mai valors de columna fora de tokens).
+ */
+interface Props {
+  class?: string;
+  as?: 'div' | 'ul' | 'ol' | 'nav' | 'section';
+}
+
+const { class: className, as: Tag = 'div', ...rest } = Astro.props;
+---
+
+<Tag class:list={['grid', className]} {...rest}>
+  <slot />
+</Tag>

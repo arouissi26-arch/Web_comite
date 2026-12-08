@@ -1,0 +1,17 @@
+# Dependencias
+node_modules/
+
+# Build de Astro
+dist/
+.astro/
+
+# Logs y SO
+*.log
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Capturas temporales (no se versionan)
+tmp/

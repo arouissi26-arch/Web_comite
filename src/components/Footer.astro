@@ -1,0 +1,155 @@
+---
+/**
+ * Footer — wireframe: nav · legal · idioma + darrera actualització + correu.
+ * El correu real encara no existeix: es mostra com a camp PENDENT (mai
+ * inventem contactes). La data és la del build (estàtic).
+ */
+import { ROUTES, NAV } from '../routes';
+import { NAV_LABELS, t, type Locale } from '../i18n';
+import { SITE } from '../config/site';
+import { formatShortDate, formatTime } from '../lib/tz';
+import Container from './Container.astro';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const other: Locale = lang === 'ca' ? 'es' : 'ca';
+const now = new Date();
+const legalKeys = ['quiSom', 'privacitat', 'avisLegal', 'registreCanvis', 'subscripcio'] as const;
+---
+
+<footer class="footer">
+  <Container>
+    <div class="footer__grid">
+      <nav class="footer__col" aria-label={t('navLabel', lang)}>
+        <h2 class="footer__title">
+          {lang === 'ca' ? 'Navegació' : 'Navegación'}
+        </h2>
+        <ul>
+          {
+            NAV.map((item) => (
+              <li>
+                <a href={ROUTES[item.page][lang]}>{NAV_LABELS[lang][item.page]}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <nav class="footer__col" aria-label="Legal">
+        <h2 class="footer__title">Legal</h2>
+        <ul>
+          {
+            legalKeys.map((key) => (
+              <li>
+                <a href={ROUTES[key][lang]}>{NAV_LABELS[lang][key]}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div class="footer__col">
+        <h2 class="footer__title">Idioma</h2>
+        <p class="footer__lang">
+          <a href={ROUTES[NAV[0]?.page ?? 'home'][other]} hreflang={other} lang={other}>
+            {NAV_LABELS[other].home}
+          </a>
+        </p>
+        <p class="footer__update u-tnum">
+          {t('lastUpdate', lang)}{formatShortDate(now, lang)} · {formatTime(now, lang)}
+        </p>
+        <p class="footer__mail">
+          {lang === 'ca' ? 'Correu' : 'Correo'}:{' '}
+          {SITE.email ? (
+            <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          ) : (
+            <span class="footer__pending">Pendent</span>
+          )}
+        </p>
+      </div>
+    </div>
+
+    <p class="footer__legal">
+      {
+        lang === 'ca'
+          ? 'Web informativa. La informació oficial prové de les convocatòries i dels comunicats publicats amb el seu número.'
+          : 'Web informativa. La información oficial procede de las convocatorias y de los comunicados publicados con su número.'
+      }
+    </p>
+  </Container>
+</footer>
+
+<style>
+  .footer {
+    border-top: var(--rule-heavy) solid var(--ink);
+    background: var(--paper);
+    padding-block: var(--space-8) var(--space-6);
+    margin-top: var(--space-10);
+    color: var(--ink);
+  }
+
+  .footer__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+
+  /* Sense majúscules: les MAYÚSCULES són només de sel·los (DESIGN). */
+  .footer__title {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    margin: 0 0 var(--space-3);
+    color: var(--ink-mute);
+  }
+
+  .footer__col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .footer__col a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-size: 0.9375rem;
+  }
+
+  .footer__col a:hover {
+    color: var(--ink-soft);
+  }
+
+  .footer__lang,
+  .footer__update,
+  .footer__mail {
+    margin: 0 0 var(--space-2);
+    font-size: 0.9375rem;
+  }
+
+  .footer__pending {
+    color: var(--ink-mute);
+    font-style: italic;
+  }
+
+  .footer__legal {
+    margin: var(--space-6) 0 0;
+    padding-top: var(--space-4);
+    border-top: var(--rule) solid var(--ink);
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+    max-width: 60ch;
+  }
+
+  @media (min-width: 48em) {
+    .footer__grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

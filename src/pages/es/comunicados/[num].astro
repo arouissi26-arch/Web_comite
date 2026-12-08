@@ -1,0 +1,233 @@
+---
+/**
+ * Detalle de comunicado — DOCUMENTO A4 en castellano (espejo de
+ * /ca/comunicats/[num]/): cabecera oficial, cuerpo serif, registro de
+ * cambios SIEMPRE visible y botón de descarga con impresión (print CSS).
+ */
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import Container from '../../../components/Container.astro';
+import Button from '../../../components/Button.astro';
+import { ROUTES, comunicatPath } from '../../../routes';
+import { getComunicats } from '../../../lib/comunicats';
+import { formatShortDate, zonedToUtc } from '../../../lib/tz';
+import type { Locale } from '../../../i18n';
+
+export async function getStaticPaths() {
+  const list = await getComunicats();
+  return list.map((entry) => ({
+    params: { num: String(entry.data.num).padStart(3, '0') },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: import('astro:content').CollectionEntry<'comunicats'>;
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const lang: Locale = 'es';
+const numStr = String(data.num).padStart(3, '0');
+const header = `${numStr}/${data.curs}`;
+const url = new URL(comunicatPath(lang, data.num), Astro.site ?? 'https://ccv.example.org');
+const body = (entry.body ?? '').trim();
+---
+
+<SiteLayout
+  lang={lang}
+  page="comunicats"
+  title={`Comunicado núm. ${header}`}
+  description={data.titol}
+>
+  <Container>
+    <article class="doc">
+      <header class="doc__head">
+        <p class="doc__org">Comisión de Comunicación de Huelgas</p>
+        <p class="doc__num u-tnum">Comunicado núm. {header}</p>
+        <div class="doc__meta">
+          <span class="u-tnum">
+            {formatShortDate(zonedToUtc(`${data.data}T09:00`), lang)}
+          </span>
+        </div>
+      </header>
+
+      <h1 class="doc__title">{data.titol}</h1>
+
+      <div class="doc__body">
+        {
+          body.split('\n\n').map((p) => <p>{p}</p>)
+        }
+      </div>
+
+      <section class="doc__canvis" aria-labelledby="canvis-t">
+        <h2 id="canvis-t" class="doc__canvis-t">Registro de cambios</h2>
+        <ol class="doc__canvis-list">
+          {
+            data.canvis.map((c) => (
+              <li>
+                <span class="doc__canvis-data u-tnum">{c.data}</span>
+                <span>{c.text}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <footer class="doc__foot">
+        <div class="doc__actions no-print">
+          {
+            data.pdf ? (
+              <Button href={data.pdf} variant="solid">
+                Descargar (PDF)
+              </Button>
+            ) : (
+              <Button type="button" data-print>
+                Descargar (PDF)
+              </Button>
+            )
+          }
+          <a class="doc__back" href={ROUTES.comunicats[lang]}>
+            Todos los comunicados
+          </a>
+        </div>
+        <p class="doc__print-meta print-only u-tnum">
+          {url.href} · Comunicado núm. {header}
+        </p>
+      </footer>
+    </article>
+  </Container>
+</SiteLayout>
+
+<script>
+  document.querySelector('[data-print]')?.addEventListener('click', () => {
+    window.print();
+  });
+</script>
+
+<style>
+  .doc {
+    max-width: 48rem;
+    margin: var(--space-7) auto var(--space-10);
+    background: var(--paper);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-0);
+    padding: var(--space-7) var(--space-6);
+    color: var(--ink);
+  }
+
+  .doc__head {
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    padding-bottom: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+
+  .doc__org {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .doc__num {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .doc__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+  }
+
+  .doc__title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 700;
+    line-height: var(--leading-heading);
+    margin: 0 0 var(--space-5);
+    color: var(--ink);
+  }
+
+  .doc__body {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .doc__body p {
+    margin: 0 0 var(--space-4);
+  }
+
+  .doc__canvis {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: var(--rule) solid var(--ink);
+  }
+
+  .doc__canvis-t {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: 700;
+    margin: 0 0 var(--space-3);
+    color: var(--ink);
+  }
+
+  .doc__canvis-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+  }
+
+  .doc__canvis-list li {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: var(--space-3);
+  }
+
+  .doc__canvis-data {
+    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  .doc__foot {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: var(--rule) solid var(--ink);
+  }
+
+  .doc__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .doc__back {
+    color: var(--ink);
+    font-size: 0.9375rem;
+    text-underline-offset: 3px;
+  }
+
+  .doc__print-meta {
+    display: none;
+    margin: var(--space-4) 0 0;
+    font-size: 0.75rem;
+    color: var(--ink);
+  }
+</style>

@@ -1,0 +1,20 @@
+---
+/**
+ * Materialitza la ruta /ca/_sistema/…
+ *
+ * PER QUÈ EXISTEIX AQUEST FITXER: Astro ignora (per convenció) qualsevol
+ * fitxer de `src/pages/` que comença per `_`, així que `_sistema.astro`
+ * no genera ruta. Aquest dinàmic només declararia l'espècim:
+ *   getStaticPaths → '_sistema'
+ * Les pàgines reals (calendari.astro, comunicats.astro…) són fitxers
+ * estàtics i tenen PRIORITAT sobre aquest dinàmic: quan n'arribi alguna,
+ * es pot esborrar aquest fitxer si ja no cal.
+ */
+import Sistema from './_sistema.astro';
+
+export async function getStaticPaths() {
+  return [{ params: { seccio: '_sistema' } }];
+}
+---
+
+<Sistema />

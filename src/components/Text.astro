@@ -1,0 +1,20 @@
+---
+/**
+ * Text — paràgraf tipografiat del sistema.
+ *  - body  (per defecte) → Newsreader, mesura 62ch: text de comunicat.
+ *  - lede                 → Newsreader step-1, entradeta.
+ *  - meta                 → Archivo step--1, ink-mute, tabular (hores/dates).
+ *  - ui                   → Archivo step-0: text d'interfície en paràgraf.
+ */
+interface Props {
+  variant?: 'body' | 'lede' | 'meta' | 'ui';
+  as?: 'p' | 'div' | 'span' | 'li' | 'dd' | 'dt' | 'figcaption';
+  class?: string;
+}
+
+const { variant = 'body', as: Tag = 'p', class: className } = Astro.props;
+---
+
+<Tag class:list={['text', `text--${variant}`, className]}>
+  <slot />
+</Tag>

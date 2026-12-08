@@ -1,0 +1,38 @@
+{
+  "name": "ccv-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Web de la Comissió de Comunicació de Vagues (CCV) — institut de secundària de Barcelona",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "typecheck": "astro check",
+    "lint": "eslint .",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "test": "vitest run",
+    "og": "node scripts/generate-og.mjs",
+    "ci": "npm run check:tokens && npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.7",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "astro": "^7.4.1",
+    "leaflet": "^1.9.4",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@sparticuz/chromium": "^158.0.1",
+    "@types/leaflet": "^1.9.23",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "puppeteer-core": "^26.0.0",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

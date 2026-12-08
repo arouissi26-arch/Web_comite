@@ -1,0 +1,303 @@
+---
+/**
+ * Suscripción — espejo de /ca/subscripcio/: qué recibes + consentimiento
+ * + aviso <14 + estados double opt-in explicados. Formulario MOCK.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+import Button from '../../components/Button.astro';
+import { ROUTES } from '../../routes';
+
+const lang = 'es';
+---
+
+<SiteLayout lang={lang} page="subscripcio" title="Suscripción">
+  <PageHeader
+    title="Suscripción"
+    lead="Avisos cuando se publique una convocatoria nueva o un comunicado. Nada más: ni boletines ni seguimiento de terceras partes."
+  />
+
+  <Container>
+    <div class="subs">
+      <section class="subs__col" aria-labelledby="que-t">
+        <h2 id="que-t" class="subs__t">Qué recibirás</h2>
+        <ul class="subs__list">
+          <li>Un aviso por cada convocatoria nueva publicada en el calendario.</li>
+          <li>Un aviso por cada comunicado publicado (número correlativo).</li>
+          <li>Nada más: ningún correo promocional, ninguna cesión a terceras partes.</li>
+        </ul>
+
+        <h2 class="subs__t subs__t--sp">Cómo funciona (double opt-in)</h2>
+        <ol class="subs__steps">
+          <li>
+            <strong>1 · Pides</strong> — nos dejas tu correo y tu
+            consentimiento.
+          </li>
+          <li>
+            <strong>2 · Confirmas</strong> — te enviamos un correo de
+            confirmación; sin confirmar, no recibes nada (y no quedas
+            guardado/a).
+          </li>
+          <li>
+            <strong>3 · Recibes avisos</strong> — solo los avisos de 1 y 2.
+          </li>
+        </ol>
+        <p class="subs__pending">
+          <span class="pendent">Pendiente:</span> el servicio de correo real
+          (proveedor en la UE) aún no está conectado; este formulario simula
+          los estados.
+        </p>
+      </section>
+
+      <section class="subs__col" aria-labelledby="form-t">
+        <h2 id="form-t" class="subs__t">Alta</h2>
+        <form class="form" data-subs novalidate>
+          <div class="form__field">
+            <label class="form__label" for="s-email">Correo electrónico</label>
+            <input
+              class="form__input"
+              id="s-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              aria-describedby="s-email-err s-legal"
+            />
+            <p class="form__err" id="s-email-err" hidden>
+              Escribe un correo válido (ej.: nombre@dominio.es).
+            </p>
+          </div>
+
+          <label class="form__check" for="s-consent">
+            <input
+              id="s-consent"
+              name="consent"
+              type="checkbox"
+              required
+              aria-describedby="s-consent-err"
+            />
+            <span>
+              De acuerdo en recibir avisos de nueva convocatoria y comunicados.
+            </span>
+          </label>
+          <p class="form__err" id="s-consent-err" hidden>
+            Hace falta tu consentimiento para continuar.
+          </p>
+
+          <p class="form__legal" id="s-legal">
+            Aviso legal pendiente de aprobación. Si tienes menos de 14 años,
+            pide ayuda a un adulto con el alta: tú no puedes confirmarlo ahora
+            mismo. <a href={ROUTES.privacitat[lang]}>Más información</a>.
+          </p>
+
+          <div class="form__actions">
+            <Button type="submit">Quiero recibir avisos</Button>
+            <p class="form__ok" data-ok hidden role="status"></p>
+          </div>
+        </form>
+      </section>
+    </div>
+  </Container>
+</SiteLayout>
+
+<script>
+  import { MockSubscriptionService } from '../../lib/subscription';
+
+  const service = new MockSubscriptionService();
+  const form = document.querySelector<HTMLFormElement>('[data-subs]');
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = form.querySelector<HTMLInputElement>('#s-email');
+      const consent = form.querySelector<HTMLInputElement>('#s-consent');
+      const errEmail = document.getElementById('s-email-err');
+      const errConsent = document.getElementById('s-consent-err');
+      const ok = form.querySelector<HTMLElement>('[data-ok]');
+
+      const emailValid = email?.validity.valid ?? false;
+      if (errEmail) errEmail.hidden = emailValid;
+      email?.setAttribute('aria-invalid', emailValid ? 'false' : 'true');
+      const consentValid = consent?.checked ?? false;
+      if (errConsent) errConsent.hidden = consentValid;
+
+      if (!emailValid) {
+        email?.focus();
+        return;
+      }
+      if (!consentValid) {
+        consent?.focus();
+        return;
+      }
+
+      const result = await service.subscribe(email?.value ?? '', consentValid);
+      if (ok) {
+        ok.hidden = false;
+        ok.textContent = result.message;
+      }
+      form.reset();
+      email?.setAttribute('aria-invalid', 'false');
+    });
+  }
+</script>
+
+<style>
+  .subs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    padding-block: var(--space-7) var(--space-10);
+    max-width: 64rem;
+  }
+
+  .subs__t {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 700;
+    margin: 0 0 var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    color: var(--ink);
+  }
+
+  .subs__t--sp {
+    margin-top: var(--space-7);
+  }
+
+  .subs__list {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    max-width: 52ch;
+  }
+
+  .subs__steps {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    max-width: 54ch;
+  }
+
+  .subs__pending {
+    margin-top: var(--space-5);
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    max-width: 52ch;
+    line-height: var(--leading-body);
+  }
+
+  .pendent {
+    color: var(--ink-mute);
+    font-style: italic;
+    font-weight: 600;
+  }
+
+  .form__field {
+    margin-bottom: var(--space-4);
+  }
+
+  .form__label {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    margin-bottom: var(--space-1);
+    color: var(--ink);
+  }
+
+  .form__input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+  }
+
+  .form__input:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .form__input[aria-invalid='true'] {
+    border-color: var(--alert);
+    border-left-width: 4px;
+  }
+
+  .form__err {
+    margin: var(--space-1) 0 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+    border-left: var(--rule) solid var(--alert);
+    padding-left: var(--space-2);
+  }
+
+  .form__check {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    min-height: 2.75rem;
+  }
+
+  .form__check input {
+    margin-top: 0.2rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--ink);
+  }
+
+  .form__legal {
+    margin: var(--space-3) 0 var(--space-5);
+    font-size: 0.8125rem;
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+    max-width: 52ch;
+  }
+
+  .form__legal a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .form__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+
+  .form__ok {
+    margin: 0;
+    padding: var(--space-3);
+    background: var(--paper-mute);
+    border-top: var(--rule) solid var(--ink);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    max-width: 48ch;
+  }
+
+  @media (min-width: 48em) {
+    .subs {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-9);
+    }
+  }
+</style>

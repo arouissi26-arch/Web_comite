@@ -1,0 +1,23 @@
+---
+/**
+ * Input — camp de text/e-mail/telèfons. Farcit --paper-sunk, contorn 2 px,
+ * radi 2 px, alçada mínima 44 px. El focus el posa base.css (.input:focus).
+ * Per a text llarg, usar <textarea> amb les mateixes classes de sistema.
+ */
+interface Props {
+  type?: 'text' | 'email' | 'tel' | 'search' | 'url';
+  name?: string;
+  id?: string;
+  value?: string;
+  placeholder?: string;
+  required?: boolean;
+  autocomplete?: string;
+  'aria-invalid'?: boolean | 'true' | 'false';
+  'aria-describedby'?: string;
+  class?: string;
+}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<input class:list={['input', className]} {...rest} />

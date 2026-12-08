@@ -1,0 +1,87 @@
+---
+/**
+ * Avís legal — identitat del lloc (placeholder de domini) + estat pendent.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+
+const lang = 'ca';
+---
+
+<SiteLayout lang={lang} page="avisLegal" title="Avís legal">
+  <PageHeader
+    title="Avís legal"
+    lead="Qui és responsable d'aquesta web i sota quines condicions funciona."
+  />
+
+  <Container>
+    <article class="legal">
+      <p class="legal__pendent">
+        <strong>Pendent d'aprovació:</strong> identitat final i text legal
+        per revisar abans de publicar.
+      </p>
+
+      <h2 class="legal__t">Responsable</h2>
+      <p class="legal__p">
+        Comissió de Comunicació de Vagues del centre (nom legal del centre
+        <span class="pendent">pendent de confirmar</span>).
+      </p>
+
+      <h2 class="legal__t">Domini</h2>
+      <p class="legal__p u-tnum">https://ccv.example.org (placeholder)</p>
+
+      <h2 class="legal__t">Contingut</h2>
+      <p class="legal__p">
+        La web reproduïx convocatòries i comunicats amb la seva procedència.
+        Els textos d'exemple estan marcats com a tals i desapareixen amb
+        dades reals.
+      </p>
+
+      <h2 class="legal__t">Responsabilitat</h2>
+      <p class="legal__p">
+        Davant qualsevol discrepància entre aquesta web i el comunicat
+        oficial, mana el document oficial
+        <span class="pendent">(text complet pendent de redactar)</span>.
+      </p>
+    </article>
+  </Container>
+</SiteLayout>
+
+<style>
+  .legal {
+    max-width: 58ch;
+    padding-block: var(--space-7) var(--space-10);
+  }
+
+  .legal__pendent {
+    margin: 0 0 var(--space-6);
+    padding: var(--space-3);
+    background: var(--paper-mute);
+    border-left: var(--rule) solid var(--alert);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .legal__t {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    margin: var(--space-6) 0 var(--space-3);
+    color: var(--ink);
+  }
+
+  .legal__p {
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .pendent {
+    color: var(--ink-mute);
+    font-style: italic;
+    font-weight: 600;
+  }
+</style>

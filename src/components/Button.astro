@@ -1,0 +1,40 @@
+---
+/**
+ * Button — control d'acció. Radi 2 px, alçada mínima 44 px (tap target).
+ * variant:
+ *  - solid  → acció principal (relleno tinta)
+ *  - outline→ acció secundària (contorn)
+ *  - alert  → NOMÉS per a cta en mode urgència (<48 h)
+ * Sense píldores, sense ombres, sense icones genèriques: si cal una icona,
+ * passa-la com a slot SVG de traç quadrat 2 px.
+ */
+interface Props {
+  href?: string;
+  variant?: 'solid' | 'outline' | 'alert';
+  type?: 'button' | 'submit' | 'reset';
+  class?: string;
+  'aria-label'?: string;
+}
+
+const {
+  href,
+  variant = 'solid',
+  type = 'button',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const classes = ['btn', `btn--${variant}`, className];
+---
+
+{
+  href ? (
+    <a class:list={classes} href={href} {...rest}>
+      <slot />
+    </a>
+  ) : (
+    <button class:list={classes} type={type} {...rest}>
+      <slot />
+    </button>
+  )
+}

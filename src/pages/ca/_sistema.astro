@@ -1,0 +1,673 @@
+---
+/**
+ * /ca/_sistema — PÀGINA-ESPÈCIM del sistema de disseny.
+ * noindex + fora de qualsevol sitemap futur. NO és una pàgina pública:
+ * serveix per validar tipografia, paleta, sellos, botons, camps, marcador
+ * i els 6 estats del hero-cartel a 390 i 1440 ABANS de construir pàgines.
+ * Les ràtios de contrast es calculen en temps de build des de tokens.css.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/Container.astro';
+import Heading from '../../components/Heading.astro';
+import Text from '../../components/Text.astro';
+import Rule from '../../components/Rule.astro';
+import StatusStamp from '../../components/StatusStamp.astro';
+import MarkBand from '../../components/MarkBand.astro';
+import Button from '../../components/Button.astro';
+import Field from '../../components/Field.astro';
+import Input from '../../components/Input.astro';
+import HeroPoster from '../../components/HeroPoster.astro';
+import tokensRaw from '../../styles/tokens.css?raw';
+import { parseTokens, contrast, PAIRS } from '../../../scripts/color.mjs';
+
+const tokens = parseTokens(tokensRaw);
+
+/* Valors de token per a les etiquetes de la taula (documentació visible). */
+const tokenValue = (name: string): string =>
+  new RegExp(`${name}:\\s*([^;]+);`).exec(tokensRaw)?.[1]?.trim() ?? '—';
+
+const palette = [
+  ['--paper', 'fons base de pàgina'],
+  ['--paper-sunk', 'panells, inputs, files alternatives'],
+  ['--ink', 'text, regles gruixudes, superfície invertida'],
+  ['--ink-soft', 'text secundari'],
+  ['--ink-mute', 'metadades sobre paper'],
+  ['--paper-mute', 'metadades sobre tinta'],
+  ['--mark', 'RELLINEU rere el dada clau. Mai com a text'],
+  ['--alert', 'SOLO urgència real <48 h'],
+  ['--on-alert', 'text sobre --alert'],
+  ['--focus', 'anell de focus (→ --mark en superfícies invertides)'],
+] as const;
+
+const stampStates = [
+  'convocada',
+  'urgent',
+  'encurs',
+  'pendent',
+  'finalitzada',
+  'cancelada',
+] as const;
+
+/* Dades de mostra del cartell (a la pàgina real vindran del calendari). */
+const shared = {
+  date: 'divendres 12 de desembre',
+  time: '09:00 h',
+  place: 'Punt de concentració (veure mapa)',
+  convener: 'Sindicat d’Estudiants',
+};
+
+const posters = [
+  {
+    state: 'programada' as const,
+    note: 'Paper · sel·lo CONVOCADA · xifres + compte enrere',
+    props: { ...shared, digits: '03', unit: 'dies per a la vaga', countdown: '12 h 44 min 09 s' },
+  },
+  {
+    state: 'urgent' as const,
+    note: 'Menys de 48 h · cartell invertit a --alert · CTA blanc',
+    props: { ...shared, digits: '01', unit: 'dies per a la vaga', countdown: '06 h 12 min 40 s' },
+  },
+  {
+    state: 'encurs' as const,
+    note: 'Invertit a tinta · sel·lo EN CURS (relleno marcador)',
+    props: { ...shared, digits: 'AVUI', unit: 'vaga en curs des de les 09:00 h', countdown: '1r dia' },
+  },
+  {
+    state: 'finalitzada' as const,
+    note: 'Text --ink-mute · només contorn · sel·lo FINALITZADA',
+    props: { ...shared, digits: '12', unit: 'vaga finalitzada', time: '09:00–17:00 h' },
+  },
+  {
+    state: 'cancelada' as const,
+    note: 'Data TACHADA a la banda · sel·lo CANCEL·LADA',
+    props: { ...shared, digits: '12', unit: 'vaga cancel·lada' },
+  },
+  {
+    state: 'sense' as const,
+    note: 'Sense xifres, sense sel·lo, sense banda: només l’avís',
+    props: {},
+  },
+];
+
+const scale = [
+  ['--step-6', '03', 'xifres del hero-cartel'],
+  ['--step-5', 'Sense convocatòria', 'paraula del cartell'],
+  ['--step-4', 'Comissió de Comunicació de Vagues', 'h1 / titular de secció'],
+  ['--step-3', 'Calendari de vagues', 'h2'],
+  ['--step-2', 'Comunicat núm. 3', 'h3 / títol de bloc'],
+  ['--step-1', 'Quan una organització convoca una vaga, la comissió informa de causes i objectius.', 'lede / h4'],
+  ['--step-0', 'Informació clara, veraç i actualitzada sobre les convocatòries del curs.', 'cos / UI'],
+  ['--step--1', 'divendres 12 de desembre · 09:00 h', 'meta / hint'],
+] as const;
+---
+
+<BaseLayout
+  lang="ca"
+  title="Sistema de disseny (espècim)"
+  description="Espècim del sistema de disseny de la CCV. Pàgina tècnica, noindex."
+  noindex
+>
+  <header class="spec-header surface-ink">
+    <Container>
+      <Text variant="meta" class="spec-kicker">
+        Pàgina tècnica · noindex · fora del sitemap
+      </Text>
+      <Heading level={1} class="spec-title">
+        Sistema de disseny — CCV
+      </Heading>
+      <Text variant="lede" class="spec-intro">
+        Contracte visual en viu: tipografia, paleta amb ràtios, sellos, botons,
+        camps, marcador i els sis estats del hero-cartel a 390 i 1440 px.
+        Cap valor viu fora de <code>tokens.css</code>.
+      </Text>
+    </Container>
+  </header>
+
+  <!-- ── 1. Tipografia ───────────────────────────────────────────── -->
+  <section class="spec-section" aria-labelledby="t-tipografia">
+    <Container>
+      <Heading level={2} id="t-tipografia">Tipografia</Heading>
+      <Rule size="heavy" />
+
+      <div class="scale">
+        {
+          scale.map(([token, sample, use]) => (
+            <div class="scale__row">
+              <div class="scale__meta">
+                <code>{token}</code>
+                <span class="scale__value">{tokenValue(token)}</span>
+                <span class="scale__use">{use}</span>
+              </div>
+              <p
+                class:list={['scale__sample', (token === '--step-6' || token === '--step-5') && 'scale__sample--poster']}
+                style={`font-size: var(${token})`}
+              >
+                {sample}
+              </p>
+            </div>
+          ))
+        }
+      </div>
+
+      <Heading level={3}>Pesos i amplada (eix wdth d’Archivo)</Heading>
+      <div class="weights">
+        <span class="weights__cell" style="font-weight: var(--w-ui); font-stretch: var(--wdth-ui)">600 · 100% — Etiqueta d’interfície</span>
+        <span class="weights__cell" style="font-weight: var(--w-ui-strong); font-stretch: var(--wdth-ui)">700 · 100% — Botó i sel·lo</span>
+        <span class="weights__cell" style="font-weight: var(--w-heading); font-stretch: var(--wdth-heading)">800 · 75% — Titular</span>
+        <span class="weights__cell weights__cell--poster" style="font-weight: var(--w-poster); font-stretch: var(--wdth-poster)">900 · 65% — Xifra de cartell</span>
+      </div>
+
+      <Heading level={3}>Cobertura catalana i castellana</Heading>
+      <p class="glyphs">
+        à è é í ò ó ú ç ï ü ñ À É Í Ò Ú Ç · — – … « » “ ” ¿ ? ¡ !
+        paral·lel · col·lecció · al·lot · <strong>paralŀlel</strong> (ŀl U+0140) · diürn · símbol
+      </p>
+      <Text variant="meta">
+        Verificat amb fontTools sobre els woff2: U+00B7 (·) al subset latin,
+        U+0140 (ŀ) al subset latin-ext. Feature <code>tnum</code> present en
+        ambdues famílies → sense tercera família mono.
+      </Text>
+
+      <Heading level={3}>Text llarg (Newsreader) — propòsit verbatim</Heading>
+      <Text variant="body">
+        Exercir d'enllaç informatiu per garantir que tots els estudiants
+        disposin d'informació clara, veraç i actualitzada sobre les
+        convocatòries de vaga estudiantil que es puguin produir durant el curs,
+        així com dels procediments i requisits establerts pel centre per
+        exercir aquest dret correctament.
+      </Text>
+      <Text variant="body">
+        Quan organitzacions com el Sindicat d'Estudiants convoquen una vaga, la
+        comissió s'encarrega d'informar i comunicar a tot l'alumnat sobre la
+        vaga i els objectius i causes que té.
+      </Text>
+      <Text variant="meta" class="u-tnum">
+        Xifres tabulars: 09:00 · 12/12/2025 · 14:33:07 · 1.234
+      </Text>
+    </Container>
+  </section>
+
+  <!-- ── 2. Paleta ───────────────────────────────────────────────── -->
+  <section class="spec-section" aria-labelledby="t-paleta">
+    <Container>
+      <Heading level={2} id="t-paleta">Paleta i contrastos</Heading>
+      <Rule size="heavy" />
+      <div class="palette">
+        {
+          palette.map(([name, role]) => (
+            <div class="palette__row">
+              <span class="palette__chip" style={`background: var(${name})`} aria-hidden="true" />
+              <code>{name}</code>
+              <span class="palette__hex">{tokens[name]}</span>
+              <span class="palette__role">{role}</span>
+            </div>
+          ))
+        }
+      </div>
+
+      <Heading level={3}>Taula de ràtios (calculada en build)</Heading>
+      <div class="table-wrap">
+        <table class="ratio-table">
+          <thead>
+            <tr>
+              <th>Parell</th>
+              <th>Ràtio</th>
+              <th>Mínim</th>
+              <th>OK</th>
+              <th>Ús</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              PAIRS.map(([fg, bg, kind, note]) => {
+                // Garantits: REQUIRED de check:tokens els valida en build.
+                const ratio = contrast(tokens[fg]!, tokens[bg]!);
+                const min = kind === 'text' ? 4.5 : kind === 'ui' ? 3 : 0;
+                const ok = ratio >= min;
+                return (
+                  <tr class={!ok && kind !== 'info' ? 'is-fail' : undefined}>
+                    <td><code>{fg}</code> on <code>{bg}</code></td>
+                    <td class="u-tnum">{ratio.toFixed(2)}:1</td>
+                    <td class="u-tnum">{kind === 'info' ? '—' : `${min}:1`}</td>
+                    <td>{kind === 'info' ? 'n/a' : ok ? '✓' : '✗'}</td>
+                    <td>{note}</td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+        </table>
+      </div>
+    </Container>
+  </section>
+
+  <!-- ── 3. Sellos ───────────────────────────────────────────────── -->
+  <section class="spec-section" aria-labelledby="t-sellos">
+    <Container>
+      <Heading level={2} id="t-sellos">Sellos d’estat</Heading>
+      <Rule size="heavy" />
+      <Text variant="meta">
+        Majúscules PERMÈSES NOMÉS AQUÍ. Es distingeixen sense dependre del
+        color: relleno / borde discontinuo / solo contorno / texto tachado.
+      </Text>
+      <div class="stamps">
+        {stampStates.map((state) => <StatusStamp state={state} />)}
+      </div>
+      <div class="stamps stamps--on-ink surface-ink">
+        {stampStates.map((state) => <StatusStamp state={state} />)}
+      </div>
+    </Container>
+  </section>
+
+  <!-- ── 4. Botons i camps ───────────────────────────────────────── -->
+  <section class="spec-section" aria-labelledby="t-controls">
+    <Container>
+      <Heading level={2} id="t-controls">Botons i camps</Heading>
+      <Rule size="heavy" />
+      <div class="controls">
+        <div class="controls__row">
+          <Button variant="solid">Veure el calendari</Button>
+          <Button variant="outline">Llegir els comunicats</Button>
+          <Button variant="alert">Mode urgència (&lt;48 h)</Button>
+        </div>
+        <div class="controls__row">
+          <!-- Anell de focus forçat per a la captura (mateixes regles que :focus-visible) -->
+          <Button variant="solid" class="demo-focus">Amb focus</Button>
+          <Button variant="outline" class="demo-focus">Amb focus</Button>
+        </div>
+
+        <div class="controls__fields">
+          <Field label="Correu electrònic" id="esp-correu" hint="Et escriurem només per a les convocatòries.">
+            <Input id="esp-correu" type="email" placeholder="nom@exemple.cat" aria-describedby="esp-correu-hint" />
+          </Field>
+          <Field label="Correu amb focus" id="esp-focus">
+            <Input id="esp-focus" type="email" value="focalitzat@exemple.cat" class="demo-focus" />
+          </Field>
+          <Field label="Camp en error" id="esp-error">
+            <Input id="esp-error" type="email" value="no-es-un-correu" aria-invalid="true" />
+          </Field>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- ── 5. MarkBand ─────────────────────────────────────────────── -->
+  <section class="spec-section" aria-labelledby="t-marca">
+    <Container>
+      <Heading level={2} id="t-marca">Marcador (MarkBand)</Heading>
+      <Rule size="heavy" />
+      <Text variant="body">
+        La vaga és el <MarkBand>divendres 12 de desembre a les 09:00 h</MarkBand>
+        i la concentració al <MarkBand>punt del mapa</MarkBand>. La banda
+        ressegueix el text en quantes línies faci falta: mai afegeix decoració,
+        sempre marca el dada clau que cal recordar.
+      </Text>
+    </Container>
+    <MarkBand bleed class="spec-bleed">
+      Banda dominant a sangre — la data travessa la vista sencera
+    </MarkBand>
+    <Container>
+      <Text variant="meta">
+        Regla: una sola banda DOMINANT per vista (aquesta). Les bandes inline
+        de dalt només viuen dins la mateixa secció i per al mateix dada.
+      </Text>
+    </Container>
+  </section>
+
+  <!-- ── 6. Hero-cartel · 6 estats × 390 / 1440 ─────────────────── -->
+  <section class="spec-posters" aria-labelledby="t-cartell">
+    <Container>
+      <Heading level={2} id="t-cartell">Hero-cartel · 6 estats</Heading>
+      <Rule size="heavy" />
+      <Text variant="meta">
+        Composició asimètrica: xifres a l’esquerra; sel·lo, dades i CTA a la
+        columna dreta (container query ≥700 px). Banda de marcador a sangre al
+        peu. Cada estat es mostra dins un marc de 390 px i un d’1440 px.
+      </Text>
+    </Container>
+
+    {
+      posters.map(({ state, note, props }) => (
+        <div class="spec-poster-block">
+          <Container class="spec-poster-head">
+            <code>data-state=&quot;{state}&quot;</code>
+            <Text variant="meta">{note}</Text>
+          </Container>
+          <figure class="frame frame--390">
+            <figcaption class="frame__caption">390 px · mòbil</figcaption>
+            <HeroPoster state={state} {...props} />
+          </figure>
+          <figure class="frame frame--1440">
+            <figcaption class="frame__caption">1440 px · escriptori</figcaption>
+            <HeroPoster state={state} {...props} />
+          </figure>
+        </div>
+      ))
+    }
+  </section>
+</BaseLayout>
+
+<style is:global>
+  /* Espècim: estil propi de pàgina (pàgina tècnica, no component del
+     sistema). `is:global` perquè les classes d'exemple van també sobre
+     arrels de components fills (Text, Heading, Button, MarkBand…), a les
+     quals Astro no propagà l'abast. Només tokens: cap valor solt.
+     (Aquest CSS només es carrega en aquesta pàgina.) */
+  .spec-header {
+    padding-block: var(--section-s);
+    /* Sense filet de color: --mark mai decora (DESIGN.md §Marcador). */
+  }
+
+  .spec-kicker {
+    color: var(--paper-mute);
+    margin-bottom: var(--space-4);
+  }
+
+  .spec-title {
+    color: var(--paper);
+    font-stretch: var(--wdth-poster);
+    font-weight: var(--w-poster);
+  }
+
+  .spec-intro {
+    color: var(--paper);
+    margin-top: var(--space-6);
+  }
+
+  .spec-intro code,
+  section code {
+    font-family: var(--font-display);
+    font-size: 0.95em;
+    font-stretch: var(--wdth-ui);
+  }
+
+  .spec-section {
+    padding-block: var(--section-m);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+  }
+
+  .spec-section .rule {
+    margin-block: var(--space-4) var(--space-8);
+  }
+
+  /* ── Escala ─ */
+  .scale {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    margin-bottom: var(--space-16);
+  }
+
+  .scale__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-bottom: var(--space-6);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+  }
+
+  @media (min-width: 1024px) {
+    .scale__row {
+      grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .scale__meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+  }
+
+  .scale__value {
+    color: var(--ink-mute);
+    word-break: break-word;
+  }
+
+  .scale__use {
+    color: var(--ink-soft);
+  }
+
+  .scale__sample {
+    margin: 0;
+    max-width: none;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .scale__sample--poster {
+    font-family: var(--font-display);
+    font-weight: var(--w-poster);
+    font-stretch: var(--wdth-poster);
+    line-height: var(--leading-poster);
+    letter-spacing: var(--tracking-poster);
+  }
+
+  /* ── Pesos ─ */
+  .weights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-4);
+    margin-block: var(--space-6) var(--space-16);
+  }
+
+  .weights__cell {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    line-height: var(--leading-ui);
+    padding: var(--space-4);
+    background: var(--paper-sunk);
+    border-radius: var(--radius-ui);
+  }
+
+  .weights__cell--poster {
+    font-size: var(--step-3);
+    line-height: var(--leading-heading);
+  }
+
+  .glyphs {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: var(--leading-body);
+    max-width: none;
+    padding: var(--space-6);
+    background: var(--paper-sunk);
+    border-left: var(--rule-heavy) solid var(--ink);
+    margin-block: var(--space-4) var(--space-6);
+  }
+
+  /* ── Paleta ─ */
+  .palette {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-16);
+  }
+
+  .palette__row {
+    display: grid;
+    grid-template-columns: 3rem minmax(9rem, auto) 6rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+    padding-block: var(--space-2);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+  }
+
+  .palette__chip {
+    width: 3rem;
+    height: 2rem;
+    border: var(--hairline) solid var(--ink);
+    border-radius: var(--radius-0);
+  }
+
+  .palette__hex {
+    color: var(--ink-mute);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .palette__role {
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 767px) {
+    .palette__row {
+      grid-template-columns: 3rem 1fr;
+      grid-template-rows: auto auto;
+    }
+
+    .palette__role {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: var(--rule) solid var(--ink);
+  }
+
+  .ratio-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+  }
+
+  .ratio-table th,
+  .ratio-table td {
+    text-align: left;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--hairline) solid var(--ink-mute);
+    vertical-align: top;
+  }
+
+  .ratio-table th {
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: var(--w-ui-strong);
+    letter-spacing: var(--tracking-ui);
+  }
+
+  .ratio-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .ratio-table .is-fail td {
+    background: var(--paper-sunk);
+    color: var(--alert);
+  }
+
+  /* ── Sellos ─ */
+  .stamps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-block: var(--space-6);
+    padding: var(--space-6);
+    background: var(--paper-sunk);
+  }
+
+  .stamps--on-ink {
+    background: var(--ink);
+    padding: var(--space-6);
+  }
+
+  /* ── Controls ─ */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+  }
+
+  .controls__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  .controls__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-8);
+  }
+
+  /* Focus forçat per a captura (replica el token d'enfocament). */
+  .demo-focus {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* ── Marcador ─ */
+  .spec-bleed {
+    margin-block: var(--space-8);
+    font-family: var(--font-display);
+    font-weight: var(--w-heading);
+    font-stretch: var(--wdth-heading);
+    font-size: var(--step-2);
+    line-height: var(--leading-ui);
+  }
+
+  /* ── Cartells ─ */
+  .spec-posters {
+    padding-block: var(--section-m) var(--section-l);
+  }
+
+  .spec-posters .rule {
+    margin-block: var(--space-4) var(--space-8);
+  }
+
+  .spec-poster-block {
+    margin-top: var(--space-16);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .spec-poster-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+
+  .spec-poster-head code {
+    background: var(--ink);
+    color: var(--paper);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--step--1);
+  }
+
+  .frame {
+    margin: 0;
+    border: var(--rule) solid var(--ink);
+    background: var(--paper);
+  }
+
+  .frame__caption {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+    color: var(--ink-mute);
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper-sunk);
+    border-bottom: var(--hairline) solid var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .frame--390 {
+    width: 390px;
+    max-width: 100%;
+  }
+
+  .frame--1440 {
+    width: 100%;
+    max-width: 1440px;
+  }
+</style>

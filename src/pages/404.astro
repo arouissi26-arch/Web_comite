@@ -1,0 +1,71 @@
+---
+/**
+ * 404 — pàgina no trobada (arrel, sense idioma: mostra en català amb
+ * enllaç a l'inici de cada idioma).
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/Container.astro';
+---
+
+<BaseLayout lang="ca" title="Pàgina no trobada" description="La pàgina demanada no existeix." noindex>
+  <Container>
+    <section class="nf">
+      <p class="nf__num u-tnum" aria-hidden="true">404</p>
+      <h1 class="nf__t">Pàgina no trobada</h1>
+      <p class="nf__p">
+        Aquesta adreça no existeix (o ha canviat). Prova des de l'inici.
+      </p>
+      <p class="nf__links">
+        <a href="/ca/">Català</a>
+        <span aria-hidden="true">·</span>
+        <a href="/es/" lang="es">Castellano</a>
+      </p>
+    </section>
+  </Container>
+</BaseLayout>
+
+<style>
+  .nf {
+    padding-block: var(--space-12) var(--space-16);
+    max-width: 40rem;
+  }
+
+  .nf__num {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-stretch: 65%;
+    font-size: clamp(4rem, 20vw, 9rem);
+    line-height: 0.95;
+    color: var(--mark);
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nf__t {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 800;
+    margin: var(--space-4) 0 var(--space-3);
+    color: var(--ink);
+  }
+
+  .nf__p {
+    font-size: var(--step-1);
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+    margin: 0 0 var(--space-6);
+    max-width: 46ch;
+  }
+
+  .nf__links {
+    display: flex;
+    gap: var(--space-3);
+    font-size: var(--step-0);
+  }
+
+  .nf__links a {
+    color: var(--ink);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+</style>
