@@ -12,6 +12,7 @@
 import PageLayout from '../../layouts/PageLayout.astro';
 import { useTranslations } from '../../i18n';
 import { SITE, SHOW_MEMBERS, MEMBERS } from '../../lib/site';
+import { route } from '../../lib/routes';
 
 interface Props {
   locale: 'ca' | 'es';
@@ -82,7 +83,12 @@ const dict = useTranslations(locale);
         <div class="facts__row">
           <dt class="facts__k">{dict.footer.contactLabel}</dt>
           <dd class="facts__v">
-            <a href={`/${locale}${'/contacte/'}`}>{dict.contact.title}</a>
+            {
+              /* «Contacte → Contacte» era redundante: el enlace dice QUÉ hay
+                ahí, no repite el nombre de la sección. Y la ruta sale del mapa
+                tipado, no de una plantilla de texto. */
+            }
+            <a href={route(locale, 'contact')}>{dict.about.contactCta}</a>
           </dd>
         </div>
       </dl>
@@ -107,14 +113,21 @@ const dict = useTranslations(locale);
     color: var(--ink-mute);
   }
 
+  /*
+   * ES UN <h1> DE VERDAD, PERO NO UN CARTEL.
+   * A --step-3 el titular de «Qui som» ocupaba 13 renglones a 320 px: la
+   * página empezaba con una pared de texto antes de decir nada. El h1 es el
+   * texto correcto (es el título del documento); lo que cambia es el tamaño:
+   * --step-2 en móvil, --step-3 sólo cuando hay ancho para respirar.
+   */
   .about__lead {
     font-family: var(--font-text);
-    font-size: var(--step-3);
+    font-size: var(--step-2);
     font-weight: var(--wght-body);
-    line-height: var(--lh-title);
+    line-height: 1.22;
     letter-spacing: -0.01em;
     margin-block-start: var(--space-3);
-    text-wrap: balance;
+    text-wrap: pretty;
   }
 
   .about__body {
@@ -256,6 +269,14 @@ const dict = useTranslations(locale);
     border: var(--hairline) solid var(--ink-mute);
     padding: 0 var(--space-1);
     border-radius: var(--radius-ui);
+  }
+
+  @media (min-width: 768px) {
+    .about__lead {
+      font-size: var(--step-3);
+      line-height: var(--lh-title);
+      text-wrap: balance;
+    }
   }
 
   @media (min-width: 1024px) {

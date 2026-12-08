@@ -298,6 +298,7 @@ export const es: Dict = {
     membersHiddenConfig:
       'Para activarla, pon PUBLIC_SHOW_MEMBERS=true cuando las autorizaciones estén recogidas.',
     noPhotos: 'No publicamos fotos ni redes sociales personales de los miembros.',
+    contactCta: 'Escribe a la comisión',
     howWeWork: 'Cómo trabajamos',
     howWeWorkBody:
       'Cuando una organización convoca una huelga, verificamos la fuente, publicamos un comunicado con el registro de cambios y actualizamos el calendario. Si un dato no se puede verificar, se publica como pendiente.',

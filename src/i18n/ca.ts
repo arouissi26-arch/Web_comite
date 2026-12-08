@@ -299,6 +299,7 @@ export const ca = {
     membersHiddenConfig:
       'Per activar-la, posa PUBLIC_SHOW_MEMBERS=true quan les autoritzacions estiguin recollides.',
     noPhotos: 'No publiquem fotos ni xarxes socials personals dels membres.',
+    contactCta: 'Escriu a la comissió',
     howWeWork: 'Com treballem',
     howWeWorkBody:
       'Quan una organització convoca una vaga, verifiquem la font, publiquem un comunicat amb el registre de canvis i actualitzem el calendari. Si una dada no es pot verificar, es publica com a pendent.',
