@@ -5,6 +5,7 @@
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Container from '../components/Container.astro';
+import { ROUTES } from '../routes';
 ---
 
 <BaseLayout lang="ca" title="Pàgina no trobada" description="La pàgina demanada no existeix." noindex>
@@ -16,9 +17,9 @@ import Container from '../components/Container.astro';
         Aquesta adreça no existeix (o ha canviat). Prova des de l'inici.
       </p>
       <p class="nf__links">
-        <a href="/ca/">Català</a>
+        <a href={ROUTES.home.ca}>Català</a>
         <span aria-hidden="true">·</span>
-        <a href="/es/" lang="es">Castellano</a>
+        <a href={ROUTES.home.es} lang="es">Castellano</a>
       </p>
     </section>
   </Container>

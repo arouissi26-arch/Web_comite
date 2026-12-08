@@ -36,5 +36,9 @@ export const SITE = {
   membersVisible: env.CCV_SHOW_MEMBERS === '1',
 } as const;
 
-/** Domini pendent (placeholder reservat per a documents). Canvia'l abans de publicar. */
-export const SITE_ORIGIN = 'https://ccv.example.org';
+/** Domini pendent (placeholder reservat per a documents).
+ *  PUBLIC_SITE_URL el defineix el deploy a Pages; sense ell, el placeholder. */
+export const SITE_ORIGIN =
+  (typeof import.meta.env.PUBLIC_SITE_URL === 'string' &&
+    import.meta.env.PUBLIC_SITE_URL) ||
+  'https://ccv.example.org';

@@ -5,7 +5,10 @@ import { ROUTES, type PageKey } from './src/routes';
 /* Parells ca/es per pàgina (hreflang al sitemap).
    L'opció i18n del plugin només emparella suffixos IDÈNTICS; amb slugs
    localitzats (calendari/calendario) cal fer-ho nosaltres amb `serialize`. */
-const SITE_URL = 'https://ccv.example.org';
+/* Origen i base: pages.yml (GitHub Pages) passa PUBLIC_SITE_URL i BASE_PATH;
+   local/CI sense variables → placeholder i arrel (com sempre). */
+const SITE_URL = process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org';
+const BASE = `${(process.env.BASE_PATH ?? '').replace(/\/+$/, '')}/`;
 const pairells = new Map<string, { ca: string; es: string }>();
 for (const key of Object.keys(ROUTES) as PageKey[]) {
   const ca = new URL(ROUTES[key].ca, SITE_URL).href;
@@ -18,11 +21,15 @@ for (const key of Object.keys(ROUTES) as PageKey[]) {
 export default defineConfig({
   // Placeholder: quan hi hagi domini real, canvia'l aquí (i SITE_ORIGIN).
   site: SITE_URL,
+  // '' → '/'; en deploy a Pages → '/Web_comite/' (actius i href amb prefix).
+  base: BASE,
   // URLS amb barra final (trailingSlash: 'always') — coherents amb src/routes.ts.
   trailingSlash: 'always',
   redirects: {
     // L'arrel és la versió per defecte (català).
-    '/': '/ca/',
+    // Astro NO prefixa els redirects amb `base` → l'afegim nosaltres:
+    // local → '/ca/'; Pages → '/Web_comite/ca/'.
+    '/': `${BASE}ca/`,
   },
   integrations: [
     sitemap({

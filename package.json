@@ -6,7 +6,7 @@
   "description": "Web de la Comissió de Comunicació de Vagues (CCV) — institut de secundària de Barcelona",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/robots.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "typecheck": "astro check",

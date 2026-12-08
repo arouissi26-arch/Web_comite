@@ -1,0 +1,70 @@
+# Publica la web en GitHub Pages: https://<usuario>.github.io/Web_comite/
+#
+# POR QUÉ ESTE ARCHIVO EXISTE
+# GitHub Pages sólo construye con Jekyll por defecto; este sitio es Astro y
+# necesita `npm run build`. El workflow construye con el prefijo /Web_comite/
+# (Pages sirve el repositorio en un subdirectorio) y sube `dist/` como artefacto.
+#
+# ANTES DE QUE FUNCIONE, una sola vez, en el repositorio:
+#   Settings → Pages → Build and deployment → Source: **GitHub Actions**
+# (no «Deploy from a branch»). El permiso de administración no lo tiene el token
+# del agente, así que ese clic lo tiene que dar la persona propietaria.
+name: Deploy a GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # permite lanzarlo a mano desde la pestaña Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Los datos marcados `example: true` sólo se publican con permiso
+      # explícito. La demo del instituto vive de ellos: son datos ficticios y
+      # la web lo dice en cada página (aviso de demostración).
+      - name: Build
+        env:
+          ALLOW_EXAMPLES: '1'
+          PUBLIC_SITE_URL: https://${{ github.repository_owner }}.github.io
+          BASE_PATH: /${{ github.event.repository.name }}
+        run: npm run build
+
+      # Pages no sirve index.html dentro de subcarpetas si falta el .nojekyll
+      # (Jekyll ignora las carpetas que empiezan por guion bajo, como _astro).
+      - name: .nojekyll
+        run: touch dist/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
