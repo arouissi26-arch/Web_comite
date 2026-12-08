@@ -15,9 +15,10 @@
 import { launch } from "./browser.mjs";
 
 const BASE = process.env.CCV_BASE ?? "http://127.0.0.1:4321";
-const PAGES = (process.env.CCV_PAGES ?? "/ca/,/ca/calendari/,/ca/comunicats/,/ca/mapa/,/ca/xat/,/ca/contacte/,/ca/subscripcio/,/es/").split(
-  ",",
-);
+const PAGES = (
+  process.env.CCV_PAGES ??
+  "/ca/,/ca/calendari/,/ca/comunicats/,/ca/mapa/,/ca/xat/,/ca/contacte/,/ca/subscripcio/,/es/"
+).split(",");
 const VIEWPORTS = [
   { name: "320", width: 320, height: 720 }, // mínimo soportado (iPhone SE 1ª gen)
   { name: "390", width: 390, height: 844 }, // móvil de referencia
@@ -219,7 +220,8 @@ for (const path of PAGES) {
     if (report.h1.length !== 1) problems.push(`h1 count = ${report.h1.length}`);
     if (report.jump) problems.push(`salto de nivel: ${JSON.stringify(report.jump)}`);
     const expectedLang = path.startsWith("/es/") ? "es" : "ca";
-    if (report.lang !== expectedLang) problems.push(`lang = ${report.lang} (esperado ${expectedLang})`);
+    if (report.lang !== expectedLang)
+      problems.push(`lang = ${report.lang} (esperado ${expectedLang})`);
     if (!report.skip) problems.push("sin skip link");
     if (report.docW > report.viewW + 1)
       problems.push(`scroll horizontal: ${report.docW} > ${report.viewW}`);
