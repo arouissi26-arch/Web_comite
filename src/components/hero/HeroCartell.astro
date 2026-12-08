@@ -36,7 +36,8 @@ import {
   type StrikeEdict,
   type StrikeState,
 } from '../../lib/strike';
-import { useTranslations, formatDate, formatTime, localePath, type Locale } from '../../i18n';
+import { useTranslations, formatDate, formatTime, type Locale } from '../../i18n';
+import { route } from '../../lib/routes';
 import { formatCountdown } from '../../lib/countdown';
 import type { Dict } from '../../i18n/ca';
 
@@ -273,10 +274,10 @@ const ariaCountdown = parts
       {
         state === 'none' ? (
           <div class="hero__meta-cta">
-            <Button href={localePath(locale, '/subscripcio/')} variant="solid">
+            <Button href={route(locale, 'subscribe')} variant="solid">
               {dict.hero.noEdictCta}
             </Button>
-            <Button href={localePath(locale, '/calendari/')} variant="text">
+            <Button href={route(locale, 'calendar')} variant="text">
               {dict.hero.ctaCalendar}
             </Button>
           </div>
@@ -306,12 +307,12 @@ const ariaCountdown = parts
 
             <div class="hero__meta-cta">
               <Button
-                href={localePath(locale, '/calendari/')}
+                href={route(locale, 'calendar')}
                 variant={state === 'urgent' ? 'alert' : 'solid'}
               >
                 {dict.hero.ctaCalendar}
               </Button>
-              <Button href={localePath(locale, '/comunicats/')} variant="text">
+              <Button href={route(locale, 'statements')} variant="text">
                 {dict.hero.ctaStatement}
               </Button>
             </div>
