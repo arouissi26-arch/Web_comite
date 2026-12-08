@@ -1,0 +1,30 @@
+---
+/**
+ * Field — embolcall d'un camp de formulari: label + control + hint.
+ * El control ve de l'slot (normalment <Input>). IMPORTANT: passa el MISME
+ * `id` al Input de l'slot perquè el label quedi associat:
+ *   <Field label="Correu" id="correu"><Input id="correu" type="email" /></Field>
+ */
+interface Props {
+  label: string;
+  hint?: string;
+  id: string;
+  required?: boolean;
+  class?: string;
+}
+
+const { label, hint, id, required = false, class: className } = Astro.props;
+---
+
+<div class:list={['field', className]}>
+  <label class="field__label" for={id}>
+    {label}
+    {required && <span aria-hidden="true"> *</span>}
+  </label>
+  <slot />
+  {hint && (
+    <span class="field__hint" id={`${id}-hint`}>
+      {hint}
+    </span>
+  )}
+</div>

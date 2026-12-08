@@ -1,0 +1,75 @@
+---
+/**
+ * UrgencyBanner — avís GLOBAL quan queden <48 h per a una vaga convocada.
+ * Es renderitza ABANS de la capçalera (wireframe). Color --alert, text blanc
+ * (la tinta negra no passa el contrast sobre alert: veure DESIGN.md).
+ */
+import Container from './Container.astro';
+import { ROUTES } from '../routes';
+import { t, type Locale } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+---
+
+<div class="banner" role="region" aria-label={t('urgencyLead', lang)}>
+  <Container>
+    <div class="banner__row">
+      <p class="banner__text">
+        <strong>{t('urgencyLead', lang)}</strong>
+      </p>
+      <a class="banner__cta" href={ROUTES.calendari[lang]}>
+        {t('posterCta', lang)}
+      </a>
+    </div>
+  </Container>
+</div>
+
+<style>
+  .banner {
+    background: var(--alert);
+    color: var(--on-alert);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .banner__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 2.5rem;
+    padding-block: var(--space-2);
+  }
+
+  .banner__text {
+    font-size: 0.9375rem;
+    margin: 0;
+  }
+
+  .banner__cta {
+    color: var(--on-alert);
+    font-weight: 700;
+    font-size: 0.9375rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    border: var(--rule) solid var(--on-alert);
+    border-radius: var(--radius-ui);
+    padding: 0.25rem 0.75rem;
+    background: transparent;
+  }
+
+  .banner__cta:hover {
+    background: var(--on-alert);
+    color: var(--alert);
+    text-decoration: none;
+  }
+
+  .banner__cta:focus-visible {
+    outline: var(--rule) solid var(--on-alert);
+    outline-offset: 2px;
+  }
+</style>

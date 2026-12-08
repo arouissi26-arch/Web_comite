@@ -1,5 +1,119 @@
 ---
-import LegalPage from '../../components/pages/LegalPage.astro';
+/**
+ * Privacitat — esquelet legal amb camps PENDENTS (el text legal el
+ * revisa l'usuari; aquí només l'estructura i les dades verificables).
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+import { SITE } from '../../config/site';
+
+const lang = 'ca';
 ---
 
-<LegalPage locale="ca" kind="privacy" />
+<SiteLayout lang={lang} page="privacitat" title="Privacitat">
+  <PageHeader
+    title="Privacitat"
+    lead="Quines dades toca aquesta web (i quines no). Text legal pendent d'aprovació."
+  />
+
+  <Container>
+    <article class="legal">
+      <p class="legal__pendent">
+        <strong>Pendent d'aprovació:</strong> aquest text és un esquelet
+        revisable; no publicar sense revisió legal.
+      </p>
+
+      <h2 class="legal__t">Què NO recollim</h2>
+      <ul class="legal__ul">
+        <li>Sense comptes d'usuari ni galetes de seguiment.</li>
+        <li>Sense analítica de tercers.</li>
+        <li>El xat no desa converses (simulació local al navegador).</li>
+        <li>El formulari de contacte no desa res en aquesta fase.</li>
+      </ul>
+
+      <h2 class="legal__t">Què SÍ recollirà (quan estigui connectat)</h2>
+      <ul class="legal__ul">
+        <li>
+          Correu de subscripció: només amb consentiment i confirmació
+          (double opt-in); esborrat a petició.
+        </li>
+        <li>
+          Proveïdor de correu previst: <strong>UE</strong>
+          <span class="pendent"> (proveïdor pendent de triar)</span>.
+        </li>
+        <li>
+          Correu de contacte:
+          {
+            SITE.email ? (
+              <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+            ) : (
+              <span class="pendent">pendent de publicar</span>
+            )
+          }.
+        </li>
+      </ul>
+
+      <h2 class="legal__t">Drets</h2>
+      <p class="legal__p">
+        Accés, rectificació i supressió de les dades de subscripció: escriu
+        al correu de contacte. Més detall
+        <span class="pendent">pendent de completar amb l'assessorament legal</span>.
+      </p>
+    </article>
+  </Container>
+</SiteLayout>
+
+<style>
+  .legal {
+    max-width: 58ch;
+    padding-block: var(--space-7) var(--space-10);
+  }
+
+  .legal__pendent {
+    margin: 0 0 var(--space-6);
+    padding: var(--space-3);
+    background: var(--paper-mute);
+    border-left: var(--rule) solid var(--alert);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .legal__t {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    margin: var(--space-6) 0 var(--space-3);
+    color: var(--ink);
+  }
+
+  .legal__ul {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .legal__p {
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .legal__p a,
+  .legal__ul a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .pendent {
+    color: var(--ink-mute);
+    font-style: italic;
+    font-weight: 600;
+  }
+</style>

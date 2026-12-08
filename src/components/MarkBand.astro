@@ -1,0 +1,31 @@
+---
+/**
+ * MarkBand — el marcador. RELLENO pla rere el DADA CLAU (data, hora, lloc).
+ * - inline (per defecte): subratlla el text en quants línies faci.
+ * - bleed: banda a sangre de la secció; el text interior s'alinea al Container.
+ * REGLA: una sola banda DOMINANT per vista (DESIGN.md §Marcador).
+ * Color: sempre --mark amb text --ink. Mai com a color de text.
+ */
+interface Props {
+  bleed?: boolean;
+  class?: string;
+}
+
+const { bleed = false, class: className } = Astro.props;
+---
+
+{
+  bleed ? (
+    <div class:list={['mark-band', 'mark-band--bleed', className]}>
+      <div class="container">
+        <span class="u-tnum">
+          <slot />
+        </span>
+      </div>
+    </div>
+  ) : (
+    <mark class:list={['mark-band', 'mark-band--inline', className]}>
+      <slot />
+    </mark>
+  )
+}

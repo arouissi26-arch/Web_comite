@@ -1,5 +1,118 @@
 ---
-import LegalPage from '../../components/pages/LegalPage.astro';
+/**
+ * Privacidad — espejo de /ca/privacitat/.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+import { SITE } from '../../config/site';
+
+const lang = 'es';
 ---
 
-<LegalPage locale="es" kind="privacy" />
+<SiteLayout lang={lang} page="privacitat" title="Privacidad">
+  <PageHeader
+    title="Privacidad"
+    lead="Qué datos toca esta web (y cuáles no). Texto legal pendiente de aprobación."
+  />
+
+  <Container>
+    <article class="legal">
+      <p class="legal__pendent">
+        <strong>Pendiente de aprobación:</strong> este texto es un esqueleto
+        revisable; no publicar sin revisión legal.
+      </p>
+
+      <h2 class="legal__t">Qué NO recogemos</h2>
+      <ul class="legal__ul">
+        <li>Sin cuentas de usuario ni cookies de seguimiento.</li>
+        <li>Sin analítica de terceros.</li>
+        <li>El chat no guarda conversaciones (simulación local en el navegador).</li>
+        <li>El formulario de contacto no guarda nada en esta fase.</li>
+      </ul>
+
+      <h2 class="legal__t">Qué SÍ recogerá (cuando esté conectado)</h2>
+      <ul class="legal__ul">
+        <li>
+          Correo de suscripción: solo con consentimiento y confirmación
+          (double opt-in); borrado a petición.
+        </li>
+        <li>
+          Proveedor de correo previsto: <strong>UE</strong>
+          <span class="pendent"> (proveedor pendiente de elegir)</span>.
+        </li>
+        <li>
+          Correo de contacto:
+          {
+            SITE.email ? (
+              <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+            ) : (
+              <span class="pendent">pendiente de publicar</span>
+            )
+          }.
+        </li>
+      </ul>
+
+      <h2 class="legal__t">Derechos</h2>
+      <p class="legal__p">
+        Acceso, rectificación y supresión de los datos de suscripción:
+        escribe al correo de contacto. Más detalle
+        <span class="pendent"> pendiente de completar con el asesoramiento legal</span>.
+      </p>
+    </article>
+  </Container>
+</SiteLayout>
+
+<style>
+  .legal {
+    max-width: 58ch;
+    padding-block: var(--space-7) var(--space-10);
+  }
+
+  .legal__pendent {
+    margin: 0 0 var(--space-6);
+    padding: var(--space-3);
+    background: var(--paper-mute);
+    border-left: var(--rule) solid var(--alert);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .legal__t {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    margin: var(--space-6) 0 var(--space-3);
+    color: var(--ink);
+  }
+
+  .legal__ul {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .legal__p {
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .legal__p a,
+  .legal__ul a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .pendent {
+    color: var(--ink-mute);
+    font-style: italic;
+    font-weight: 600;
+  }
+</style>

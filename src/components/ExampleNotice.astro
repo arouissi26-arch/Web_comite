@@ -1,0 +1,37 @@
+---
+/**
+ * ExampleNotice — avís «DADES D'EXEMPLE» quan el build conté entrades
+ * example:true (fora de producció real). Ineludible: franja sota la barra.
+ */
+import Container from './Container.astro';
+import { t, type Locale } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+---
+
+<div class="example" role="note">
+  <Container>
+    <p class="example__text">{t('exampleNotice', lang)}</p>
+  </Container>
+</div>
+
+<style>
+  .example {
+    background: var(--paper);
+    /* Filete 6 px (jerarquia 6/2/1) — res d'ombres ni degradats. */
+    border-top: var(--rule-heavy) solid var(--mark);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .example__text {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0;
+    padding-block: var(--space-3);
+  }
+</style>

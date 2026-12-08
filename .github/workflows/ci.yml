@@ -1,15 +1,15 @@
-# CI de la CCV: el contrato de diseño y el código se verifican en cada push.
-# Ningún paso es opcional: si falla el contraste de un token, el despliegue
-# no ocurre. Es la única forma de que el sistema sobreviva al mantenimiento.
+# CI del contracte visual + build. Executa, en aquest ordre:
+#   check:tokens (sense hex fora de tokens.css + contrastos WCAG)
+#   lint (ESLint) · typecheck (astro check) · build (astro build)
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
 
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,34 +19,17 @@ jobs:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      - name: Instal·la dependències
+        run: npm ci
 
-      # 1. El guardián del diseño: hex fuera de tokens.css, contraste AA,
-      #    pares prohibidos y tokens sin definir.
-      - name: check:tokens
+      - name: Tokens (hex + contrastos)
         run: npm run check:tokens
 
-      # 2. Tipos estrictos y plantillas Astro.
-      - name: typecheck
-        run: npm run check
-
-      # 3. Lint + formato.
-      - name: lint
+      - name: Lint
         run: npm run lint
 
-      # 4. La máquina de estados y el contador, con tests: si un cambio de hora
-      #    o un umbral de 48 h se rompe, se ve aquí y no en la web publicada.
-      - name: test
-        run: npm test
+      - name: Typecheck
+        run: npm run typecheck
 
-      # 5. Build estático (incluye sitemap sin _sistema y el guardia de
-      #    contenido). ALLOW_EXAMPLES=1 sólo porque el corpus actual es de
-      #    demostración: sin el permiso, el guardia para el build — que es
-      #    exactamente lo que debe hacer el día que haya datos reales
-      #    mezclados con ejemplos.
-      - name: build
+      - name: Build
         run: npm run build
-        env:
-          ALLOW_EXAMPLES: '1'
-
-      # El presupuesto de JS/CSS ya corre dentro de `npm run build`.

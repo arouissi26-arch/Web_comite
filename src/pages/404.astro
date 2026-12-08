@@ -1,181 +1,71 @@
 ---
 /**
- * 404.
- *
- * Astro emite 404.html desde src/pages/404.astro. Una sola página sirve para
- * los dos idiomas: no hay URL /ca/404/, así que el idioma se resuelve por el
- * navegador en cliente (documento pequeño, sin isla: un par de líneas).
- *
- * El SSR sale en catalán, que es el idioma por defecto del sitio: la página
- * nunca se sirve en un idioma que no sea uno de los dos.
+ * 404 — pàgina no trobada (arrel, sense idioma: mostra en català amb
+ * enllaç a l'inici de cada idioma).
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { useTranslations } from '../i18n';
-import { route } from '../lib/routes';
-import { SITE } from '../lib/site';
-
-const dict = useTranslations('ca');
-const home = route('ca', 'home');
-const calendar = route('ca', 'calendar');
-const statements = route('ca', 'statements');
+import Container from '../components/Container.astro';
 ---
 
-<BaseLayout
-  locale="ca"
-  path="/"
-  altPath="/"
-  title={`${dict.sections.notFound} — ${dict.meta.siteName}`}
-  description={dict.notFound.body}
-  noindex
->
-  <main class="nf" id="contingut">
-    <div class="container nf__inner">
-      <div class="nf__grid">
-        <p class="nf__code" aria-hidden="true">404</p>
-        <div class="nf__content">
-          <p class="nf__kicker">{dict.notFound.code}</p>
-          <h1 class="nf__title" data-nf-title>{dict.notFound.title}</h1>
-          <p class="nf__body" data-nf-body>{dict.notFound.body}</p>
-
-          <nav class="nf__nav" aria-label={dict.nav.label}>
-            <a class="btn btn--solid" href={home} data-nf-home>{dict.notFound.toHome}</a>
-            <a class="btn" href={calendar} data-nf-calendar>{dict.notFound.toCalendar}</a>
-            <a class="btn" href={statements} data-nf-statements>{dict.notFound.toStatements}</a>
-          </nav>
-        </div>
-      </div>
-
-      <p class="nf__foot">
-        <span class="nf__mark">{SITE.shortName}</span>
-        {SITE.name}
+<BaseLayout lang="ca" title="Pàgina no trobada" description="La pàgina demanada no existeix." noindex>
+  <Container>
+    <section class="nf">
+      <p class="nf__num u-tnum" aria-hidden="true">404</p>
+      <h1 class="nf__t">Pàgina no trobada</h1>
+      <p class="nf__p">
+        Aquesta adreça no existeix (o ha canviat). Prova des de l'inici.
       </p>
-    </div>
-  </main>
+      <p class="nf__links">
+        <a href="/ca/">Català</a>
+        <span aria-hidden="true">·</span>
+        <a href="/es/" lang="es">Castellano</a>
+      </p>
+    </section>
+  </Container>
 </BaseLayout>
-
-<script is:inline>
-  /* Si el navegador habla castellano, la 404 se lee en castellano. Es la única
-     página sin URL por idioma: el resto no adivina nada. */
-  (() => {
-    const lang = (navigator.language || '').toLowerCase();
-    if (!lang.startsWith('es')) return;
-    const es = {
-      title: 'Esta página no existe',
-      body: 'La dirección es incorrecta o el contenido se ha movido. Desde aquí puedes ir al calendario, a los comunicados o al inicio.',
-      home: 'Volver al inicio',
-      calendar: 'Ver el calendario',
-      statements: 'Ver los comunicados',
-    };
-    const q = (s) => document.querySelector(s);
-    const t = q('[data-nf-title]');
-    const b = q('[data-nf-body]');
-    const h = q('[data-nf-home]');
-    const c = q('[data-nf-calendar]');
-    const st = q('[data-nf-statements]');
-    if (t) t.textContent = es.title;
-    if (b) b.textContent = es.body;
-    if (h) {
-      h.textContent = es.home;
-      h.setAttribute('href', '/es/');
-    }
-    if (c) {
-      c.textContent = es.calendar;
-      c.setAttribute('href', '/es/calendario/');
-    }
-    if (st) {
-      st.textContent = es.statements;
-      st.setAttribute('href', '/es/comunicados/');
-    }
-    document.documentElement.lang = 'es';
-  })();
-</script>
 
 <style>
   .nf {
-    min-height: 100dvh;
-    display: grid;
-    align-items: center;
-    padding-block: var(--space-8);
+    padding-block: var(--space-12) var(--space-16);
+    max-width: 40rem;
   }
 
-  .nf__inner {
-    width: 100%;
-  }
-
-  .nf__grid {
-    display: grid;
-    gap: var(--space-4);
-    align-items: end;
-  }
-
-  .nf__code {
+  .nf__num {
     font-family: var(--font-display);
-    font-size: clamp(6rem, 34vw, 18rem);
-    font-weight: var(--wght-black);
-    font-variation-settings: 'wdth' var(--wdth-poster);
-    line-height: var(--lh-poster);
-    letter-spacing: var(--track-poster);
-    color: var(--paper-sunk);
-    margin: 0;
-    user-select: none;
-  }
-
-  .nf__kicker {
-    font-family: var(--font-ui);
-    font-size: var(--step--1);
-    font-weight: var(--wght-bold);
-    letter-spacing: var(--track-label);
-    color: var(--ink-mute);
-    border-block-start: var(--rule) solid var(--ink);
-    padding-block-start: var(--space-2);
-  }
-
-  .nf__title {
-    font-family: var(--font-text);
-    font-size: var(--step-3);
-    font-weight: var(--wght-body);
-    line-height: var(--lh-title);
-    letter-spacing: -0.01em;
-    margin-block-start: var(--space-2);
-    text-wrap: balance;
-  }
-
-  .nf__body {
-    margin-block-start: var(--space-3);
-    font-size: var(--step-0);
-    line-height: var(--lh-long);
-    color: var(--ink-soft);
-    max-width: 42ch;
-  }
-
-  .nf__nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-block-start: var(--space-6);
-  }
-
-  .nf__foot {
-    margin-block-start: var(--space-12);
-    font-family: var(--font-ui);
-    font-size: var(--step--1);
-    color: var(--ink-mute);
-  }
-
-  .nf__mark {
-    font-weight: var(--wght-bold);
+    font-weight: 900;
+    font-stretch: 65%;
+    font-size: clamp(4rem, 20vw, 9rem);
+    line-height: 0.95;
     color: var(--ink);
-    margin-inline-end: var(--space-2);
+    margin: 0;
+    font-variant-numeric: tabular-nums;
   }
 
-  @media (min-width: 768px) {
-    .nf__grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: var(--space-8);
-    }
+  .nf__t {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 800;
+    margin: var(--space-4) 0 var(--space-3);
+    color: var(--ink);
+  }
 
-    .nf__code {
-      font-size: clamp(8rem, 22vw, 16rem);
-    }
+  .nf__p {
+    font-size: var(--step-1);
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+    margin: 0 0 var(--space-6);
+    max-width: 46ch;
+  }
+
+  .nf__links {
+    display: flex;
+    gap: var(--space-3);
+    font-size: var(--step-0);
+  }
+
+  .nf__links a {
+    color: var(--ink);
+    font-weight: 600;
+    text-underline-offset: 3px;
   }
 </style>

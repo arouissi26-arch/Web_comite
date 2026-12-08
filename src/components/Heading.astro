@@ -1,0 +1,19 @@
+---
+/**
+ * Heading — titulació semàntica amb l'escala del sistema.
+ * level 1–4 → step-4 … step-1. Display (wdth 75, pes 800) sempre.
+ * No usis majúscules ni eyebrows: el títol és títol (DESIGN.md §Voz).
+ */
+interface Props {
+  level?: 1 | 2 | 3 | 4;
+  id?: string;
+  class?: string;
+}
+
+const { level = 2, id, class: className } = Astro.props;
+const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4';
+---
+
+<Tag id={id} class:list={['heading', `heading--${level}`, className]}>
+  <slot />
+</Tag>

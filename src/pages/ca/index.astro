@@ -1,5 +1,554 @@
 ---
-import HomePage from '../../components/pages/HomePage.astro';
+/**
+ * Inici (/ca/) — ritme gran·medio·hoja·invertida·corta (DESIGN §9):
+ *  1. hero-cartel (estats + compte viu)
+ *  2. sumari 02–06 (numeració fixa de DESIGN §10)
+ *  3. últim comunicat com a HOJA (serif)
+ *  4. propòsit — única secció invertida del lloc
+ *  5. subscripció — secció curta (formulari mock, sense desament)
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import HeroPoster from '../../components/HeroPoster.astro';
+import Container from '../../components/Container.astro';
+import Button from '../../components/Button.astro';
+import { ROUTES } from '../../routes';
+import { NAV_LABELS } from '../../i18n';
+import { getHeroPage } from '../../lib/hero-page';
+import { getUltimComunicat } from '../../lib/comunicats';
+import { formatShortDate, zonedToUtc } from '../../lib/tz';
+import { getCollection } from 'astro:content';
+
+const lang = 'ca';
+const hero = await getHeroPage(lang);
+const ultim = await getUltimComunicat();
+const vagues = await getCollection('vagues');
+
+/* Propera data confirmada per al sumari (dada VIVA, es recalcula al build). */
+const ara = Date.now();
+const propera = vagues
+  .filter((v) => !v.data.cancelada && !v.data.pendent && zonedToUtc(v.data.fi).getTime() > ara)
+  .sort((a, b) => zonedToUtc(a.data.inici).getTime() - zonedToUtc(b.data.inici).getTime())[0];
+
+const properaData = propera ? formatShortDate(zonedToUtc(propera.data.inici), lang) : null;
+const ultimRef = ultim
+  ? `Nº ${String(ultim.data.num).padStart(3, '0')}/${ultim.data.curs}`
+  : null;
+
+const sumari = [
+  {
+    num: '02',
+    label: NAV_LABELS[lang].calendari,
+    dato: properaData ?? 'Sense propera data',
+    href: ROUTES.calendari[lang],
+  },
+  {
+    num: '03',
+    label: NAV_LABELS[lang].comunicats,
+    dato: ultimRef ?? 'Encara cap comunicat',
+    href: ROUTES.comunicats[lang],
+  },
+  {
+    num: '04',
+    label: NAV_LABELS[lang].mapa,
+    dato: 'Cap punt publicat',
+    href: ROUTES.mapa[lang],
+  },
+  {
+    num: '05',
+    label: NAV_LABELS[lang].xat,
+    dato: 'Simulació local, sense connexió',
+    href: ROUTES.xat[lang],
+  },
+  {
+    num: '06',
+    label: NAV_LABELS[lang].contacte,
+    dato: 'Pendent de publicar',
+    href: ROUTES.contacte[lang],
+  },
+] as const;
 ---
 
-<HomePage locale="ca" />
+<SiteLayout lang={lang} page="home">
+  <!-- 1 · HERO-CARTEL -->
+  <section class="hero" aria-label="Estat de la vaga">
+    <!-- Un sol h1 per pàgina; el cartell és gràfic, el titularem per a lectors -->
+    <h1 class="u-sr-only">Comissió de Comunicació de Vagues — estat de la vaga</h1>
+    <Container>
+      <HeroPoster
+        state={hero.state}
+        lang={lang}
+        date={hero.dateText ?? undefined}
+        digits={hero.digits ?? undefined}
+        unit={hero.unit ?? undefined}
+        countdown={hero.countdown ?? undefined}
+        countdownTarget={hero.countdownTargetIso ?? undefined}
+        time={hero.time ?? undefined}
+        place={hero.place ?? undefined}
+        convener={hero.convener ?? undefined}
+        note={hero.note ?? undefined}
+        ctaHref={
+          hero.state === 'sense'
+            ? ROUTES.subscripcio[lang]
+            : ROUTES.calendari[lang]
+        }
+        ctaLabel={hero.state === 'sense' ? NAV_LABELS[lang].subscripcio : undefined}
+      />
+    </Container>
+  </section>
+
+  <!-- 2 · SUMARI (numeració fixa 02–06, fila sencera = enllaç) -->
+  <section class="sumari" aria-labelledby="sumari-t">
+    <Container>
+      <h2 id="sumari-t" class="sumari__title">Què trobaràs aquí</h2>
+      <ul class="sumari__list">
+        {
+          sumari.map((row) => (
+            <li>
+              <a class="sumari__row" href={row.href}>
+                <span class="sumari__num u-tnum">{row.num}</span>
+                <span class="sumari__label">{row.label}</span>
+                <span class="sumari__dato u-tnum">{row.dato}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </Container>
+  </section>
+
+  <!-- 3 · ÚLTIM COMUNICAT (hoja serif) -->
+  {
+    ultim && (
+      <section class="hoja-section" aria-labelledby="hoja-t">
+        <Container>
+          <article class="hoja">
+            <p class="hoja__meta u-tnum">
+              {`Comunicat núm. ${String(ultim.data.num).padStart(3, '0')}/${ultim.data.curs}`}
+              {' · '}
+              {formatShortDate(zonedToUtc(`${ultim.data.data}T09:00`), lang)}
+            </p>
+            <h2 id="hoja-t" class="hoja__title">
+              {ultim.data.titol}
+            </h2>
+            <div class="hoja__body">
+              {/* Text en serif (cos editorial); el format A4 és al detall. */}
+              <p>{(ultim.body ?? '').split('\n\n')[0]}</p>
+            </div>
+            <p class="hoja__more">
+              <a href={ROUTES.comunicats[lang]}>
+                {lang === 'ca' ? 'Llegir el comunicat complet' : 'Leer el comunicado completo'}
+              </a>
+            </p>
+          </article>
+        </Container>
+      </section>
+    )
+  }
+
+  <!-- 4 · PROPÒSIT — única secció invertida del lloc -->
+  <section class="proposit" aria-labelledby="proposit-t">
+    <Container>
+      <div class="proposit__grid">
+        <div>
+          <h2 id="proposit-t" class="proposit__t">Propòsit</h2>
+          <p>
+            Aquesta web és un enllaç informatiu entre les convocatòries de vaga
+            estudiantil i l'alumnat del centre. Publica el que arriba amb
+            procedència: dates, causes, punts de concentració i comunicats amb
+            número.
+          </p>
+        </div>
+        <div>
+          <h3 class="proposit__t proposit__t--sm">Procés</h3>
+          <p>
+            Cada convocatòria es publica tal com l'ha donada l'organització
+            convocant. Els comunicats són correlatius i mai s'editen en silenci:
+            qualsevol canvi queda al registre de canvis, visible.
+          </p>
+        </div>
+      </div>
+      {/* Declaració de neutralitat en llenguatge pla — REVISAR (pendent
+          d'aprovació de l'usuari; és contingut, no decisió de disseny). */}
+      <p class="proposit__neutral">
+        Aquesta comissió no representa ni crida a votar per cap opció. La web
+        informa de les vagues i prou: no et demanem que hi vagis ni que no hi
+        vagis.
+      </p>
+    </Container>
+  </section>
+
+  <!-- 5 · SUBSCRIPCIÓ (secció curta; formulari MOCK sense desament) -->
+  <section class="subs" aria-labelledby="subs-t">
+    <Container>
+      <div class="subs__inner">
+        <h2 id="subs-t" class="subs__t">Subscripció</h2>
+        <p class="subs__lead">
+          Rep un avís quan es publiqui una nova convocatòria o un comunicat.
+          Res més.
+        </p>
+        <form class="subs__form" data-subs-form novalidate>
+          <label class="subs__label" for="subs-email">
+            Correu electrònic
+          </label>
+          <div class="subs__row">
+            <input
+              class="subs__input"
+              id="subs-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              aria-describedby="subs-err subs-legal"
+            />
+            <Button type="submit">Subscriu-me</Button>
+          </div>
+          <p class="subs__err" id="subs-err" hidden></p>
+          <label class="subs__check">
+            <input type="checkbox" name="consent" required />
+            <span>
+              D'acord en rebre aquests avisos.{' '}
+              <a href={ROUTES.privacitat[lang]}>Més informació</a>.
+            </span>
+          </label>
+          <p class="subs__legal" id="subs-legal">
+            Avis legal pendent d'aprovació (text legal a validar). Si tens menys
+            de 14 anys, demana a un adult que t'ajudi: no pots subscriure't
+            ara mateix.
+          </p>
+          <p class="subs__ok" data-subs-ok hidden role="status"></p>
+        </form>
+      </div>
+    </Container>
+  </section>
+</SiteLayout>
+
+<script>
+  /* Formulari de subscripció MOCK: valida al client i confirma sense
+   * desar res (cap backend en aquesta fase). El contracte real (double
+   * opt-in) està a src/pages/<llengua>/subscripcio.astro i al README. */
+  const form = document.querySelector<HTMLFormElement>('[data-subs-form]');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const err = form.querySelector<HTMLElement>('#subs-err');
+      const ok = form.querySelector<HTMLElement>('[data-subs-ok]');
+      const email = form.querySelector<HTMLInputElement>('#subs-email');
+      const consent = form.querySelector<HTMLInputElement>('input[name="consent"]');
+      if (!email?.validity.valid) {
+        if (err) {
+          err.hidden = false;
+          err.textContent =
+            document.documentElement.lang === 'ca'
+              ? 'Escriu un correu vàlid (ex.: nom@domini.cat).'
+              : 'Escribe un correo válido (ej.: nom@dominio.es).';
+        }
+        email?.focus();
+        return;
+      }
+      if (err) err.hidden = true;
+      if (!consent?.checked) {
+        consent?.focus();
+        return;
+      }
+      form.querySelector('.subs__row')?.setAttribute('hidden', '');
+      form.querySelector('.subs__check')?.setAttribute('hidden', '');
+      form.querySelector('.subs__label')?.setAttribute('hidden', '');
+      if (ok) {
+        ok.hidden = false;
+        ok.textContent =
+          document.documentElement.lang === 'ca'
+            ? 'Simulació: no s’ha desat res. En un entorn real, ara rebries un correu de confirmació (double opt-in) per a verificar l’adreça.'
+            : 'Simulación: no se ha guardado nada. En un entorno real, ahora recibirías un correo de confirmación (double opt-in) para verificar la dirección.';
+      }
+    });
+  }
+</script>
+
+<style>
+  /* Ritme vertical DELIBERAT: cada secció té el seu padding (mai el mateix). */
+  .hero {
+    padding-top: var(--space-6);
+    padding-bottom: 0;
+  }
+
+  .sumari {
+    padding-top: var(--space-10);
+    padding-bottom: var(--space-8);
+  }
+
+  .sumari__title {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 700;
+    margin: 0 0 var(--space-4);
+    color: var(--ink);
+  }
+
+  .sumari__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--rule-heavy) solid var(--ink);
+  }
+
+  /* Fila ≥56 px, TOTA la fila és l'enllaç; sense targetes. */
+  .sumari__row {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 3.5rem;
+    padding-block: var(--space-3);
+    border-bottom: var(--rule) solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .sumari__row:hover {
+    background: var(--paper-sunk);
+  }
+
+  .sumari__num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sumari__label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.0625rem;
+  }
+
+  .sumari__dato {
+    font-size: 0.9375rem;
+    color: var(--ink);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    /* mark = rellineu darrere la dada viua (rol aprovat; ink sobre mark = 13,4:1) */
+    background: var(--mark);
+    padding-inline: var(--space-2);
+  }
+
+  @media (max-width: 30em) {
+    .sumari__row {
+      grid-template-columns: 2.25rem 1fr;
+    }
+
+    .sumari__dato {
+      grid-column: 2;
+      text-align: left;
+    }
+  }
+
+  /* 3 · HOJA: l'únic bloc amb aspecte de targeta (màx. 2 per pàgina). */
+  .hoja-section {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-10);
+  }
+
+  .hoja {
+    background: var(--paper);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-0);
+    max-width: 46rem;
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .hoja__meta {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin: 0 0 var(--space-3);
+    text-transform: none;
+  }
+
+  .hoja__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step-2);
+    line-height: var(--leading-heading);
+    margin: 0 0 var(--space-4);
+    color: var(--ink);
+  }
+
+  .hoja__body {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .hoja__body p {
+    margin: 0;
+  }
+
+  .hoja__more {
+    margin: var(--space-5) 0 0;
+    padding-top: var(--space-4);
+    border-top: var(--rule) solid var(--ink);
+  }
+
+  .hoja__more a {
+    color: var(--ink);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+
+  /* 4 · PROPÒSIT: inversa (fons tinta, text blanc) — ÚNICA del lloc. */
+  .proposit {
+    background: var(--ink);
+    color: var(--paper);
+    padding-top: var(--space-10);
+    padding-bottom: var(--space-10);
+  }
+
+  .proposit__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    max-width: 62rem;
+  }
+
+  .proposit__t {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 800;
+    line-height: var(--leading-heading);
+    margin: 0 0 var(--space-3);
+    color: var(--paper);
+  }
+
+  .proposit__t--sm {
+    font-size: var(--step-1);
+  }
+
+  .proposit p {
+    margin: 0;
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    color: var(--paper);
+    max-width: 55ch;
+  }
+
+  .proposit .proposit__neutral {
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: var(--rule) solid var(--paper);
+    font-size: var(--step--1);
+    color: var(--paper);
+    max-width: 60ch;
+  }
+
+  @media (min-width: 48em) {
+    .proposit__grid {
+      grid-template-columns: 3fr 2fr;
+      gap: var(--space-8);
+    }
+  }
+
+  /* 5 · SUBSCRIPCIÓ: curta, sense targeta (papers + filets). */
+  .subs {
+    padding-top: var(--space-8);
+    padding-bottom: var(--space-10);
+  }
+
+  .subs__inner {
+    max-width: 34rem;
+  }
+
+  .subs__t {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 700;
+    margin: 0 0 var(--space-3);
+    color: var(--ink);
+  }
+
+  .subs__lead {
+    margin: 0 0 var(--space-5);
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .subs__label {
+    display: block;
+    font-size: var(--step--1);
+    font-weight: 600;
+    margin-bottom: var(--space-1);
+    color: var(--ink);
+  }
+
+  .subs__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+
+  .subs__input {
+    flex: 1 1 14rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+  }
+
+  .subs__input:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .subs__err {
+    margin: var(--space-2) 0 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink);
+    border-left: var(--rule) solid var(--alert);
+    padding-left: var(--space-2);
+  }
+
+  .subs__check {
+    min-height: 44px; /* àrea de toc ≥44 px */
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin-top: var(--space-4);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+
+  .subs__check input {
+    margin-top: 0.2rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--ink);
+  }
+
+  .subs__legal {
+    margin: var(--space-3) 0 0;
+    font-size: 0.8125rem;
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+    max-width: 52ch;
+  }
+
+  .subs__ok {
+    margin: var(--space-4) 0 0;
+    padding: var(--space-3);
+    background: var(--paper-mute);
+    border-top: var(--rule) solid var(--ink);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+  }
+</style>

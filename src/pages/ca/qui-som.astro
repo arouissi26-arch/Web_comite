@@ -1,0 +1,142 @@
+---
+/**
+ * Qui som — composició de la comissió. Membres «Nom I. — curs», SENSE
+ * fotos. Visibilitat via SITE.membersVisible; buida → bloc pendent.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+import { SITE } from '../../config/site';
+import { MEMBRES } from '../../data/members';
+import { ROUTES } from '../../routes';
+
+const lang = 'ca';
+const mostrar = SITE.membersVisible && MEMBRES.length > 0;
+---
+
+<SiteLayout lang={lang} page="quiSom" title="Qui som">
+  <PageHeader
+    title="Qui som"
+    lead="La comissió de comunicació de vagues del centre: qui prepara aquesta web i quines són les seves regles."
+  />
+
+  <Container>
+    <div class="qui">
+      <section aria-labelledby="rol-t">
+        <h2 id="rol-t" class="qui__t">Què fem</h2>
+        <p class="qui__p">
+          Repetim el que publiquen les organitzacions convocants i els
+          serveis del centre: dates, causes, punts i comunicats. No
+          convocam, no representem llistes i no demanem vots.
+        </p>
+        <p class="qui__p">
+          Els comunicats es publiquen amb número correlatiu i registre de
+          canvis visible; aquesta web es manté amb el mínim de dades
+          personals (veure <a href={ROUTES.privacitat[lang]}>privacitat</a>).
+        </p>
+      </section>
+
+      <section aria-labelledby="membres-t">
+        <h2 id="membres-t" class="qui__t">Composició</h2>
+        {
+          mostrar ? (
+            <ul class="qui__membres">
+              {MEMBRES.map((m) => (
+                <li class="qui__membre">{m.nom}</li>
+              ))}
+            </ul>
+          ) : (
+            <p class="qui__pendent">
+              <span class="pendent">Pendent:</span> la llista de membres
+              s'afegirà quan estigui aprovada (format «Nom I. — curs», sense
+              fotos).
+            </p>
+          )
+        }
+      </section>
+
+      <section aria-labelledby="normes-t">
+        <h2 id="normes-t" class="qui__t">Normes de la web</h2>
+        <ul class="qui__normes">
+          <li>Sense fotos de menors.</li>
+          <li>Sense dades inventades: tot pendent es marca com a pendent.</li>
+          <li>Sense edicions silencioses de comunicats.</li>
+          <li>Neutralitat: ni imperatius de captació ni campanya.</li>
+        </ul>
+      </section>
+    </div>
+  </Container>
+</SiteLayout>
+
+<style>
+  .qui {
+    max-width: 56rem;
+    padding-block: var(--space-7) var(--space-10);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .qui__t {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 700;
+    margin: 0 0 var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    color: var(--ink);
+  }
+
+  .qui__p {
+    margin: 0 0 var(--space-4);
+    font-size: var(--step-1);
+    line-height: var(--leading-body);
+    color: var(--ink);
+    max-width: 62ch;
+  }
+
+  .qui__p a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .qui__pendent {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink-soft);
+    max-width: 56ch;
+  }
+
+  .pendent {
+    color: var(--ink-mute);
+    font-style: italic;
+    font-weight: 600;
+  }
+
+  .qui__membres {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--rule) solid var(--ink);
+  }
+
+  .qui__membre {
+    padding-block: var(--space-3);
+    border-bottom: var(--rule) solid var(--ink);
+    font-size: var(--step-1);
+    color: var(--ink);
+  }
+
+  .qui__normes {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    max-width: 56ch;
+  }
+</style>

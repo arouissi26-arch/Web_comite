@@ -1,5 +1,409 @@
 ---
-import CalendarPage from '../../components/pages/CalendarPage.astro';
+/**
+ * Calendario de huelgas — espejo en castellano de /ca/calendari/:
+ * libro cronológico con fecha grande, sello, convocante, causas, lugar,
+ * comunicado asociado, filtro Próximas/Pasadas/Todas y próxima fecha
+ * en MarkBand. Filas con ancla #id.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+import MarkBand from '../../components/MarkBand.astro';
+import StatusStamp from '../../components/StatusStamp.astro';
+import { ROUTES, comunicatPath } from '../../routes';
+import { getCollection } from 'astro:content';
+import {
+  formatMonth,
+  formatDate,
+  formatShortDate,
+  formatTime,
+  zonedToUtc,
+} from '../../lib/tz';
+
+const lang = 'es';
+const vagues = await getCollection('vagues');
+
+const ara = Date.now();
+interface Row {
+  id: string;
+  inici: Date;
+  fi: Date;
+  titol: string;
+  convocant: string;
+  causes: string;
+  causaIdioma: 'ca' | 'es';
+  lloc: string | null;
+  cancelada: boolean;
+  pendent: boolean;
+  when: 'upcoming' | 'past';
+  comunicatHref: string | null;
+}
+
+const rows: Row[] = vagues
+  .map((v): Row => {
+    const inici = zonedToUtc(v.data.inici);
+    const fi = zonedToUtc(v.data.fi);
+    return {
+      id: v.id,
+      inici,
+      fi,
+      titol: v.data.titol,
+      convocant: v.data.convocant,
+      causes: v.data.causes.trim(),
+      causaIdioma: v.data.idioma,
+      lloc: v.data.punt_concentracio ?? null,
+      cancelada: v.data.cancelada,
+      pendent: v.data.pendent,
+      when: fi.getTime() > ara ? 'upcoming' : 'past',
+      comunicatHref: v.data.comunicat_num
+        ? comunicatPath(lang, v.data.comunicat_num)
+        : null,
+    };
+  })
+  .sort((a, b) => a.inici.getTime() - b.inici.getTime());
+
+const proxima = rows.find((r) => r.when === 'upcoming' && !r.cancelada && !r.pendent);
+
+const meses: { key: string; label: string; rows: Row[] }[] = [];
+for (const r of rows) {
+  const key = `${r.inici.getFullYear()}-${String(r.inici.getMonth() + 1).padStart(2, '0')}`;
+  const label = `${formatMonth(r.inici, lang)} ${r.inici.getFullYear()}`;
+  const last = meses[meses.length - 1];
+  if (last && last.key === key) last.rows.push(r);
+  else meses.push({ key, label, rows: [r] });
+}
+
+function stampOf(r: Row): 'convocada' | 'finalitzada' | 'cancelada' | 'pendent' {
+  if (r.cancelada) return 'cancelada';
+  if (r.pendent) return 'pendent';
+  // Passada → sel·lo FINALITZADA (mai CONVOCADA d'una data ja celebrada).
+  return r.when === 'past' ? 'finalitzada' : 'convocada';
+}
 ---
 
-<CalendarPage locale="es" />
+<SiteLayout lang={lang} page="calendari" title="Calendario de huelgas">
+  <PageHeader
+    title="Calendario de huelgas"
+    lead="Todas las convocatorias conocidas, en orden cronológico. Cada fila tiene su enlace permanente (#id)."
+  />
+
+  {
+    proxima && (
+      <MarkBand class="cal__band">
+        <span class="cal__band-in">
+          Próxima fecha: {formatShortDate(proxima.inici, lang)} · {proxima.titol}
+        </span>
+      </MarkBand>
+    )
+  }
+
+  <Container>
+    <fieldset class="cal__filter" data-filter-group>
+      <legend class="cal__filter-t">Mostrar</legend>
+      <label class="cal__opt">
+        <input type="radio" name="filter" value="all" checked data-filter />
+        <span>Todas</span>
+      </label>
+      <label class="cal__opt">
+        <input type="radio" name="filter" value="upcoming" data-filter />
+        <span>Próximas</span>
+      </label>
+      <label class="cal__opt">
+        <input type="radio" name="filter" value="past" data-filter />
+        <span>Pasadas</span>
+      </label>
+    </fieldset>
+
+    {
+      meses.map((mes) => (
+        <section class="cal__month" data-month>
+          <h2 class="cal__month-t">{mes.label}</h2>
+          <ul class="cal__list">
+            {mes.rows.map((r) => (
+              <li
+                class:list={[
+                  'cal__row',
+                  r.when === 'past' && 'is-past',
+                  r.cancelada && 'is-cancelada',
+                ]}
+                id={`vaga-${r.id}`}
+                data-when={r.when}
+              >
+                <div class="cal__date">
+                  <span class="cal__day u-tnum">
+                    {String(r.inici.getDate()).padStart(2, '0')}
+                  </span>
+                  <span class="cal__dow">{formatDate(r.inici, lang).split(',')[0]}</span>
+                </div>
+                <div class="cal__body">
+                  <p class="cal__title">
+                    <a href={`#vaga-${r.id}`}>{r.titol}</a>
+                  </p>
+                  <div class="cal__stamps">
+                    <StatusStamp state={stampOf(r)} lang={lang} small />
+                    {r.when === 'upcoming' && !r.cancelada && !r.pendent && (
+                      <span class="cal__hours u-tnum">
+                        {formatShortDate(r.inici, lang)} · {formatTime(r.inici, lang)}
+                      </span>
+                    )}
+                  </div>
+                  <dl class="cal__meta">
+                    <dt>Convoca</dt>
+                    <dd>{r.convocant}</dd>
+                    <dt>Causas</dt>
+                    <dd>
+                      {r.causaIdioma !== 'es' && (
+                        <span class="cal__avis-idioma">
+                          Texto en {r.causaIdioma === 'ca' ? 'catalán' : 'castellano'} —
+                          traducción pendiente.
+                        </span>
+                      )}
+                      {r.causes}
+                    </dd>
+                    {r.lloc && (
+                      <>
+                        <dt>Lugar</dt>
+                        <dd>{r.lloc}</dd>
+                      </>
+                    )}
+                    {r.comunicatHref && (
+                      <>
+                        <dt>Comunicado</dt>
+                        <dd>
+                          <a href={r.comunicatHref}>Verlo</a>
+                        </dd>
+                      </>
+                    )}
+                  </dl>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    {
+      rows.length === 0 && (
+        <p class="cal__empty">
+          Todavía no hay ninguna convocatoria publicada.{' '}
+          <a href={ROUTES.subscripcio[lang]}>Suscríbete</a> para recibir avisos.
+        </p>
+      )
+    }
+  </Container>
+</SiteLayout>
+
+<script>
+  const group = document.querySelector('[data-filter-group]');
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-when]'));
+  const months = Array.from(document.querySelectorAll<HTMLElement>('[data-month]'));
+
+  group?.addEventListener('change', (e) => {
+    const value = (e.target as HTMLInputElement).value;
+    for (const row of rows) {
+      const show = value === 'all' || row.dataset.when === value;
+      row.hidden = !show;
+    }
+    for (const month of months) {
+      const visible = month.querySelectorAll('[data-when]:not([hidden])');
+      month.hidden = visible.length === 0;
+    }
+  });
+</script>
+
+<style>
+  .cal__band {
+    margin-top: var(--space-5);
+  }
+
+  .cal__band-in {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step--1);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cal__filter {
+    border: 0;
+    margin: var(--space-6) 0 var(--space-5);
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  .cal__filter-t {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: 700;
+    padding: 0;
+    margin-right: var(--space-2);
+    color: var(--ink);
+  }
+
+  .cal__opt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: 0.9375rem;
+    color: var(--ink);
+    min-height: 2.75rem;
+  }
+
+  .cal__opt input {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--ink);
+  }
+
+  .cal__month {
+    margin-bottom: var(--space-7);
+  }
+
+  .cal__month-t {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: 700;
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    color: var(--ink);
+  }
+
+  .cal__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cal__row {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-5);
+    border-bottom: var(--rule) solid var(--ink);
+    /* ha de superar la capçalera sticky (58 px) + aire */
+    scroll-margin-top: calc(var(--space-16) + var(--space-4)); /* 80 px */
+  }
+
+  .cal__day {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-stretch: 87%;
+    font-size: var(--step-4);
+    line-height: 0.95;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cal__dow {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-top: var(--space-1);
+  }
+
+  .cal__title {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    line-height: var(--leading-heading);
+  }
+
+  .cal__title a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .cal__title a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .cal__stamps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .cal__hours {
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cal__meta {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: var(--space-1) var(--space-3);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+  }
+
+  .cal__meta dt {
+    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+    padding-top: 0.1rem;
+  }
+
+  .cal__meta dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .cal__meta a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .cal__row.is-past .cal__day,
+  .cal__row.is-past .cal__dow,
+  .cal__row.is-past .cal__meta dd {
+    color: var(--ink-mute);
+  }
+
+  .cal__row.is-cancelada .cal__day {
+    text-decoration: line-through;
+    text-decoration-thickness: 3px;
+  }
+
+  .cal__empty {
+    font-size: var(--step-1);
+    color: var(--ink-soft);
+    max-width: 50ch;
+  }
+
+  @media (min-width: 48em) {
+    .cal__row {
+      grid-template-columns: 8.5rem 1fr;
+      gap: var(--space-6);
+    }
+  }
+
+  /* Avis de traducció absent: mai contingut en un altre idioma en silenci. */
+  .cal__avis-idioma,
+  .doc__avis-idioma,
+  .idx__avis-idioma {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+    color: var(--ink-mute);
+    border-left: var(--rule) solid var(--ink-mute);
+    padding-left: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+</style>

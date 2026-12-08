@@ -1,5 +1,149 @@
 ---
-import StatementsIndex from '../../../components/pages/comunicats/StatementsIndex.astro';
+/**
+ * Comunicats — índex REGISTRE: nº gran + data + títol, enllaç al document.
+ * La numeració es valida al build (correlativa, sense buits ni duplicats).
+ */
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import Container from '../../../components/Container.astro';
+import { comunicatPath } from '../../../routes';
+import { getComunicats } from '../../../lib/comunicats';
+import { formatShortDate, zonedToUtc } from '../../../lib/tz';
+
+const lang = 'ca';
+const comunicats = await getComunicats();
 ---
 
-<StatementsIndex locale="ca" />
+<SiteLayout lang={lang} page="comunicats" title="Comunicats">
+  {comunicats.some((c) => c.data.idioma !== 'ca') && (
+    <p class="idx__avis-idioma">
+      Alguns comunicats estan en castellà — es mostra l'original, traducció pendent.
+    </p>
+  )}
+  <PageHeader
+    title="Comunicats"
+    lead="Registre oficial: cada comunicat té número correlatiu i el seu historial de canvis. Res s'edita en silenci."
+  />
+
+  <Container>
+    <ol class="idx">
+      {
+        [...comunicats].reverse().map((c) => (
+          <li class="idx__row">
+            <a class="idx__link" href={comunicatPath(lang, c.data.num)}>
+              <span class="idx__num u-tnum">
+                {String(c.data.num).padStart(3, '0')}
+              </span>
+              <span class="idx__main">
+                <span class="idx__title">{c.data.titol}</span>
+                <span class="idx__meta u-tnum">
+                  {formatShortDate(zonedToUtc(`${c.data.data}T09:00`), lang)}
+                  {' · '}
+                  {c.data.example ? 'exemple' : 'publicat'}
+                </span>
+              </span>
+              <span class="idx__go" aria-hidden="true">
+                →
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    {
+      comunicats.length === 0 && (
+        <p class="idx__empty">Encara cap comunicat publicat.</p>
+      )
+    }
+  </Container>
+</SiteLayout>
+
+<style>
+  .idx {
+    list-style: none;
+    margin: var(--space-6) 0 var(--space-10);
+    padding: 0;
+    border-top: var(--rule-heavy) solid var(--ink);
+  }
+
+  .idx__link {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr auto;
+    gap: var(--space-4);
+    align-items: center;
+    min-height: 4.5rem;
+    padding-block: var(--space-4);
+    border-bottom: var(--rule) solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .idx__link:hover {
+    background: var(--paper-sunk);
+  }
+
+  .idx__num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-stretch: 87%;
+    font-size: var(--step-3);
+    line-height: 1;
+    color: var(--ink);
+    /* el núm. del comunicat = dada clau: mark com a rrellineu, mai com a text */
+    background: var(--mark);
+    padding-inline: 0.1em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .idx__title {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step-1);
+    line-height: var(--leading-heading);
+  }
+
+  .idx__meta {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    margin-top: var(--space-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .idx__go {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    color: var(--ink-mute);
+  }
+
+  .idx__empty {
+    color: var(--ink-soft);
+    margin-block: var(--space-6);
+  }
+
+  @media (max-width: 30em) {
+    .idx__link {
+      grid-template-columns: 3.5rem 1fr;
+    }
+
+    .idx__go {
+      display: none;
+    }
+  }
+
+  /* Avis de traducció absent: mai contingut en un altre idioma en silenci. */
+  .cal__avis-idioma,
+  .doc__avis-idioma,
+  .idx__avis-idioma {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+    color: var(--ink-mute);
+    border-left: var(--rule) solid var(--ink-mute);
+    padding-left: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+</style>

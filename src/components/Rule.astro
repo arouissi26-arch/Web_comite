@@ -1,0 +1,20 @@
+---
+/**
+ * Rule — regla horitzontal d'estructura. Sense ombres: la jerarquia és
+ * regla + farcit pla. Mides: hairline (1) · rule (2) · heavy (6).
+ * invert = regla en paper (per a seccions amb fons ink).
+ */
+interface Props {
+  size?: 'hairline' | 'rule' | 'heavy';
+  invert?: boolean;
+  class?: string;
+}
+
+const { size = 'rule', invert = false, class: className } = Astro.props;
+const sizeClass = size === 'rule' ? '' : `rule--${size}`;
+---
+
+<hr
+  class:list={['rule', sizeClass, invert && 'rule--invert', className]}
+  aria-hidden="true"
+/>

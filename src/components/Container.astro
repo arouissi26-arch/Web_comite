@@ -1,0 +1,17 @@
+---
+/**
+ * Container — columna màxima (1360 px) amb marges de token.
+ * Ús: alineació de text i graella. Res no surt d'aquí cap als extrems;
+ * per sangrar, el bloc viu FUERA del Container (secció mare).
+ */
+interface Props {
+  class?: string;
+  as?: 'div' | 'section' | 'header' | 'footer' | 'nav' | 'main' | 'aside';
+}
+
+const { class: className, as: Tag = 'div', ...rest } = Astro.props;
+---
+
+<Tag class:list={['container', className]} {...rest}>
+  <slot />
+</Tag>

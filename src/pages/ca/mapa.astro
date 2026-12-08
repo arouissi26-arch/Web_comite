@@ -1,5 +1,277 @@
 ---
-import MapPage from '../../components/pages/MapPage.astro';
+/**
+ * Mapa de punts — cabecera A SANGRE (sección mare fora del Container) +
+ * llista paralela (font de veritat: funciona sense JS). Leaflet només en
+ * aquesta pàgina (s'hi importa des del script). Icones: L.divIcon
+ * quadrades numerades (MAI l'icono per defecte). Teselas en grisos via
+ * CSS. Atribució OSM visible (control per defecte).
+ *
+ * PUNTS: cap de publicat encara (camp pendent). En afegir-los, omple
+ * l'array `punts` de sota amb dades verificades.
+ * Proveïdor de coves: OSM estàndard per a dev/baix tràfic; abans de
+ * publicar, triar un proveïdor gratuït (p. ex. OpenFreeMap) i revisar
+ * els seus límits — veure README (recomanació, no decisió tancada).
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import Container from '../../components/Container.astro';
+import { ROUTES } from '../../routes';
+
+const lang = 'ca';
+
+/** Punts verificats (buides = cap publicat; mai inventem adreces). */
+const punts: { nom: string; direccio: string; lat: number; lng: number }[] = [];
 ---
 
-<MapPage locale="ca" />
+<SiteLayout lang={lang} page="mapa" title="Mapa de punts">
+  <!-- Cabecera a sangre (sense Container mare): marca visual de secció. -->
+  <section class="mapa-head">
+    <Container>
+      <h1 class="mapa-head__t">Mapa de punts</h1>
+      <p class="mapa-head__lead">
+        Punts de concentració de les convocatòries publicades. La llista
+        d'al costat és la font de veritat: es pot llegir sense JavaScript.
+      </p>
+    </Container>
+  </section>
+
+  <Container>
+    <div class="mapa-grid">
+      <!-- LLISTA (sempre accessible) -->
+      <div class="mapa-list">
+        <h2 class="mapa-list__t">Punts</h2>
+        {
+          punts.length > 0 ? (
+            <ol class="mapa-list__ol">
+              {punts.map((p, i) => (
+                <li class="mapa-list__item">
+                  <span class="mapa-list__num u-tnum">{i + 1}</span>
+                  <span>
+                    <strong>{p.nom}</strong>
+                    <br />
+                    {p.direccio}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div class="mapa-list__pending">
+              <p>
+                Cap punt publicat encara: la llista de punts depèn de dades
+                verificades de les convocatòries (camp pendent).
+              </p>
+              <p class="mapa-list__hint">
+                Quan hi hagi convocatòries amb lloc, apareixeran aquí i al
+                mapa. <a href={ROUTES.subscripcio[lang]}>Subscriu-te</a> per a
+                rebre avisos.
+              </p>
+            </div>
+          )
+        }
+      </div>
+
+      <!-- MAPA (decoratiu respecte a la llista: sense JS, la llista mana) -->
+      <div class="mapa-canvas-wrap">
+        <div
+          id="mapa"
+          class="mapa-canvas"
+          role="region"
+          aria-label="Mapa interactiu (també llegible a la llista)"
+        >
+        </div>
+        <noscript>
+          <p class="mapa-noscript">
+            El mapa interactiu necessita JavaScript. La llista de l'esquerra
+            conté la mateixa informació.
+          </p>
+        </noscript>
+      </div>
+    </div>
+  </Container>
+</SiteLayout>
+
+<script>
+  /* Leaflet NOMÉS aquí (bundled només en aquesta pàgina). */
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  const el = document.getElementById('mapa');
+  if (el) {
+    const map = L.map(el, {
+      keyboard: true, // navegació amb teclat (Leaflet ho permet)
+      scrollWheelZoom: false, // el teclat/touch mana; menys captura accidental
+    }).setView([40.4, -3.7], 6); // marcador neutre (sense dades: Espanya)
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution:
+        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+
+    // Punts (buides de moment): icono QUADRAT numerat, mai l'icono per defecte.
+    const punts: { nom: string; lat: number; lng: number }[] = [];
+    punts.forEach((p, i) => {
+      L.marker([p.lat, p.lng], {
+        icon: L.divIcon({
+          className: 'mapa-pin',
+          html: `<span class="mapa-pin__n">${i + 1}</span>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        }),
+        keyboard: true,
+        title: p.nom,
+      })
+        .addTo(map)
+        .bindPopup(p.nom);
+    });
+  }
+</script>
+
+<style is:global>
+  /* Teselas en grisos (CSS, sense filtres del servidor). */
+  .leaflet-tile-pane {
+    filter: grayscale(1) contrast(1.05);
+  }
+
+  /* Icono propi: quadrat numerat (traç 2 px, radi 0). */
+  .mapa-pin {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mapa-pin__n {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.875rem;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  /* Atribució OSM sempre visible i llegible. */
+  .leaflet-control-attribution {
+    font-size: 0.6875rem;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .leaflet-control-attribution a {
+    color: var(--ink);
+  }
+
+  .leaflet-bar a {
+    border-radius: 0;
+    color: var(--ink);
+  }
+</style>
+
+<style>
+  .mapa-head {
+    background: var(--ink);
+    color: var(--paper);
+    padding-block: var(--space-8);
+    border-bottom: var(--rule-heavy) solid var(--mark);
+  }
+
+  .mapa-head__t {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 800;
+    margin: 0;
+    color: var(--paper);
+  }
+
+  .mapa-head__lead {
+    margin: var(--space-3) 0 0;
+    max-width: 55ch;
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+    color: var(--paper);
+  }
+
+  .mapa-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    padding-block: var(--space-7) var(--space-10);
+  }
+
+  .mapa-list__t {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    margin: 0 0 var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    color: var(--ink);
+  }
+
+  .mapa-list__ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mapa-list__item {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-bottom: var(--rule) solid var(--ink);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+  }
+
+  .mapa-list__num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--ink);
+    /* eco del quadrat del mapa: mark com a fons, ink com a text */
+    background: var(--mark);
+    padding-inline: 0.25em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mapa-list__pending p {
+    margin: 0 0 var(--space-3);
+    max-width: 50ch;
+    line-height: var(--leading-body);
+  }
+
+  .mapa-list__hint {
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+  }
+
+  .mapa-list__hint a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .mapa-canvas {
+    height: 24rem;
+    width: 100%;
+    background: var(--paper-mute);
+    border: var(--rule) solid var(--ink);
+  }
+
+  .mapa-noscript {
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    margin-top: var(--space-2);
+  }
+
+  @media (min-width: 62em) {
+    .mapa-grid {
+      grid-template-columns: minmax(16rem, 24rem) 1fr;
+      gap: var(--space-7);
+      align-items: start;
+    }
+
+    .mapa-canvas {
+      height: 32rem;
+    }
+  }
+</style>

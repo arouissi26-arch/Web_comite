@@ -1,0 +1,140 @@
+---
+/**
+ * Header — capçalera del lloc: wordmark «CCV» (text pla, sense banda
+ * darrere — veure avís de discrepancia), nav numerada a dreta (wireframe),
+ * canvi d'idioma a la pàgina EQUIVALENT i botó de menú (móvil).
+ */
+import { ROUTES, NAV, type PageKey } from '../routes';
+import { NAV_LABELS, STRINGS, t, type Locale } from '../i18n';
+import MobileMenu from './MobileMenu.astro';
+
+interface Props {
+  lang: Locale;
+  page?: PageKey;
+}
+
+const { lang, page } = Astro.props;
+const other: Locale = lang === 'ca' ? 'es' : 'ca';
+const switchLabel = STRINGS[other].langName;
+---
+
+<header class="header">
+  <div class="header__inner">
+    <a class="header__mark" href={ROUTES.home[lang]} aria-label={STRINGS[lang].siteName}>
+      CCV
+    </a>
+
+    <nav class="header__nav" aria-label={t('navLabel', lang)}>
+      {
+        NAV.map((item) => (
+          <a
+            href={ROUTES[item.page][lang]}
+            aria-current={page === item.page ? 'page' : undefined}
+          >
+            {NAV_LABELS[lang][item.page]}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="header__end">
+      <a
+        class="header__lang"
+        href={ROUTES[page ?? 'home'][other]}
+        hreflang={other}
+        lang={other}
+      >
+        {switchLabel}
+      </a>
+      <MobileMenu lang={lang} page={page} />
+    </div>
+  </div>
+</header>
+
+<style>
+  .header {
+    background: var(--paper);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .header__inner {
+    max-width: var(--max-w);
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+    min-height: 3.5rem;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  /* Wordmark: pla, pes alt, sense banda (banda = només darrere de dates). */
+  .header__mark {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px; /* àrea de toc ≥44 px */
+    min-width: 44px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  /* Nav a la dreta (wireframe). Amagada en pantalles estretes (menú). */
+  .header__nav {
+    display: none;
+    margin-left: auto;
+    gap: var(--space-5);
+  }
+
+  .header__nav a {
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.9375rem;
+    padding-block: var(--space-2);
+    border-bottom: 2px solid transparent;
+  }
+
+  .header__nav a:hover {
+    border-bottom-color: var(--mark);
+  }
+
+  .header__nav a[aria-current='page'] {
+    border-bottom-color: var(--ink);
+    font-weight: 600;
+  }
+
+  .header__end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .header__lang {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px; /* àrea de toc ≥44 px */
+    color: var(--ink);
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding: var(--space-1) var(--space-1);
+  }
+
+  .header__lang:hover {
+    color: var(--ink-soft);
+  }
+
+  /* Escriptori: nav visible, botó de menú amagat (el menú és per a mòbil). */
+  @media (min-width: 48em) {
+    .header__nav {
+      display: flex;
+    }
+
+    .header__end :global(.menu-toggle) {
+      display: none;
+    }
+  }
+</style>

@@ -1,133 +1,56 @@
-/* =============================================================================
-   fonts.css — tipografías autoalojadas (capa `base`)
-   -----------------------------------------------------------------------------
-   Origen: paquetes OFL @fontsource-variable/{archivo,newsreader}, copiados a
-   /public/fonts. Se sirven desde el mismo origen: cero peticiones a Google
-   (RGPD) y cero DNS/TLS extra (rendimiento).
+/* ═══════════════════════════════════════════════════════════════════════
+   CCV · TIPOGRAFIES — autoalojades via @fontsource (node_modules).
+   Cap petició a servidors de Google (RGPD) ni a CDNs de tercers.
 
-   SUBSETS: `latin` contiene todo el catalán y el castellano habitual, incluido
-   el punto volat U+00B7 («l·l»). `latin-ext` añade ŀ (U+0140), que sólo se
-   descarga si la página realmente lo usa. Verificado abriendo los woff2:
-     Archivo  latin: à è é í ò ó ú ï ü ç ñ ·  ✔   |  latin-ext: ŀ ✔
-     Newsreader latin: à è é í ò ó ú ï ü ç ñ ·  ✔   |  latin-ext: ŀ ✔
-   Ejes verificados:
-     Archivo     wght 100–900 · wdth 62–125 · tnum real (440/1000 em) ✔
-     Newsreader  wght 200–800 · tnum ✔
+   FITXERS I VERIFICACIÓ PRÈVIA (fontTools, 2026-12):
+   · Archivo Variable tall «wdth» → UN fitxer conté wght 100–900 I
+     wdth 62–125 (per tant, un sol @font-face permet titulares condensats
+     800–900 i UI a 100% de amplada). Feature `tnum` present → no cal
+     tercera família mono per a la cuenta enrere.
+   · Newsreader Variable tall «wght» → 200–800, `tnum` present.
+   · Cobertura ca/es verificada: à è é í ò ó ú ç ï ü ñ · (U+00B7) al subset
+     «latin»; ŀ (U+0140) al subset «latin-ext» → «paral·lel» i «paralŀlel»
+     OK. Els subsets vietnamita de fontsource mai es descarreguen
+     (unicode-range) però queden declarats: cap cost si no s'usen.
+   · font-display: swap (ve CSS fontsource). Preload: com a MÀXIM 2 woff2,
+     els dos de la pàgina (BaseLayout): Archivo latin i Newsreader latin.
 
-   FALLBACKS CON MÉTRICAS AJUSTADAS (CLS):
-   Mientras el woff2 llega, el navegador pinta con Arial/Helvetica. Si sus
-   métricas no cuadran, el texto cambia de alto y de largura al hacer swap y
-   eso produce CLS. Los @font-face "…Fallback" fuerzan las métricas verticales
-   de Archivo/Newsreader sobre la fuente local y ajustan el tamaño óptico con
-   size-adjust (medido contra las métricas reales de los woff2, no a ojo).
-   ========================================================================== */
+   FALLBACKS AMB MÈTRIQUES AJUSTADES (CLS ≤ 0,1):
+   Les dues famílies tenen un fallback local amb size-adjust /
+   ascent-override / descent-override / line-gap-override calculats per
+   igualar les mètriques de la família real (fórmula de fontaine:
+   size-adjust = amplada mitjana ponderada (xWidthAvg) primària / fallback;
+   overrides = mètriques primàries ÷ size-adjust). Valors calculats amb
+   fontTools sobre els fitxers woff2 i les mètriques Arial (Arimo) i
+   Times New Roman (Tinos). No els toquis a mà: recalcula i anota-ho a
+   DESIGN.md si canvies de tipografia.
+     Archivo  → local('Arial')…         size-adjust: 98.30%
+     Newsreader → local('Times New Roman')… size-adjust: 105.58%
 
-@layer base {
-  /* ---------------------------------------------------------------------------
-     ARCHIVO — display y UI
-     ---------------------------------------------------------------------- */
-  @font-face {
-    font-family: 'Archivo Variable';
-    font-style: normal;
-    font-display: swap;
-    /* Las instancias se generaron con fontTools entre 600 y 900
-       (scripts/fonts/subset.py). Declarar 100–900 haría que el navegador
-       sintetizara negritas fuera de rango en vez de usar la instancia. */
-    font-weight: 600 900;
-    font-stretch: 62% 125%;
-    src: url('/fonts/archivo-variable-wdth-latin.woff2') format('woff2-variations');
-    unicode-range:
-      U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-      U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-  }
+   NOTA: al rebotar, els caràcters es resolen per aquest ordre de pila:
+   família real → fallback local ajustat → genèrica (sans/serif).
+   ═══════════════════════════════════════════════════════════════════════ */
 
-  @font-face {
-    font-family: 'Archivo Variable';
-    font-style: normal;
-    font-display: swap;
-    /* Las instancias se generaron con fontTools entre 600 y 900
-       (scripts/fonts/subset.py). Declarar 100–900 haría que el navegador
-       sintetizara negritas fuera de rango en vez de usar la instancia. */
-    font-weight: 600 900;
-    font-stretch: 62% 125%;
-    src: url('/fonts/archivo-variable-wdth-latin-ext.woff2') format('woff2-variations');
-    unicode-range:
-      U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
-      U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
-      U+A720-A7FF;
-  }
+@font-face {
+  font-family: 'Archivo Fallback';
+  src:
+    local('Arial'),
+    local('Helvetica'),
+    local('Liberation Sans');
+  size-adjust: 98.3%;
+  ascent-override: 89.32%;
+  descent-override: 21.36%;
+  line-gap-override: 0%;
+}
 
-  /* Fallback métrico de Archivo sobre Arial/Helvetica/Segoe.
-     ascent 878, descent 210, line-gap 0 (upm 1000) → 87.8% / 21.0% / 0%.
-
-     size-adjust MEDIDO, no estimado: con la misma cadena de 43 caracteres a
-     100 px, Archivo wdth 100 mide 2556 px y el fallback (Liberation Sans en
-     este entorno) 2769 → 2556/2769 = 92.3 %. El 92 % anterior era una
-     estimación «a ojo» y dejaba 213 px de diferencia en una sola línea: el
-     texto saltaba de sitio al llegar la fuente. */
-  @font-face {
-    font-family: 'Archivo Fallback';
-    /*
-     * Orden: primero las que existen en móvil/escritorio reales (Roboto en
-     * Android, Helvetica en iOS, Segoe en Windows), luego las de escritorio
-     * GNU/Linux. `DejaVu Sans` va al final porque SIEMPRE existe en Linux: sin
-     * ella, un entorno mínimo (como el del servidor de capturas) se queda sin
-     * ninguna fuente local válida y el @font-face falla entero, con lo que el
-     * `size-adjust` no se aplica y el fallback nunca coincide con la real.
-     */
-    src:
-      local('Roboto'), local('Arial'), local('Helvetica Neue'), local('Segoe UI'),
-      local('Liberation Sans'), local('DejaVu Sans'), local('Noto Sans');
-    size-adjust: 92.3%;
-    ascent-override: 87.8%;
-    descent-override: 21%;
-    line-gap-override: 0%;
-  }
-
-  /* ---------------------------------------------------------------------------
-     NEWSREADER — texto largo (comunicats, propósito, chat)
-     ---------------------------------------------------------------------- */
-  @font-face {
-    font-family: 'Newsreader Variable';
-    font-style: normal;
-    font-display: swap;
-    /* Instancias 400–600; fuera de ahí se sintetiza. */
-    font-weight: 400 600;
-    src: url('/fonts/newsreader-variable-latin.woff2') format('woff2-variations');
-    unicode-range:
-      U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-      U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-  }
-
-  @font-face {
-    font-family: 'Newsreader Variable';
-    font-style: normal;
-    font-display: swap;
-    /* Instancias 400–600; fuera de ahí se sintetiza. */
-    font-weight: 400 600;
-    src: url('/fonts/newsreader-variable-latin-ext.woff2') format('woff2-variations');
-    unicode-range:
-      U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
-      U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
-      U+A720-A7FF;
-  }
-
-  /* Fallback métrico de Newsreader (upm 2000: asc 1470, desc 530, gap 0)
-     → 73.5% / 26.5% / 0%.
-
-     size-adjust MEDIDO: a 100 px, Newsreader mide 2305 px en una cadena de 43
-     caracteres y Georgia/Times 2769 → 2305/2769 = 83.2 %. El 94 % anterior era
-     la relación de altura de mayúscula, no de anchura: el texto del comunicado
-     ocupaba un 20 % más de líneas con el fallback y el bloque cambiaba de alto
-     al llegar la fuente (CLS 0,194 en la primera visita). */
-  @font-face {
-    font-family: 'Newsreader Fallback';
-    src:
-      local('Noto Serif'), local('Georgia'), local('Times New Roman'), local('Liberation Serif'),
-      local('DejaVu Serif');
-    size-adjust: 83.2%;
-    ascent-override: 73.5%;
-    descent-override: 26.5%;
-    line-gap-override: 0%;
-  }
+@font-face {
+  font-family: 'Newsreader Fallback';
+  src:
+    local('Times New Roman'),
+    local('Tinos'),
+    local('Liberation Serif');
+  size-adjust: 105.58%;
+  ascent-override: 69.62%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
 }

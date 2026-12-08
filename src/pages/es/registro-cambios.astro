@@ -1,0 +1,97 @@
+---
+/**
+ * Registro de cambios — espejo de /ca/registre-canvis/.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+
+const lang = 'es';
+
+const canvis = [
+  {
+    data: '2026-12-07',
+    versio: 'v0.2',
+    text: 'Web completa: cabecera, navegación, menú, barra de estado, banner de urgencia, pie y todas las páginas (ca/es).',
+  },
+  {
+    data: '2026-12-07',
+    versio: 'v0.1',
+    text: 'Sistema visual aprobado (tokens, tipografía, hero-cartel, espécimen).',
+  },
+  {
+    data: '2026-12-06',
+    versio: 'v0.0',
+    text: 'Repositorio y estructuras iniciales.',
+  },
+];
+---
+
+<SiteLayout lang={lang} page="registreCanvis" title="Registro de cambios">
+  <PageHeader
+    title="Registro de cambios"
+    lead="Todo lo que cambia en esta web, con fecha. Misma regla que los comunicados: nada en silencio."
+  />
+
+  <Container>
+    <ol class="rc">
+      {
+        canvis.map((c) => (
+          <li class="rc__row">
+            <span class="rc__date u-tnum">{c.data}</span>
+            <span class="rc__v u-tnum">{c.versio}</span>
+            <span class="rc__text">{c.text}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </Container>
+</SiteLayout>
+
+<style>
+  .rc {
+    list-style: none;
+    margin: var(--space-6) 0 var(--space-10);
+    padding: 0;
+    border-top: var(--rule-heavy) solid var(--ink);
+    max-width: 58rem;
+  }
+
+  .rc__row {
+    display: grid;
+    grid-template-columns: 6.5rem 3.5rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: var(--rule) solid var(--ink);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+  }
+
+  .rc__date {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  .rc__v {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.8125rem;
+    color: var(--ink-mute);
+  }
+
+  .rc__text {
+    color: var(--ink);
+  }
+
+  @media (max-width: 30em) {
+    .rc__row {
+      grid-template-columns: 6.5rem 1fr;
+    }
+
+    .rc__text {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

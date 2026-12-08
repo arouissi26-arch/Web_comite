@@ -1,5 +1,285 @@
 ---
-import ContactPage from '../../components/pages/ContactPage.astro';
+/**
+ * Contacte — 2 columnes: info (camps PENDENTS: email, horari, adreça,
+ * mai inventats) + formulari mock (validació accessible amb errors
+ * associats via aria-describedby; NO desa res).
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Container from '../../components/Container.astro';
+import Button from '../../components/Button.astro';
+import { SITE } from '../../config/site';
+import { ROUTES } from '../../routes';
+
+const lang = 'ca';
 ---
 
-<ContactPage locale="ca" />
+<SiteLayout lang={lang} page="contacte" title="Contacte">
+  <PageHeader
+    title="Contacte"
+    lead="Escriu a la comissió. Aquest formulari és una simulació: en aquesta fase no es desa ni s'envia res."
+  />
+
+  <Container>
+    <div class="contacte">
+      <!-- Columna 1: informació (camps pendents marcats) -->
+      <section class="contacte__info" aria-labelledby="info-t">
+        <h2 id="info-t" class="contacte__t">Informació</h2>
+        <dl class="contacte__dl">
+          <dt>Correu</dt>
+          <dd>
+            {
+              SITE.email ? (
+                <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+              ) : (
+                <span class="pendent">Pendent de publicar</span>
+              )
+            }
+          </dd>
+          <dt>Horari de resposta</dt>
+          <dd><span class="pendent">Pendent de validar</span></dd>
+          <dt>Adreça postal</dt>
+          <dd><span class="pendent">Pendent de validar</span></dd>
+          <dt>Resposta</dt>
+          <dd>Normalment en 2–3 dies lectius (compromís pendent de confirmar).</dd>
+        </dl>
+        <p class="contacte__note">
+          Per a dades d'una convocatòria, el canal oficial és el
+          <a href={ROUTES.calendari[lang]}>calendari</a> i els
+          <a href={ROUTES.comunicats[lang]}>comunicats</a>.
+        </p>
+      </section>
+
+      <!-- Columna 2: formulari mock -->
+      <section class="contacte__form-wrap" aria-labelledby="form-t">
+        <h2 id="form-t" class="contacte__t">Escriu-nos</h2>
+        <form class="form" data-contacte novalidate>
+          <div class="form__field">
+            <label class="form__label" for="c-nom">Nom</label>
+            <input
+              class="form__input"
+              id="c-nom"
+              name="nom"
+              type="text"
+              autocomplete="name"
+              required
+              aria-describedby="c-nom-err"
+            />
+            <p class="form__err" id="c-nom-err" hidden>Escriu el teu nom.</p>
+          </div>
+
+          <div class="form__field">
+            <label class="form__label" for="c-email">Correu electrònic</label>
+            <input
+              class="form__input"
+              id="c-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              aria-describedby="c-email-err"
+            />
+            <p class="form__err" id="c-email-err" hidden>
+              Escriu un correu vàlid (ex.: nom@domini.cat).
+            </p>
+          </div>
+
+          <div class="form__field">
+            <label class="form__label" for="c-msg">Missatge</label>
+            <textarea
+              class="form__input form__textarea"
+              id="c-msg"
+              name="missatge"
+              rows="5"
+              required
+              minlength="10"
+              aria-describedby="c-msg-err"
+            ></textarea>
+            <p class="form__err" id="c-msg-err" hidden>
+              Explica la consulta (mínim 10 caràcters).
+            </p>
+          </div>
+
+          <div class="form__actions">
+            <Button type="submit">Enviar</Button>
+            <p class="form__ok" data-ok hidden role="status">
+              Simulació: no s'ha desat ni enviat res. Aquest formulari no
+              té servidor en aquesta fase.
+            </p>
+          </div>
+        </form>
+      </section>
+    </div>
+  </Container>
+</SiteLayout>
+
+<script>
+  /* Validació accessible: error associat al camp (aria-describedby ja
+   * apunta a #…-err) + focus al primer camp invàlid. Sense desament. */
+  const form = document.querySelector<HTMLFormElement>('[data-contacte]');
+  if (form) {
+    const checks: { id: string; errId: string; ok: (v: string) => boolean }[] = [
+      { id: 'c-nom', errId: 'c-nom-err', ok: (v) => v.trim().length > 0 },
+      { id: 'c-email', errId: 'c-email-err', ok: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+      { id: 'c-msg', errId: 'c-msg-err', ok: (v) => v.trim().length >= 10 },
+    ];
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      let firstInvalid: HTMLElement | null = null;
+      for (const c of checks) {
+        const field = document.getElementById(c.id) as HTMLInputElement | HTMLTextAreaElement | null;
+        const err = document.getElementById(c.errId);
+        if (!field) continue;
+        const valid = c.ok(field.value);
+        if (err) err.hidden = valid;
+        field.setAttribute('aria-invalid', valid ? 'false' : 'true');
+        if (!valid && !firstInvalid) firstInvalid = field;
+      }
+      if (firstInvalid) {
+        firstInvalid.focus();
+        return;
+      }
+      form.querySelector<HTMLElement>('[data-ok]')?.removeAttribute('hidden');
+      form.reset();
+    });
+  }
+</script>
+
+<style>
+  .contacte {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    padding-block: var(--space-7) var(--space-10);
+    max-width: 62rem;
+  }
+
+  .contacte__t {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 700;
+    margin: 0 0 var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    color: var(--ink);
+  }
+
+  .contacte__dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: var(--space-3);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+  }
+
+  .contacte__dl dt {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  .contacte__dl dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .contacte__dl a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .pendent {
+    color: var(--ink-mute);
+    font-style: italic;
+  }
+
+  .contacte__note {
+    margin-top: var(--space-5);
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    max-width: 46ch;
+    line-height: var(--leading-body);
+  }
+
+  .contacte__note a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .form__field {
+    margin-bottom: var(--space-4);
+  }
+
+  .form__label {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    margin-bottom: var(--space-1);
+    color: var(--ink);
+  }
+
+  .form__input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+  }
+
+  .form__textarea {
+    min-height: 8rem;
+    resize: vertical;
+  }
+
+  .form__input:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .form__input[aria-invalid='true'] {
+    border-color: var(--alert);
+    border-left-width: 4px;
+  }
+
+  .form__err {
+    margin: var(--space-1) 0 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+    border-left: var(--rule) solid var(--alert);
+    padding-left: var(--space-2);
+  }
+
+  .form__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+
+  .form__ok {
+    margin: 0;
+    padding: var(--space-3);
+    background: var(--paper-mute);
+    border-top: var(--rule) solid var(--ink);
+    font-size: 0.9375rem;
+    line-height: var(--leading-body);
+    color: var(--ink);
+    max-width: 46ch;
+  }
+
+  @media (min-width: 48em) {
+    .contacte {
+      grid-template-columns: minmax(16rem, 22rem) 1fr;
+      gap: var(--space-9);
+    }
+  }
+</style>

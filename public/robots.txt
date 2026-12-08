@@ -1,0 +1,7 @@
+# CCV — robots. Els espècimens (_sistema) ja surten noindex al HTML.
+User-agent: *
+Allow: /
+Disallow: /ca/_sistema/
+Disallow: /og/
+
+Sitemap: https://ccv.example.org/sitemap-index.xml
