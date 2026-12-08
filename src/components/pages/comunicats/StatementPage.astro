@@ -268,14 +268,24 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
     gap: var(--space-2);
   }
 
+  /*
+   * MÓVIL: versión + fecha en una línea, nota DEBAJO a todo el ancho.
+   * Con tres columnas en 320 px la nota se quedaba en ~90 px: cuatro palabras
+   * por renglón y una columna de 15 líneas. En pantalla pequeña el registro se
+   * lee como una lista, no como una tabla.
+   */
   .doc__change {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    gap: var(--space-2) var(--space-3);
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
     align-items: baseline;
     font-size: var(--step--1);
-    padding-block-end: var(--space-2);
+    padding-block-end: var(--space-3);
     border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .doc__change-note {
+    grid-column: 1 / -1;
   }
 
   .doc__change-v {
@@ -331,6 +341,11 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
      */
     .doc__change {
       grid-template-columns: max-content max-content minmax(0, 1fr);
+    }
+
+    /* En una sola fila, la nota vuelve a su columna. */
+    .doc__change-note {
+      grid-column: auto;
     }
   }
 

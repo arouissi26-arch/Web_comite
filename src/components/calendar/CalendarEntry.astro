@@ -214,9 +214,17 @@ const isCancelled = state === 'cancelled';
     margin: 0;
   }
 
+  /*
+   * Etiqueta y valor: la etiqueta mide lo que MIDE, no un rem fijo.
+   * Con 7,5rem (120 px) en un móvil de 320 el valor quedaba en ~100 px y
+   * «Sindicat d'Estudiants dels Països Catalans» se partía en seis renglones de
+   * dos palabras. `max-content` le da a la etiqueta sólo lo suyo.
+   * A partir de 768 los tres datos van en columnas y la etiqueta encima, así
+   * que esta regla sólo actúa en móvil.
+   */
   .reg__fact {
     display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-2);
     font-size: var(--step--1);
     align-items: baseline;

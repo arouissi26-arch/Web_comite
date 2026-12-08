@@ -98,6 +98,12 @@ const unitLabel =
 
 const dateToShow = displayDate ?? edict?.startsAt ?? '';
 
+/* Titular de la portada en palabras, para lectores de pantalla y para el
+   documento: el cartel es visual, esto es el texto. */
+const heroTitle = edict
+  ? `${dict.states[state]} · ${formatDate(edict.startsAt, locale)}`
+  : dict.hero.noEdictTitle;
+
 /* Última verificación conocida. En el estado «sin convocatoria» es el único
    dato temporal honesto que se puede dar: no hay fecha futura que anunciar. */
 const lastVerified = verifiedAt ?? edict?.verifiedAt ?? null;
@@ -122,6 +128,24 @@ const ariaCountdown = parts
 ---
 
 <section class:list={['hero', `hero--${state}`]} aria-labelledby="hero-title" data-state={state}>
+  {
+    /*
+    EL <h1> DE LA PORTADA, SIEMPRE PRESENTE.
+    Antes sólo existía en el estado «sin convocatoria»: en los otros seis, la
+    portada no tenía h1 y `aria-labelledby="hero-title"` apuntaba a un id
+    inexistente (la sección quedaba sin nombre accesible). Ahora hay un h1 en
+    los dos caminos; cuando toca cartel, es visualmente oculto porque el
+    titular real de la página es la cifra, y el h1 dice en palabras lo mismo
+    que el cartel («Vaga convocada · 11 de març del 2027»).
+  */
+  }
+  {
+    state !== 'none' && (
+      <h1 class="u-visually-hidden" id="hero-title">
+        {heroTitle}
+      </h1>
+    )
+  }
   <div class="hero__inner container">
     <!-- ── COLUMNA IZQUIERDA: el CARTEL ─────────────────────────────────── -->
     <div class="hero__poster">
