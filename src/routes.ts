@@ -5,6 +5,17 @@
  */
 import type { Locale } from './i18n';
 
+/**
+ * BASE del lloc: GitHub Pages serveix el repo en un subdirectori
+ * (https://usuari.github.io/Web_comite/). `BASE_PATH` el defineix el
+ * workflow de deploy (pages.yml); local i CI = '' → rutes a l'arrel.
+ * Es cou aquí perquè navegació, hreflang i sitemap surtin d'un sol lloc.
+ */
+const RAW_BASE =
+  (typeof process !== 'undefined' && process.env && process.env.BASE_PATH) || '';
+const BASE = RAW_BASE.replace(/\/+$/, ''); // '' o '/Web_comite'
+const b = (p: string) => `${BASE}${p}`;
+
 export type PageKey =
   | 'home'
   | 'calendari'
@@ -20,17 +31,17 @@ export type PageKey =
 
 /** Paths amb barra final (trailingSlash: 'always'). */
 export const ROUTES: Record<PageKey, Record<Locale, string>> = {
-  home: { ca: '/ca/', es: '/es/' },
-  calendari: { ca: '/ca/calendari/', es: '/es/calendario/' },
-  comunicats: { ca: '/ca/comunicats/', es: '/es/comunicados/' },
-  mapa: { ca: '/ca/mapa/', es: '/es/mapa/' },
-  xat: { ca: '/ca/xat/', es: '/es/chat/' },
-  contacte: { ca: '/ca/contacte/', es: '/es/contacto/' },
-  subscripcio: { ca: '/ca/subscripcio/', es: '/es/suscripcion/' },
-  quiSom: { ca: '/ca/qui-som/', es: '/es/quienes-somos/' },
-  privacitat: { ca: '/ca/privacitat/', es: '/es/privacidad/' },
-  avisLegal: { ca: '/ca/avis-legal/', es: '/es/aviso-legal/' },
-  registreCanvis: { ca: '/ca/registre-canvis/', es: '/es/registro-cambios/' },
+  home: { ca: b('/ca/'), es: b('/es/') },
+  calendari: { ca: b('/ca/calendari/'), es: b('/es/calendario/') },
+  comunicats: { ca: b('/ca/comunicats/'), es: b('/es/comunicados/') },
+  mapa: { ca: b('/ca/mapa/'), es: b('/es/mapa/') },
+  xat: { ca: b('/ca/xat/'), es: b('/es/chat/') },
+  contacte: { ca: b('/ca/contacte/'), es: b('/es/contacto/') },
+  subscripcio: { ca: b('/ca/subscripcio/'), es: b('/es/suscripcion/') },
+  quiSom: { ca: b('/ca/qui-som/'), es: b('/es/quienes-somos/') },
+  privacitat: { ca: b('/ca/privacitat/'), es: b('/es/privacidad/') },
+  avisLegal: { ca: b('/ca/avis-legal/'), es: b('/es/aviso-legal/') },
+  registreCanvis: { ca: b('/ca/registre-canvis/'), es: b('/es/registro-cambios/') },
 };
 
 /** URL (amb idioma) d'una pàgina. */
