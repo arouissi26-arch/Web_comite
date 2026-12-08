@@ -134,7 +134,7 @@ export const ca = {
     purposeProcessTitle: "Com treballa",
     neutralityTitle: "Neutralitat",
     neutrality:
-      "No som un sindicat ni una organització política. No convoquem vagues: informem de les que convoquen altres organitzacions, publiquem els comunicats del centre i fem de mitjancers amb la direcció. No demanem a ningú que s'hi sumi ni que no s'hi sumi.",
+      "No som un sindicat ni una organització política. No convoquem vagues: informem de les que convoquen altres organitzacions, publiquem els comunicats del centre i fem de mitjancers entre l'alumnat i la direcció. No demanem a ningú que s'hi sumi ni que no s'hi sumi.",
     subscribeTitle: "Subscripció",
     subscribeLead: "Un correu quan hi hagi una convocatòria o un comunicat nou.",
     subscribeRule: "Doble confirmació. Sense publicitat. Baixa en un clic.",
