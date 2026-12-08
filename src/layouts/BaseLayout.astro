@@ -24,8 +24,8 @@ interface Props {
   lang: Lang;
   title: string;
   description: string;
-  /** Ruta lógica: sirve para calcular canonical y hreflang. */
-  route: RouteKey;
+  /** Ruta lógica: sirve para calcular canonical y hreflang. `null` en la 404. */
+  route: RouteKey | null;
   /** Páginas internas (espécimen, gracias, etc.) no se indexan. */
   noindex?: boolean;
   /** OG tipográfica. Ruta relativa a /public. */
@@ -49,7 +49,9 @@ const {
   noAlternates = false,
 } = Astro.props;
 
-const alts = alternates(route);
+/* La 404 no tiene equivalente en el otro idioma: se emite canonical de la
+   portada del idioma y no se emiten alternados (la página lleva `noindex`). */
+const alts = alternates(route ?? "home");
 const canonical = new URL(alts.find((a) => a.lang === lang)?.href ?? "/", SITE.url).toString();
 ---
 
@@ -126,7 +128,7 @@ const canonical = new URL(alts.find((a) => a.lang === lang)?.href ?? "/", SITE.u
     />
   </head>
 
-  <body data-lang={lang} data-route={route}>
+  <body data-lang={lang} data-route={route ?? "404"}>
     <a class="skip-link" href="#main">
       {lang === "ca" ? "Salta al contingut" : "Salta al contenido"}
     </a>

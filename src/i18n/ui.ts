@@ -56,6 +56,8 @@ export const ca = {
     pending: "Pendent",
     pendingData: "Dada pendent de confirmar pel centre",
     example: "DADES D'EXEMPLE",
+    /** Versión de una línea para la cabecera (la frase completa, en el cartel). */
+    exampleShort: "DADES D'EXEMPLE — material de prova",
     exampleBody: "Aquesta informació és material de prova. No correspon a cap convocatòria real.",
     notTranslated: "Aquest contingut encara no està traduït al castellà.",
     seeInCatalan: "Llegeix-lo en català",
@@ -81,6 +83,9 @@ export const ca = {
     days: "dies",
     day: "dia",
     subtitle: "Informació verificada sobre les convocatòries de vaga estudiantil al centre.",
+    /** Entradilla del hero: sitúa qué es esto en una línea, sin captar. */
+    heroLead:
+      "Enllaç informatiu entre les organitzacions que convoquen vaga i l'alumnat del centre.",
     hours: "hores",
     hour: "hora",
     minutes: "minuts",
@@ -94,6 +99,17 @@ export const ca = {
     endedAt: "Finalitza a les {time}",
     endedOn: "Va finalitzar el {date}",
     cancelledOn: "Convocatòria cancel·lada",
+    /** Pie del cartel: en «sense convocatòria» no hay fuente que citar. */
+    sourceNote: "Font: organitzacions convocants",
+    sourceNone: "Cap convocatòria activa. Data de comprovació al peu.",
+    /** Aviso explícito de que no se inventa cuenta atrás (solo «sense»). */
+    senseNote:
+      "La data de comprovació és a peu de cartell. Si no hi ha cap convocatòria, aquesta pàgina no inventa cap compte enrere.",
+    /** Etiqueta de la fecha cuando no hay cifra (finalitzada / cancel·lada / en curs). */
+    dateLabelCall: "Data de la convocatòria",
+    dateLabelCancelled: "Data cancel·lada",
+    dateLabelEnds: "Finalitza",
+    placeLabel: "Lloc",
     callToAction: "Calendari de vagues",
     callToActionAlt: "Comunicats de premsa",
     indexSubscribeValue: "Un correu per avís, amb doble confirmació",
@@ -125,6 +141,7 @@ export const ca = {
   },
   release: {
     label: "Comunicat núm.",
+    indexNote: "Numeració correlativa. Cada correcció queda registrada.",
     of: "de",
     date: "Data",
     signed: "Signa",
@@ -148,6 +165,7 @@ export const ca = {
     filterUpcoming: "Properes",
     filterPast: "Passades",
     filterAll: "Totes",
+    emptyFilter: "Cap convocatòria en aquest filtre.",
     filtersLabel: "Filtra les convocatòries",
     empty: "No hi ha convocatòries en aquest filtre.",
     causes: "Causes",
@@ -252,6 +270,9 @@ export const ca = {
     lead: "Per a informació que no és al web, o per corregir una dada.",
     emailTitle: "Correu",
     emailNote: "Bústia genèrica de la comissió. La llegeixen les sis persones.",
+    /** Solo se muestra si `CCV_EMAIL` no está definida. */
+    emailPendingNote:
+      "La bústia genèrica ha d'estar creada i verificada per la comissió abans de publicar-la.",
     formTitle: "Formulari",
     formNote:
       "En aquesta versió el formulari no envia res: serveix per validar el disseny i l'accessibilitat.",
@@ -436,6 +457,7 @@ export const es: Dict = {
     pending: "Pendiente",
     pendingData: "Dato pendiente de confirmar por el centro",
     example: "DATOS DE EJEMPLO",
+    exampleShort: "DATOS DE EJEMPLO — material de prueba",
     exampleBody:
       "Esta información es material de prueba. No corresponde a ninguna convocatoria real.",
     notTranslated: "Este contenido todavía no está traducido al castellano.",
@@ -462,6 +484,8 @@ export const es: Dict = {
     days: "días",
     day: "día",
     subtitle: "Información verificada sobre las convocatorias de huelga estudiantil en el centro.",
+    heroLead:
+      "Enlace informativo entre las organizaciones que convocan huelga y el alumnado del centro.",
     hours: "horas",
     hour: "hora",
     minutes: "minutos",
@@ -475,6 +499,14 @@ export const es: Dict = {
     endedAt: "Termina a las {time}",
     endedOn: "Terminó el {date}",
     cancelledOn: "Convocatoria cancelada",
+    sourceNote: "Fuente: organizaciones convocantes",
+    sourceNone: "Ninguna convocatoria activa. Fecha de comprobación al pie.",
+    senseNote:
+      "La fecha de comprobación está al pie del cartel. Si no hay ninguna convocatoria, esta página no inventa ninguna cuenta atrás.",
+    dateLabelCall: "Fecha de la convocatoria",
+    dateLabelCancelled: "Fecha cancelada",
+    dateLabelEnds: "Termina",
+    placeLabel: "Lugar",
     callToAction: "Calendario de huelgas",
     callToActionAlt: "Comunicados de prensa",
     indexSubscribeValue: "Un correo de aviso, con doble confirmación",
@@ -506,6 +538,7 @@ export const es: Dict = {
   },
   release: {
     label: "Comunicado núm.",
+    indexNote: "Numeración correlativa. Cada corrección queda registrada.",
     of: "de",
     date: "Fecha",
     signed: "Firma",
@@ -529,6 +562,7 @@ export const es: Dict = {
     filterUpcoming: "Próximas",
     filterPast: "Pasadas",
     filterAll: "Todas",
+    emptyFilter: "Ninguna convocatoria en este filtro.",
     filtersLabel: "Filtra las convocatorias",
     empty: "No hay convocatorias en este filtro.",
     causes: "Causas",
@@ -636,6 +670,8 @@ export const es: Dict = {
     lead: "Para información que no está en el sitio, o para corregir un dato.",
     emailTitle: "Correo",
     emailNote: "Buzón genérico de la comisión. Lo leen las seis personas.",
+    emailPendingNote:
+      "El buzón genérico debe estar creado y verificado por la comisión antes de publicarlo.",
     formTitle: "Formulario",
     formNote:
       "En esta versión el formulario no envía nada: sirve para validar el diseño y la accesibilidad.",

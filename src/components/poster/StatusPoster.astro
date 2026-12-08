@@ -123,6 +123,7 @@ const Title = titleLevel === 1 ? "h1" : "h2";
             <Title class="poster__empty-title" id="poster-title" data-ccv="title">
               {d.home.noStrike}
             </Title>
+            <p class="poster__lead-note">{d.home.heroLead}</p>
             <p class="poster__empty-body" data-ccv="empty-body">
               {d.home.noStrikeBody.replace("{date}", verified)}
             </p>
@@ -134,11 +135,7 @@ const Title = titleLevel === 1 ? "h1" : "h2";
           </div>
           <div class="poster__aside">
             <StatusStamp status="finalitzada" label={d.status.sense} />
-            <p class="poster__sense-note">
-              {lang === "ca"
-                ? "La data de comprovació és a peu de cartell. Si no hi ha cap convocatòria, aquesta pàgina no inventa cap compte enrere."
-                : "La fecha de comprobación está al pie del cartel. Si no hay ninguna convocatoria, esta página no inventa ninguna cuenta atrás."}
-            </p>
+            <p class="poster__sense-note">{d.home.senseNote}</p>
           </div>
         </div>
       ) : (
@@ -162,16 +159,10 @@ const Title = titleLevel === 1 ? "h1" : "h2";
             ) : (
               <p class="poster__leadlabel">
                 {state.kind === "finalitzada"
-                  ? lang === "ca"
-                    ? "Data de la convocatòria"
-                    : "Fecha de la convocatoria"
+                  ? d.home.dateLabelCall
                   : state.kind === "cancellada"
-                    ? lang === "ca"
-                      ? "Data cancel·lada"
-                      : "Fecha cancelada"
-                    : lang === "ca"
-                      ? "Finalitza"
-                      : "Termina"}
+                    ? d.home.dateLabelCancelled
+                    : d.home.dateLabelEnds}
               </p>
             )}
 
@@ -187,7 +178,7 @@ const Title = titleLevel === 1 ? "h1" : "h2";
                   class:list={[state.kind === "cancellada" && "date-struck"]}
                 >
                   {state.kind === "programada" ? (
-                    <MarkBand variant="highlight" inline>
+                    <MarkBand variant="highlight" inline enter>
                       {dateLabel}
                     </MarkBand>
                   ) : (
@@ -232,13 +223,21 @@ const Title = titleLevel === 1 ? "h1" : "h2";
               </Title>
             )}
 
+            {/*
+              Entradilla de qué es esto. Sin ella, /ca/ entra directamente en un
+              titular de convocatoria y quien llega desde WhatsApp no sabe si
+              está en la web del centro, de un sindicato o de un medio. Va en
+              serif y en una línea, no es un subtítulo de cartel.
+            */}
+            <p class="poster__lead-note">{d.home.heroLead}</p>
+
             {vaga && (
               <dl class="poster__data">
                 <dt>{d.common.source}</dt>
                 <dd>{vaga.organiser}</dd>
                 {vaga.place && (
                   <>
-                    <dt>{lang === "ca" ? "Lloc" : "Lugar"}</dt>
+                    <dt>{d.home.placeLabel}</dt>
                     <dd>{vaga.place}</dd>
                   </>
                 )}
@@ -264,11 +263,7 @@ const Title = titleLevel === 1 ? "h1" : "h2";
         example ? (
           <span class="poster__example">{d.common.example}</span>
         ) : (
-          <span>
-            {lang === "ca"
-              ? "Font: organitzacions convocants"
-              : "Fuente: organizaciones convocantes"}
-          </span>
+          <span>{state.kind === "sense_convocatoria" ? d.home.sourceNone : d.home.sourceNote}</span>
         )
       }
     </div>

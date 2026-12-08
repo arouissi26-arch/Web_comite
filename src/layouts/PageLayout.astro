@@ -21,7 +21,8 @@ interface Props {
   lang: Lang;
   title: string;
   description: string;
-  route: RouteKey;
+  /** `null` = página fuera de las secciones (404): ningún enlace se marca. */
+  route: RouteKey | null;
   noindex?: boolean;
   noAlternates?: boolean;
   ogImage?: string;

@@ -57,11 +57,7 @@ const hero = computeHeroState(new Date(), input, { recentWindowDays: RECENT_WIND
           ) : (
             <p class="contact-aside__pending">
               {d.footer.pendingEmail}
-              <span class="contact-aside__pending-note">
-                {lang === "ca"
-                  ? "La bústia genèrica ha d'estar creada i verificada per la comissió abans de publicar-la."
-                  : "El buzón genérico debe estar creado y verificado por la comisión antes de publicarlo."}
-              </span>
+              <span class="contact-aside__pending-note">{d.contacte.emailPendingNote}</span>
             </p>
           )
         }

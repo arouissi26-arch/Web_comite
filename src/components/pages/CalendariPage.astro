@@ -50,19 +50,28 @@ const input: VagaInput[] = vagues.map((v) => ({
 }));
 const hero = computeHeroState(now, input, { recentWindowDays: RECENT_WINDOW_DAYS });
 
-const filter = (Astro.url.searchParams.get("filtre") ?? "properes") as
-  "properes" | "passades" | "totes";
+/** Cinco vistas idénticas de la misma lista: el filtro es una lente, no una
+ *  página distinta. `totes` sale con todos los datos en el HTML (es la vista
+ *  indexable); `properes`/`passades` son el estado inicial del script. */
+const FILTERS = ["properes", "passades", "totes"] as const;
+type FilterKey = (typeof FILTERS)[number];
+const filterParam = Astro.url.searchParams.get("filtre");
+const filter: FilterKey = FILTERS.includes(filterParam as FilterKey)
+  ? (filterParam as FilterKey)
+  : "totes";
 
-const isUpcoming = (iso: string) => Date.parse(iso) >= now.getTime() - 12 * 3600_000;
-const list = [...vagues]
-  .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
-  .filter((v) =>
-    filter === "totes"
-      ? true
-      : filter === "properes"
-        ? isUpcoming(v.startsAt)
-        : !isUpcoming(v.startsAt),
-  );
+/**
+ * Una vaga está «passada» cuando ya ha terminado (o empezó hace más de medio
+ * día si no consta el final). Antes se comparaba solo el inicio con 12 h de
+ * margen: una vaga de dos días aparecía como «passada» el mismo día que se
+ * hacía. `list` y los recuentos salen de la MISMA función: si divergen, el
+ * filtro miente.
+ */
+const isPast = (v: { startsAt: string; endsAt?: string | undefined }) => {
+  const end = Date.parse(v.endsAt ?? v.startsAt);
+  return end < now.getTime() - (v.endsAt ? 0 : 12 * 3600_000);
+};
+const list = [...vagues].sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
 
 const stampFor: Record<string, StrikeStatus> = {
   convocada: "convocada",
@@ -84,16 +93,38 @@ const nextDate =
     ? formatDateLabel(lang, hero.vaga.startsAt)
     : null;
 
+/**
+ * Mes en el idioma de la página. Estaba fijado a `ca-ES`, así que la versión
+ * castellana titulaba «DESEMBRE» sobre fechas en castellano. El locale sale del
+ * mismo `lang` que el resto de la página: no hay dos fuentes de idioma.
+ */
 const monthName = (iso: string) =>
-  new Intl.DateTimeFormat("ca-ES", { timeZone: "Europe/Madrid", month: "long" }).format(
-    new Date(iso),
-  );
+  new Intl.DateTimeFormat(lang === "ca" ? "ca-ES" : "es-ES", {
+    timeZone: "Europe/Madrid",
+    month: "long",
+  }).format(new Date(iso));
 
-const filters = [
+/**
+ * El filtro como enlaces con `?filtre=` funciona en `astro preview` y en dev,
+ * pero un build estático normalizado (sin `trailingSlash: "always"` en el
+ * servidor) sirve `/ca/calendari` sin consulta: el filtro se quedaba en
+ * «Properes» para siempre. Se resuelve con islas: las tres vistas van en el
+ * HTML una sola vez (contenido real, indexable, sin JS) y el `<script>` solo
+ * enseña y esconde `data-when`. Los enlaces siguen siendo enlaces (y funcionan
+ * sin JS); el script solo evita el salto de página.
+ */
+const counts = {
+  properes: vagues.filter((v) => !isPast(v)).length,
+  passades: vagues.filter(isPast).length,
+  totes: vagues.length,
+};
+const countFor = (key: FilterKey) => String(counts[key]).padStart(2, "0");
+
+const filters: { key: FilterKey; label: string }[] = [
   { key: "properes", label: d.calendari.filterUpcoming },
   { key: "passades", label: d.calendari.filterPast },
   { key: "totes", label: d.calendari.filterAll },
-] as const;
+];
 ---
 
 <PageLayout
@@ -132,10 +163,12 @@ const filters = [
             <li>
               <a
                 class="cal-filter"
-                href={`${pathFor(lang, "calendari")}${f.key === "properes" ? "" : `?filtre=${f.key}`}`}
-                aria-current={filter === f.key ? "page" : undefined}
+                href={`${pathFor(lang, "calendari")}${f.key === "totes" ? "" : `?filtre=${f.key}`}`}
+                data-filter={f.key}
+                aria-current={filter === f.key ? "true" : undefined}
               >
                 {f.label}
+                <span class="cal-filter__count num">{countFor(f.key)}</span>
               </a>
             </li>
           ))
@@ -147,12 +180,15 @@ const filters = [
       list.length === 0 ? (
         <p class="cal-empty">{d.calendari.empty}</p>
       ) : (
-        <ol class="cal-list">
+        <ol class="cal-list" data-cal-list data-cal-default="properes">
+          <li class="cal-empty" data-cal-empty hidden>
+            {d.calendari.emptyFilter}
+          </li>
           {list.map((v) => {
             const p = madridParts(v.startsAt);
             const point = pointById(v.pointId);
             return (
-              <li class="cal-row" id={v.slug}>
+              <li class="cal-row" id={v.slug} data-when={isPast(v) ? "passades" : "properes"}>
                 <div class="cal-row__date">
                   <span class="cal-row__day num" aria-hidden="true">
                     {String(p.day).padStart(2, "0")}
@@ -239,6 +275,70 @@ const filters = [
   </Container>
 </PageLayout>
 
+<script>
+  /**
+   * Filtro del calendario. ~0,4 KB, sin framework: es una lista que se
+   * enseña o se esconde.
+   *
+   * - Sin JS, los tres enlaces funcionan (recargan con `?filtre=`).
+   * - Con JS, la URL se actualiza con `pushState` y no hay recarga.
+   * - El estado inicial es `properes` (lo que la gente busca el día antes).
+   * - El recuento vacío se anuncia con texto, no con una lista de cero filas.
+   */
+  type FilterKey = "properes" | "passades" | "totes";
+
+  const list = document.querySelector<HTMLElement>("[data-cal-list]");
+  if (list) {
+    const rows = [...list.querySelectorAll<HTMLElement>("[data-when]")];
+    const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-filter]")];
+    const empty = list.querySelector<HTMLElement>("[data-cal-empty]");
+
+    const apply = (key: FilterKey) => {
+      let shown = 0;
+      for (const row of rows) {
+        const when = row.dataset.when as "properes" | "passades" | undefined;
+        const visible = key === "totes" || when === key;
+        row.hidden = !visible;
+        row.classList.toggle("cal-row--dim", false);
+        if (visible) shown++;
+      }
+      for (const link of links) {
+        if (link.dataset.filter === key) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
+      if (empty) empty.hidden = shown > 0;
+    };
+
+    /* Sin `?filtre=` el servidor pinta TODAS las filas (vista indexable), así
+       que el HTML y `aria-current` dicen «totes». El script aplica
+       `data-cal-default` («properes») al cargar porque es la vista que se
+       quiere por defecto. Con JS desactivado, enlaces y contenido no pueden
+       contradecirse: «totes» = todas las filas. */
+    const fromUrl = (): FilterKey | null => {
+      const raw = new URL(location.href).searchParams.get("filtre");
+      return raw === "passades" || raw === "totes" || raw === "properes" ? raw : null;
+    };
+    const initial = (fromUrl() ?? (list.dataset.calDefault as FilterKey)) || "properes";
+
+    for (const link of links) {
+      link.addEventListener("click", (event) => {
+        const key = link.dataset.filter as FilterKey | undefined;
+        if (!key) return;
+        event.preventDefault();
+        const url = new URL(location.href);
+        if (key === "totes") url.searchParams.delete("filtre");
+        else url.searchParams.set("filtre", key);
+        history.pushState({ filtre: key }, "", url);
+        apply(key);
+        // El foco no se mueve: el enlace sigue siendo el mismo elemento.
+      });
+    }
+
+    addEventListener("popstate", () => apply(fromUrl() ?? "totes"));
+    apply(initial);
+  }
+</script>
+
 <style>
   .cal-next {
     display: flex;
@@ -306,17 +406,37 @@ const filters = [
     color: var(--ink);
   }
 
-  .cal-filter[aria-current="page"] {
+  /* Cada filtro lleva enumerado también el número de convocatorias que abre:
+     un estado que no dice cuánto hay detrás obliga a pulsarlo para saberlo. */
+  .cal-filter__count {
+    margin-left: var(--space-2);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cal-filter[aria-current="true"] .cal-filter__count {
+    color: var(--ink-soft);
+  }
+
+  /* `aria-current="true"`, no `"page"`: el filtro es un estado de la MISMA
+     página, y `"page"` hacía que el script de accesibilidad (y un lector)
+     anunciaran dos elementos como «página actual». */
+  .cal-filter[aria-current="true"] {
     color: var(--ink);
     font-weight: var(--w-semi);
     border-bottom-color: var(--ink);
   }
 
   /* Al llegar por un enlace compartido (#vaga-…), la fila se marca con una
-     barra de marcador a la izquierda: sin animación, sin color de fondo. */
+     barra de marcador a la izquierda: sin animación, sin color de fondo.
+     Era `box-shadow` (el sistema no tiene sombras, ni siquiera de 0 blur) y
+     además movía el contenido 16 px al entrar en el ancla. Ahora es un filete
+     de 6 px que ocupa el mismo carril que la fila: el texto no se mueve. */
   .cal-row:target {
-    box-shadow: calc(var(--rule) * 2) 0 0 0 var(--mark);
+    border-left: calc(var(--rule) * 3) solid var(--mark);
     padding-left: var(--space-4);
+    margin-left: calc(var(--space-4) * -1);
   }
 
   .cal-row:target .cal-row__anchor {
@@ -487,6 +607,13 @@ const filters = [
   .cal-row__link:hover {
     color: var(--ink);
     text-decoration: underline;
+  }
+
+  /* `[hidden]` necesita más peso que la regla de fila: si no, la fila oculta
+     sigue siendo `display: grid` y el filtro no hace nada visible. */
+  .cal-row[hidden],
+  .cal-empty[hidden] {
+    display: none;
   }
 
   .cal-empty {

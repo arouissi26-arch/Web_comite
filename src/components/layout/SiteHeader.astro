@@ -22,8 +22,8 @@ import type { HeroKind } from "@/lib/hero-state";
 
 interface Props {
   lang: Lang;
-  /** Ruta actual: para aria-current y para el selector de idioma. */
-  route: RouteKey;
+  /** Ruta actual: para aria-current. `null` en la 404 (ninguna sección activa). */
+  route: RouteKey | null;
   /** Estado del hero, para el sello compacto. */
   kind: HeroKind;
   /** Si hay urgencia (<48 h), el sello y el filete superior se vuelven rojos. */
@@ -35,6 +35,8 @@ interface Props {
 const { lang, route, kind, urgent = false, example = false } = Astro.props;
 const d = t(lang);
 const other = otherLang(lang);
+/* Selector de idioma: en la 404 no hay equivalente, se ofrece la portada. */
+const langTarget = pathFor(other, route ?? "home");
 
 const stampByKind: Record<
   HeroKind,
@@ -67,7 +69,15 @@ const total = String(navItems.length + 1).padStart(2, "0");
         href={pathFor(lang, "home")}
         aria-label={`${d.meta.siteName} — ${d.nav.items.inici}`}
       >
-        <span class="wordmark__mark"><span class="wordmark__letters">CCV</span></span>
+        <!-- La banda de marcador es una caja propia, no un `::after`: el
+             encargo la quiere como banda plana DETRÁS de las letras y anclada al
+             wordmark. Con caja propia se apila con `z-index` explícito dentro de
+             la marca, en vez de depender de `z-index: -1`, que la mandaba detrás
+             del fondo de la cabecera. -->
+        <span class="wordmark__mark">
+          <span class="wordmark__letters">CCV</span>
+          <span class="wordmark__band" aria-hidden="true"></span>
+        </span>
         <span class="wordmark__full">{d.meta.siteName}</span>
       </a>
 
@@ -113,7 +123,7 @@ const total = String(navItems.length + 1).padStart(2, "0");
           <StatusStamp status={stamp.status} label={stamp.label} />
         </a>
 
-        <a class="lang-switch" href={pathFor(other, route)} hreflang={other} lang={other}>
+        <a class="lang-switch" href={langTarget} hreflang={other} lang={other}>
           {other === "ca" ? "CAT" : "CAST"}
           <span class="visually-hidden"> — {d.meta.switchTo}</span>
         </a>
@@ -133,12 +143,24 @@ const total = String(navItems.length + 1).padStart(2, "0");
   </Container>
 
   {
+    /*
+      Aviso de datos de ejemplo: una línea, no tres. La versión anterior metía
+      la frase completa de dos líneas en un párrafo encima del cartel y, a
+      390 px, empujaba el cartel 90 px hacia abajo. La frase completa sigue
+      en el cartel (pie) y en cada ficha; aquí basta el sello.
+    */
     example && (
-      <p class="site-header__example" data-example-banner>
+      /* OJO: el contenedor es un `div`, no un `p`. Un `<p>` con un `<div>`
+         dentro se cierra solo al parsear: el navegador sacaba el contenedor
+         fuera del párrafo, el fondo se quedaba en un párrafo vacío de 9 px y
+         el aviso perdía el fondo y el filete. */
+      <div class="site-header__example" data-example-banner>
         <Container>
-          <strong>{d.common.example}</strong> — {d.common.exampleBody}
+          <p class="site-header__example-text">
+            <strong>{d.common.exampleShort}</strong>
+          </p>
         </Container>
-      </p>
+      </div>
     )
   }
 </header>
@@ -197,12 +219,7 @@ const total = String(navItems.length + 1).padStart(2, "0");
     </nav>
 
     <div class="menu-dialog__foot">
-      <a
-        class="lang-switch lang-switch--big"
-        href={pathFor(other, route)}
-        hreflang={other}
-        lang={other}
-      >
+      <a class="lang-switch lang-switch--big" href={langTarget} hreflang={other} lang={other}>
         {other === "ca" ? "Català" : "Castellano"}
       </a>
       <a class="menu-dialog__subscribe" href={pathFor(lang, "subscripcio")}>
@@ -292,23 +309,25 @@ const total = String(navItems.length + 1).padStart(2, "0");
 
   .wordmark__mark {
     position: relative;
+    isolation: isolate;
     display: inline-block;
     padding-inline: 0.06em;
   }
 
-  /* Una sola banda de marcador, plana, bajo la línea base de las letras. */
-  .wordmark__mark::after {
-    content: "";
+  /* Una sola banda de marcador, plana, detrás de las letras y por debajo de su
+     línea base. Sin rotación, sin opacidad: es la misma banda del sistema. */
+  .wordmark__band {
     position: absolute;
     inset-inline: -0.04em;
     bottom: 0.06em;
     height: 0.2em;
     background: var(--mark);
-    z-index: -1;
+    z-index: 0;
   }
 
   .wordmark__letters {
     position: relative;
+    z-index: 1;
     display: block;
     font-family: var(--font-display);
     font-weight: var(--w-black);
@@ -551,11 +570,19 @@ const total = String(navItems.length + 1).padStart(2, "0");
   .site-header__example {
     background: var(--paper-sunk);
     border-bottom: var(--hairline) solid var(--line-soft);
+    color: var(--ink-soft);
+  }
+
+  .site-header__example-text {
     font-family: var(--font-display);
     font-size: var(--step--2);
     line-height: var(--lh-ui);
-    color: var(--ink-soft);
-    padding-block: var(--space-2);
+    /* Una sola línea de sello: ~24 px, no 62. El texto completo de qué es el
+       material de prueba vive en el pie del cartel, donde se lee. */
+    padding-block: var(--space-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .site-header__example strong {

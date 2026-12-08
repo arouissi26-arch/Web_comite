@@ -28,6 +28,13 @@ interface Props {
    * ojo como «subrayado seguido». Se usa SOLO en la fecha del cartel.
    */
   inline?: boolean;
+  /**
+   * Solo en la banda del cartel: la banda se «pasa» una vez al cargar
+   * (`.mark-band--enter` / `.mark--enter`, en base.css). No se usa en ninguna
+   * otra sección: el presupuesto de movimiento son esta entrada, la barra de
+   * estado y la opacidad del menú, nada más.
+   */
+  enter?: boolean;
 }
 
 const {
@@ -35,18 +42,19 @@ const {
   as: Tag = "span",
   class: className = "",
   inline = false,
+  enter = false,
 } = Astro.props;
 ---
 
 {
   variant === "band" ? (
-    <div class:list={["mark-band", className]} aria-hidden="true" />
+    <div class:list={["mark-band", enter && "mark-band--enter", className]} aria-hidden="true" />
   ) : variant === "block" ? (
     <Tag class:list={["mark-block", className]}>
       <slot />
     </Tag>
   ) : (
-    <Tag class:list={["mark", inline && "mark--inline", className]}>
+    <Tag class:list={["mark", inline && "mark--inline", enter && "mark--enter", className]}>
       <slot />
     </Tag>
   )

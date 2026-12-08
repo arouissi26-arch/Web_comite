@@ -372,6 +372,58 @@ Ninguno de estos elementos puede aparecer en una revisión:
   AA). Sube a `--ink-mute` (5,28:1) con enlaces en `--ink`; sigue siendo
   atribución legible, que es obligatoria con OSM.
 
+**Tanda 3 (revisión de dirección de arte sobre el sitio completo):**
+
+- 2026-12-07 · **El índice de comunicados tenía el número encima del texto.**
+  `003`, a `--step-5` (163 px) con wdth 68, mide 219 px: 11 px más que su
+  pista de 10 rem, y con `align-items: baseline` bajaba 105 px hasta pisar
+  «COMUNICAT NÚM. 003/2026». Regla: **la cifra se mide antes de elegir la
+  pista**; si no cabe, se topa por `em` (`min(--step-5, 8.4rem)`), no con
+  `cqi` sobre el propio elemento (un contenedor no resuelve sus propias
+  unidades de contenedor y el tope se cae al viewport).
+- 2026-12-07 · El botón «descarregar/ imprimir» y los filtros del calendario
+  funcionaban pero **el filtro no filtraba en estático**: un build servido
+  sin `trailingSlash` ignora `?filtre=` al servir el archivo. Regla: un filtro
+  nunca depende de la query en un sitio prerenderizado; las filas van todas
+  en el HTML (`data-when`) y el script enseña y esconde. Sin JS, los enlaces
+  con `?filtre=` siguen funcionando. `aria-current="true"` (estado), nunca
+  `"page"` (dos «página actual» en la misma página).
+- 2026-12-07 · El aviso «DADES D'EXEMPLE» ocupaba **cuatro líneas** encima
+  del cartel (94 px de cabecera a 390 px). Regla: un aviso de estado es una
+  línea de sello; la explicación larga vive en el pie del cartel, donde se
+  lee. Y el contenedor del aviso es **`div`, no `p`**: un `<div>` dentro de un
+  `<p>` se auto-cierra al parsear y el aviso se queda sin fondo.
+- 2026-12-07 · El aviso «text legal pendent» iba **dentro** del párrafo como
+  `inline-block` y la última línea del párrafo caía debajo: se solapaban.
+  Regla: un bloque con borde propio va en su renglón, no dentro de la prosa.
+- 2026-12-07 · El panel «SI TENS MENYS DE 14 ANYS» repetía, palabra por
+  palabra, el texto del formulario. Se retira el duplicado y queda una sola
+  explicación (la del formulario), con el aviso de pendiente al lado.
+- 2026-12-07 · La fila del calendario marcada por un enlace compartido
+  (`:target`) usaba `box-shadow` como barra: el sistema **no tiene sombras**,
+  ni de 0 difuminado. Pasa a filete de 6 px de marcador en el margen, con
+  margen negativo para que el texto no se mueva al llegar al ancla.
+- 2026-12-07 · La 404 marcaba «Inici» como página actual en el menú y el
+  selector de idioma apuntaba a una ruta inexistente. Regla: una página que
+  no pertenece a ninguna sección pasa `route={null}`; el tipo lo impide
+  (`RouteKey | null`) y el idioma cae a la portada.
+- 2026-12-07 · El mes del calendario estaba fijado a `ca-ES`: la versión
+  castellana titulaba «DESEMBRE». Regla: **ningún formateador de fecha lleva
+  su locale escrito a mano**; sale del `lang` de la página.
+- 2026-12-07 · `clip-path` sobre el subrayado del dato escondía la fecha
+  entera (el recorte se aplica a la caja, y la caja contiene el texto). El
+  gesto de la banda se hace sobre el `background-image` animando su ancho;
+  `clip-path` queda solo para la banda vacía de sección. El texto está
+  completo desde el primer frame y con `prefers-reduced-motion` no hay
+  animación.
+- 2026-12-07 · En el cartel, la entradilla («Enllaç informatiu entre…») no
+  existía: quien llegaba desde WhatsApp veía un titular de convocatoria sin
+  saber de qué web era. Es una línea en serif, sin banda, bajo el titular.
+- 2026-12-07 · Quedaban cadenas en catalán **dentro** de componentes con
+  `lang === "ca" ? … : …` (pie del cartel, etiqueta de fecha, «Lloc»,
+  pendiente del correo). Regla: ni una cadena en un `.astro`; todas en
+  `src/i18n/ui.ts`, y el test de tipos lo verifica.
+
 ---
 
 ## 13. Pendiente de decisión (bloquea la publicación, no la revisión)

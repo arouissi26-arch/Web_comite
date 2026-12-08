@@ -109,8 +109,15 @@ const list = await getComunicats(lang);
 
   @media (min-width: 768px) {
     .com-row__link {
-      grid-template-columns: 10rem minmax(0, 1fr) auto;
-      align-items: baseline;
+      /* La columna del número es la que mide: 13rem y `container-type` para
+         que la cifra se dimensione contra SU pista, no contra la fila. */
+      grid-template-columns: 13rem minmax(0, 1fr) auto;
+      /* `baseline` alineaba el número (--step-5, 176 px) con la línea de la
+         referencia: el bloque de 131 px quedaba 105 px POR DEBAJO de su fila y
+         su parte inferior pisaba `.com-row__ref`, que empezaba 24 px antes de
+         que el número acabara. Ahora el número arranca en la primera línea del
+         cuerpo y crece hacia abajo, en el mismo carril. */
+      align-items: start;
       gap: var(--space-6);
       padding-block: var(--space-4);
     }
@@ -123,6 +130,10 @@ const list = await getComunicats(lang);
   }
 
   .com-row__num {
+    /* Sin esto el número, en `--step-5`, se centra en su pista y vuelve a
+       descolgarse; con `line-height` corto la caja mide lo que la cifra. */
+    display: block;
+    align-self: start;
     font-family: var(--font-display);
     font-weight: var(--w-black);
     font-stretch: var(--stretch-poster);
@@ -132,9 +143,15 @@ const list = await getComunicats(lang);
     color: var(--ink);
   }
 
+  /* El número no cabía en su pista: `--step-5` mide 163 px y «003», a wdth 68
+     con tracking negativo, ocupa 219 px, 11 px más que la columna de 13rem, así
+     que se metía debajo de la referencia. Se topa por EM, no por `cqi`: un
+     elemento `container-type` no resuelve sus propias unidades de contenedor
+     (caen al viewport y el tope no se aplica). 1,34 em por «003» × 8,4 rem =
+     180 px de 208 disponibles. */
   @media (min-width: 768px) {
     .com-row__num {
-      font-size: var(--step-5);
+      font-size: min(var(--step-5), 8.4rem);
     }
   }
 

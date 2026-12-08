@@ -324,6 +324,17 @@
     max-width: 22ch;
   }
 
+  /* Entradilla de contexto (qué es esta web). Serif, una línea de lectura,
+     sin banda de marcador: el dato subrayado ya está en la fecha. */
+  .poster__lead-note {
+    font-family: var(--font-text);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    color: var(--poster-mute);
+    max-width: var(--measure-tight);
+    margin-top: var(--space-3);
+  }
+
   .poster__data[hidden] {
     display: none;
   }

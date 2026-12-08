@@ -58,11 +58,19 @@ const id = variant === "compact" ? "sub-home" : "sub-page";
     {d.subscripcio.consent}
   </p>
 
-  <p class="subscribe__minors">
-    <strong>{d.subscripcio.minorsTitle}.</strong>
-    {d.subscripcio.minors}
-    <span class="subscribe__pending">{d.subscripcio.minorsPending}</span>
-  </p>
+  <div class="subscribe__minors">
+    <p>
+      <strong>{d.subscripcio.minorsTitle}.</strong>{" "}
+      {d.subscripcio.minors}
+    </p>
+    <!--
+      El aviso de «texto legal pendiente» iba DENTRO del párrafo como
+      `inline-block`: al ser una caja con borde, la última línea del párrafo
+      («tutor legal.») caía debajo de ella y se solapaban. Va en su propio
+      renglón, con el dato separado de la prosa.
+    -->
+    <p class="subscribe__pending">{d.subscripcio.minorsPending}</p>
+  </div>
 
   <div class="subscribe__actions">
     <button class="btn" type="submit">{d.subscripcio.submit}</button>
@@ -184,11 +192,12 @@ const id = variant === "compact" ? "sub-home" : "sub-page";
   }
 
   .subscribe__pending {
-    display: inline-block;
-    margin-left: var(--space-2);
-    padding: 0.1em 0.35em;
+    display: block;
+    margin-top: var(--space-2);
+    padding: 0.35em 0.5em;
     border: var(--hairline) dashed var(--ink-mute);
     color: var(--ink-mute);
+    max-width: var(--measure-tight);
   }
 
   .subscribe__actions {

@@ -92,7 +92,10 @@ const d = t(lang);
     align-items: center;
     gap: var(--space-2);
     margin-left: auto;
-    min-height: 36px;
+    /* 44 px también aquí: es el único enlace del banner y en móvil cae en una
+       segunda línea, donde un objetivo de 36 px se falla con el pulgar. */
+    min-height: var(--tap);
+    padding-inline: var(--space-1);
     font-weight: var(--w-semi);
     color: inherit;
     text-underline-offset: 0.2em;
@@ -100,5 +103,17 @@ const d = t(lang);
 
   .urgency__cta:hover {
     text-decoration-thickness: var(--rule);
+  }
+
+  /* En móvil el filete de separación del CTA aparece solo cuando el banner
+     envuelve: si no, marca una línea suelta en medio del rojo. */
+  @media (max-width: 599px) {
+    .urgency__cta {
+      margin-left: 0;
+      border-left: 0;
+      padding-inline: 0;
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
   }
 </style>

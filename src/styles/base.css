@@ -577,6 +577,64 @@
     }
   }
 
+  /* Única entrada orquestada del sitio: la banda del cartel «se pasa» de
+     izquierda a derecha UNA vez, al cargar. Opt-in, como todo el movimiento:
+     solo existe bajo `prefers-reduced-motion: no-preference` (reset.css deja
+     el estado final de inmediato con la preferencia contraria). Si el
+     navegador no soporta `clip-path`, la banda aparece completa: la animación
+     no es información, la fecha sí. Las cifras no se animan nunca. */
+  @media (prefers-reduced-motion: no-preference) {
+    /* Banda de sección: `clip-path`, como manda la receta. Aquí no hay texto
+       dentro del elemento, así que recortar la caja es recortar la banda. */
+    .mark-band--enter {
+      -webkit-clip-path: inset(0 100% 0 0);
+      clip-path: inset(0 100% 0 0);
+      animation: mark-swipe var(--dur-slow) var(--ease-out) both;
+    }
+
+    /* Subrayado del dato (cartel del hero): NO se puede recortar la caja,
+       porque la caja contiene la fecha y el `clip-path` la escondería. La
+       banda es un `background-image`, así que se anima su ANCHO: el mismo
+       gesto (el marcador se pasa de izquierda a derecha) sin tocar el texto,
+       que está completo en el HTML y visible desde el primer frame. */
+    .mark--enter {
+      animation: mark-wipe var(--dur-slow) var(--ease-out) both;
+    }
+
+    .mark--inline.mark--enter {
+      animation-name: mark-wipe-inline;
+    }
+
+    @keyframes mark-wipe {
+      from {
+        background-size: 0 var(--mark-h);
+      }
+      to {
+        background-size: 100% var(--mark-h);
+      }
+    }
+
+    @keyframes mark-wipe-inline {
+      from {
+        background-size: 0 1lh;
+      }
+      to {
+        background-size: 100% 1lh;
+      }
+    }
+
+    @keyframes mark-swipe {
+      from {
+        -webkit-clip-path: inset(0 100% 0 0);
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        -webkit-clip-path: inset(0 0 0 0);
+        clip-path: inset(0 0 0 0);
+      }
+    }
+  }
+
   /* ======================================================================
      6. CAMPOS (Field / Input)
      Radio 2px SOLO aquí y en botones. Etiqueta siempre visible, sin

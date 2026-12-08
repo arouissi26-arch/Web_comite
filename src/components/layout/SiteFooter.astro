@@ -17,7 +17,7 @@ import { SITE } from "@/config/site";
 
 interface Props {
   lang: Lang;
-  route: RouteKey;
+  route: RouteKey | null;
   /** La home ya usa su bloque invertido en el propósito. */
   inverted?: boolean;
 }
@@ -93,7 +93,12 @@ const other = otherLang(lang);
         }
         <p class="site-footer__head site-footer__head--inline">{d.footer.lang}</p>
         <p>
-          <a class="site-footer__lang" href={pathFor(other, route)} hreflang={other} lang={other}>
+          <a
+            class="site-footer__lang"
+            href={pathFor(other, route ?? "home")}
+            hreflang={other}
+            lang={other}
+          >
             {other === "ca" ? "Català" : "Castellano"}
           </a>
         </p>

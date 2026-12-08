@@ -68,9 +68,13 @@ const states = [
         <p class="sub-body">{d.subscripcio.consent}</p>
         <p class="sub-pending">{d.subscripcio.frequencyPending}</p>
 
+        <!--
+          No se repite el texto de <14: ya está, entero, en el formulario de al
+          lado (y en la home). Aquí solo queda el hueco legal que falta, para no
+          decir dos veces lo mismo en la misma pantalla.
+        -->
         <div class="sub-minors">
           <h2 class="sub-h2">{d.subscripcio.minorsTitle}</h2>
-          <p class="sub-body">{d.subscripcio.minors}</p>
           <p class="sub-legal-pending">{d.subscripcio.minorsPending}</p>
         </div>
       </section>
