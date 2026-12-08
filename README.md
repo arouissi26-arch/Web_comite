@@ -40,7 +40,7 @@ Quan l'estat ve forçat, la barra d'estat mostra l'etiqueta «SIMULAT».
 
 ## Publicar una convocatoria (<10 min)
 
-Segueix [`src/content/_plantillas/README.md`](src/content/_plantilles/README.md):
+Segueix [`src/content/_plantilles/README.md`](src/content/_plantilles/README.md):
 copiar la plantilla → omplir dades reals (`example: false`) → `npm run ci` →
 push. El build **falla** si la numeració de comunicats té buits o duplicats, i
 també si `CCV_STRICT=1` queda algun `example: true`.
