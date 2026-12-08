@@ -207,14 +207,15 @@ const dict = useTranslations(locale);
     max-width: 44rem;
   }
 
+  /* Igual que .ct__pending-tag: pendiente ≠ urgencia. Borde discontinuo. */
   .pending__tag {
     display: inline-block;
     font-family: var(--font-ui);
     font-size: var(--step--1);
     font-weight: var(--wght-bold);
     letter-spacing: var(--track-label);
-    color: var(--alert);
-    border: var(--hairline) solid var(--alert);
+    color: var(--ink);
+    border: var(--rule) dashed var(--ink);
     padding: 1px var(--space-2);
   }
 

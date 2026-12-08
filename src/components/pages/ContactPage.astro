@@ -332,13 +332,19 @@ const labels = {
     max-width: 40ch;
   }
 
+  /*
+   * «Pendent de configurar» NO es urgencia. Llevaba --alert (rojo), y el
+   * contrato lo reserva a las <48 h: cero rojo en el resto (§4). Se usa el
+   * mismo idioma que el sello `pending`: borde DISCONTINUO + tinta. Se
+   * distingue por forma, no por color, y no compite con una vaga real.
+   */
   .ct__pending-tag {
     display: inline-block;
     font-family: var(--font-ui);
     font-weight: var(--wght-bold);
     letter-spacing: var(--track-label);
-    border: var(--hairline) solid var(--alert);
-    color: var(--alert);
+    border: var(--rule) dashed var(--ink);
+    color: var(--ink);
     padding: 1px var(--space-2);
     margin-inline-end: var(--space-2);
   }

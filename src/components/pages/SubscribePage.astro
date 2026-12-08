@@ -262,19 +262,25 @@ const labels = {
     max-width: var(--measure);
   }
 
+  /*
+   * El bloque de «menos de 14 años» es un AVISO LEGAL, no una urgencia de
+   * huelga: iba con --alert y el contrato lo prohíbe fuera de las <48 h.
+   * Pasa a tinta, que es como el sistema marca lo importante sin gritar.
+   */
   .sub__block--age {
-    border-inline-start: var(--rule-heavy) solid var(--alert);
+    border-inline-start: var(--rule-heavy) solid var(--ink);
     padding-inline-start: var(--space-4);
   }
 
+  /* Pendiente de validación jurídica ≠ urgencia: discontinuo + tinta. */
   .sub__pending-tag {
     display: inline-block;
     font-family: var(--font-ui);
     font-size: var(--step--1);
     font-weight: var(--wght-bold);
     letter-spacing: var(--track-label);
-    border: var(--hairline) solid var(--alert);
-    color: var(--alert);
+    border: var(--rule) dashed var(--ink);
+    color: var(--ink);
     padding: 1px var(--space-2);
     margin-block-start: var(--space-2);
   }

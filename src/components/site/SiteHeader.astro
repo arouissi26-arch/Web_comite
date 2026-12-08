@@ -445,8 +445,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
    * de un cuadrado de 44 px con `aria-label` («Obre el menú»). El sello y el
    * conmutador de idioma se quedan enteros porque son datos y navegación.
    * Se mide el contenedor, no el viewport: la cabecera también vive embebida.
+   *
+   * EL CORTE ES 374, NO 340. Medido: con la etiqueta, la cabecera ocupa
+   * 44 (marca) + 269 (herramientas) + 32 (márgenes) + 24 (dos huecos) = 369 px.
+   * A 375 px (iPhone SE/13 mini) quedaban 7 px de aire y a 360 el bloque se
+   * COMPRIMÍA a −7 px: la marca perdía su caja de 44. Por debajo de 375 se
+   * retira la palabra y sobran 110 px.
    */
-  @container (max-width: 340px) {
+  @container (max-width: 374px) {
     .menu-toggle__text {
       display: none;
     }
@@ -468,6 +474,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    /* «ES» son 32 px de contenido; `min-width: 44` se SUMABA al relleno del
+       botón y medía 56. El conmutador de idioma ES un cuadrado de 44: se fija
+       el ancho, no el mínimo. A 320 px esos 12 px eran la diferencia entre
+       caber y comprimir la marca. */
+    inline-size: var(--tap);
     min-width: var(--tap);
     min-height: var(--tap);
     border: var(--hairline) solid var(--ink);

@@ -160,9 +160,10 @@ const blocks =
     color: var(--ink-mute);
   }
 
+  /* El aviso de borrador jurídico no es una urgencia de huelga: discontinuo. */
   .legal__draft {
     margin-block: var(--space-6);
-    border: var(--rule) solid var(--alert);
+    border: var(--rule) dashed var(--ink);
     padding: var(--space-4);
   }
 
@@ -172,7 +173,7 @@ const blocks =
     font-size: var(--step--1);
     font-weight: var(--wght-bold);
     letter-spacing: var(--track-label);
-    color: var(--alert);
+    color: var(--ink);
   }
 
   .legal__draft-body {
