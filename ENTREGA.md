@@ -1,224 +1,188 @@
-# ENTREGA · Dirección de arte y sistema de diseño — CCV
+# FASE 2 · Entrega — web completa de la CCV
 
-> Documento de entrega de la tanda 1. Los siete apartados van en el orden
-> pedido. **No se ha construido ninguna página final**: todo lo que hay es
-> sistema, componentes y una página-espécimen interna para validarlo.
+Rama `arena/a822e162-web-comite`. Commits `bfe31d7`, `278b2d6`, `753ff5b`
+(fase 1 cerrada en `6df81d5` + `ca325f4`).
 
----
-
-## 1 · Análisis
-
-**Contexto.** La CCV es información, no militancia: seis estudiantes que
-traducen una convocatoria ajena. El público real llega por WhatsApp e
-Instagram, de pie, en un móvil de 390 px y con 4 segundos de paciencia. El
-riesgo no es verse aburrido: es **parecer parte del conflicto**. Un cartel de
-protesta grita; un comunicado oficial informa. La tensión entre esos dos
-registros es todo el proyecto.
-
-**Riesgos.** (1) El amarillo resbala hacia «apuntes de clase» y hacia el
-lenguaje de la protesta gráfica. (2) El rojo de urgencia puede leerse como
-alarma política. (3) Sin fotos, todo el peso cae en la tipografía: si la
-tipografía es genérica, no hay diseño. (4) Contenido que cambia (fechas,
-estados) exige no romper el layout al cambiar.
-
-**Veredicto: la propuesta se sostiene, con una corrección.** «El comunicat
-subratllat» funciona porque el subrayado es el gesto de alguien que **señala
-un dato en un documento**, no el de alguien que lo grita en la calle. Pero
-tal como se planteó, el hero-cartel competía con el marcador: dos elementos
-gritando a la vez. Se resuelve con la regla de **una sola banda dominante por
-vista** y con la **placa** (bloque de tinta) sustituyendo a la banda fina en
-tamaño cartel. El marcador deja de ser textura y pasa a ser señalización.
-
-**Preset más cercano:** el «editorial suizo de documento público» (Bauhaus
-tardía + prensa oficial). Hay que **alejarse** por tres motivos: el suizo
-canónico usa la retícula como decoración visible; aquí la retícula no se
-enseña, sólo ordena. El suizo también ama el blanco frío; aquí el papel es
-cálido porque el documento es de barrio, no de museo. Y el suizo no tiene
-estados: aquí la web **cambia de forma** según lo que pasa, que es la razón de
-ser de la comisión.
-
-**Lo rechazado:** neobrutalismo (bordes duros como personalidad), rojo+negro
-cliché (lee como pancarta política), Inter/Roboto/Space Grotesk (genéricas o
-de moda), fotos de menores (prohibidas y además innecesarias), sombras y
-degradados (el papel no proyecta sombra).
+Todo lo que sigue se ha **ejecutado**, no razonado: capturas en Chromium real,
+`print` emulado, formularios y menú accionados con Playwright, medidas tomadas
+del DOM. Lo que no se ha podido probar está en §7 y no se presenta como verde.
 
 ---
 
-## 2 · Wireframes
+## 1. Qué hay
 
-Están en **`docs/WIREFRAMES.md`**, con nueve pantallas medidas:
+**31 páginas** (30 públicas + 404), 14 documentos lógicos con hreflang recíproco.
 
-| #   | Pantalla                                    | Ancho      |
-| --- | ------------------------------------------- | ---------- |
-| 1   | Home, hero PROGRAMADA                       | 390        |
-| 2   | Home, hero URGENT < 48 h (invertido a rojo) | 390        |
-| 3   | Home, hero PROGRAMADA (asimetría 8/4)       | 1440       |
-| 4   | Calendario de huelgas                       | 390        |
-| 5   | Detalle de comunicado (con registro)        | 1440       |
-| 6   | Mapa de puntos de concentración             | 390        |
-| 7   | Xat con IA (etiqueta permanente)            | 390        |
-| 8   | Menú móvil abierto                          | 390        |
-| 9   | Tabla resumen de medidas                    | 390 / 1440 |
+| Sección       | ca                         | es                          |
+| ------------- | -------------------------- | --------------------------- |
+| Inicio        | `/ca/`                     | `/es/`                      |
+| Calendario    | `/ca/calendari/`           | `/es/calendario/`           |
+| Comunicados   | `/ca/comunicats/`          | `/es/comunicados/`          |
+| Detalle       | `/ca/comunicats/AAAA-NNN/` | `/es/comunicados/AAAA-NNN/` |
+| Mapa          | `/ca/mapa/`                | `/es/mapa/`                 |
+| Chat          | `/ca/xat/`                 | `/es/chat/`                 |
+| Contacto      | `/ca/contacte/`            | `/es/contacto/`             |
+| Suscripción   | `/ca/subscripcio/`         | `/es/suscripcion/`          |
+| Quiénes somos | `/ca/quisom/`              | `/es/quienes-somos/`        |
+| Privacidad    | `/ca/privacitat/`          | `/es/privacidad/`           |
+| Aviso legal   | `/ca/avis-legal/`          | `/es/aviso-legal/`          |
+| Registro      | `/ca/registre-de-canvis/`  | `/es/registro-de-cambios/`  |
 
-Las medidas del wireframe no son inventadas: salen de `getBoundingClientRect()`
-en Chromium (hero 679 px @390 / 616 px @1440; escenario de 6 estados 1036 px
-@390 / 826 px @1440; número 384 px de tope y 230 px a 390 con dos cifras).
-Hubo una versión anterior de este documento con cifras de memoria que no
-coincidían; se sustituyeron por las medidas.
+`/` redirige a `/ca/`. `404` sale en el idioma del navegador (`lang` del
+documento incluido) y con `noindex`.
 
----
-
-## 3 · Sistema confirmado
-
-### 3.1 Tipografía
-
-| Rol         | Familia                   | Ejes                           | Uso                            |
-| ----------- | ------------------------- | ------------------------------ | ------------------------------ |
-| Display/UI  | **Archivo** (variable)    | `wght` 600–900 · `wdth` 62–100 | Titulares, números, sellos, UI |
-| Texto largo | **Newsreader** (variable) | `wght` 400–600                 | Cuerpo de comunicados y prosa  |
-
-- **Autoalojadas** e **instanciadas** con fontTools (`scripts/fonts/subset.py`):
-  Archivo latin 44,6 KB + latin-ext 41,9 KB; Newsreader 38,5 + 23,7 KB.
-- **Verificado antes de fijar**: `tnum` real en Archivo (440/1000 a wdth 62 /
-  wght 900, avance medio 0,46 em), cobertura ca/es completa, `ŀ` en latin-ext,
-  punt volat `·` correcto. No hizo falta mono como tercera familia.
-- **Solo 2 woff2 precargados** (latin de cada familia); `font-display: swap`.
-- Fallbacks `Archivo Fallback` / `Newsreader Fallback` con `size-adjust`,
-  `ascent-override`, `descent-override` y `line-gap-override` calculados desde
-  las métricas reales → **CLS 0,0000 medido** a 390 y 1440.
-- `font-weight: 600 900` / `400 600` declarados para que el navegador **no
-  sintetice** pesos fuera del rango instanciado.
-
-### 3.2 Paleta (10 hex canónicos)
-
-| Token           | Hex       | Rol                                    | Par de contraste verificado      |
-| --------------- | --------- | -------------------------------------- | -------------------------------- |
-| `--paper`       | `#F4F3EE` | Lienzo. Papel prensa cálido, no blanco | ink 17,02 · mute 5,86            |
-| `--paper-sunk`  | `#E9E8E1` | Paneles, inputs, filas hundidas        | mute 5,30 · paper-sunk/ink 15,40 |
-| `--ink`         | `#11110E` | Texto, reglas, superficie invertida    | sobre paper 17,02                |
-| `--ink-soft`    | `#3A3A34` | Entradillas y secundario               | 10,30 sobre paper                |
-| `--ink-mute`    | `#5F5E57` | Metadatos                              | **5,86** sobre paper (AA)        |
-| `--mark`        | `#FFD60A` | **Solo relleno** tras el dato clave    | ink encima 13,40                 |
-| `--alert`       | `#D6281C` | **Solo** urgencia < 48 h               | blanco encima **5,02**           |
-| `--on-alert`    | `#FFFFFF` | Único uso de blanco puro               | 5,02 sobre alert                 |
-| `--print-ink`   | `#000000` | Impresión: PDF del comunicado          | 21,00 sobre print-paper          |
-| `--print-paper` | `#FFFFFF` | Impresión                              | —                                |
-
-**Prohibidos por contrato** (el checker falla si empiezan a pasar):
-`--ink` sobre `--alert` (3,76), `--mark` sobre `--paper` (1,27),
-`--ink-mute` sobre `--ink` (2,90).
-
-Tinta sobre `--alert` **no pasa** — exactamente como avisaste. El hero urgente
-invierte a fondo `--alert` con texto blanco. El par `--focus-inverse` sobre
-`--alert` da 3,56:1 y solo se usa como anillo de foco (≥3:1, permitido).
-
-### 3.3 Escala, rejilla, reglas, motion
-
-- Escala fluida `--step--1 … --step-5`. Los números del hero **no** son un paso
-  de escala: se calculan por ancho de contenedor (`--hero-num`).
-- Rejilla **4 / 8 / 12** col; gutter **16 / 24 / 24**; margen **16 / 32 / 48**;
-  máx **1360**; breakpoints **768 / 1024 / 1440**.
-- Reglas **6 / 2 / 1 px**; radios **2 / 0**; cero sombras, cero degradados.
-- Motion **120 / 200 / 640 ms**; `prefers-reduced-motion` respetado.
-- `--tap: 44px` en todo lo interactivo.
-
----
-
-## 4 · DESIGN.md
-
-Contrato permanente en la raíz, 16 secciones. Incluye:
-
-- Concepto y voz (informa, no capta; prohibido «uneix-te», «lluita»).
-- Tokens por rol, escala, espaciado, rejilla.
-- **Reglas del marcador**: una sola banda dominante por vista; nunca texto
-  sobre `--mark`; a tamaño cartel se usa placa.
-- Sellos: seis estados distinguibles **sin color**.
-- Iconografía: solo SVG de trazo 2 px.
-- **Anti-patrones** (12 entradas).
-- **§16 «Correcciones aprendidas»**: 14 entradas, todas fallos reales de esta
-  validación. No está vacía porque los fallos existieron.
-
----
-
-## 5 · Archivos base
+## 2. Verificación ejecutada
 
 ```
-src/styles/     tokens.css · reset.css · base.css · fonts.css · components.css
-src/layouts/    BaseLayout.astro
-src/components/ Container · Grid · ui/(Button, Rule, MarkBand, StatusStamp,
-                Field, Input) · typography/(Heading, Text) · site/SiteHeader
-                hero/(HeroCartell, HeroStatesDemo)
-src/i18n/       ca.ts · es.ts · index.ts
-src/lib/        strike.ts · states.ts · site.ts · server/palette.ts
-scripts/        check-tokens.mjs · prepare-contrast.mjs · check-og.mjs
-                render-og.mjs · lib/og-svg.mjs · sitemap.mjs
-                check-budget.mjs · fonts/subset.py
+npm run check:tokens   109 archivos · 8 colores · 21 pares · 0 hex fuera
+npx astro check        85 archivos · 0 errores · 0 avisos
+npx eslint .           0 errores
+prettier --check .     al día
+npm test               28 tests (24 máquina de estados + 4 cifra del cartel)
+npm run build          31 páginas · sitemap 14 URLs · presupuesto ✓
 ```
 
-- **`check:tokens`** verifica: hex fuera de `tokens.css`, pares de contraste AA,
-  pares prohibidos que no deben pasar, tokens referenciados sin definir, y
-  (nuevo) **mayúsculas fuera de `.stamp`**.
-- Enganchado al CI: `check:tokens → astro check → lint → build`.
-- `AGENTS.md` con las 7 reglas para mantenimiento por estudiantes con IA.
+**Contraste**: los 21 pares del sistema (fase 1). Nuevos elementos de fase 2
+usan sólo pares existentes; el sello en papel pasa a `--print-ink` sobre
+`--print-paper` (21:1).
 
----
+**CLS medido** con `PerformanceObserver` en build de producción, 390 y 1440:
+**0,0000** en `/ca/`, `/ca/calendari/` y `/es/`.
 
-## 6 · Página espécimen
+**Desbordes horizontales**: 22 rutas × 5 anchos (320/390/768/1024/1440)
+= 110 comprobaciones, **0 desbordes, 0 errores de consola**.
 
-`/ca/_sistema` — `noindex`, fuera de sitemap y fuera del presupuesto de CSS
-(es una página de validación, no producto). Contiene:
+**Accesibilidad medida** (13 rutas × 2 anchos): un solo `h1` por página, sin
+saltos de nivel, sin controles sin nombre accesible, sin inputs sin `<label>`,
+`<main>`/`<header>`/`<footer>`, `lang` y `title`. Foco visible en los 14
+primeros tabuladores; skip link salta a `#contingut`.
 
-- Escala real con **«l·l»** y punt volat, más comparativa tabular/proporcional.
-- Paleta con **ratios medidos** generados desde `tokens.css`
-  (`prepare-contrast.mjs` → `contrast.generated.json`). La tabla no se escribe
-  a mano: si un color cambia, la tabla cambia.
-- Los 6 sellos, botones y campos con foco y hover.
-- MarkBand dentro de texto, a tamaño de titular (placa) y sobre invertido.
-- **Hero-cartel en sus 6 estados, interactivo**, con altura estable.
+**Formularios** (Playwright, no revisión a ojo): envío vacío → 4 errores ligados
 
----
+- resumen con foco + foco al primer campo inválido; email inválido → sólo ese
+  error; envío correcto → estado de confirmación. Suscripción: alta devuelve
+  **pending** (nunca confirma sola).
 
-## 7 · Capturas — qué verifiqué de verdad
+**Menú móvil**: `showModal`, `aria-expanded` sincronizado, foco atrapado
+(12 tabulaciones sin salir del diálogo), `Esc` cierra y devuelve el foco al
+botón, 8 enlaces, pantalla completa real (900 px en ventana de 900).
 
-| Comprobación                             | Resultado                                        |
-| ---------------------------------------- | ------------------------------------------------ |
-| Escenario del hero, 6 estados (390/1440) | **1036 px / 826 px**, idénticos en los 6 → CLS 0 |
-| 3 cifras a 320 px                        | 126 px de tipo, sin scroll horizontal ✓          |
-| Hero (alto real)                         | 679 px @390 · 616 px @1440                       |
-| CLS de página (390 / 1440)               | **0,0000 / 0,0000**                              |
-| LCP local                                | 344 ms / 128 ms                                  |
-| Menú móvil: `Esc` cierra y devuelve foco | `aria-expanded` pasa a `false` ✓                 |
-| Header sticky a 3000 px de scroll        | `top: 0`, visible ✓                              |
-| Tipografía instanciada vs original       | idéntica en el espécimen ✓                       |
-| Imagen OG                                | 1200×630, 31,7 KB, tipografía real ✓             |
+**Print preview** (media `print` emulada en Chromium, PDF A4 generado): sin
+cabecera, sin pie, sin barra de estado, sin acciones; cabecera impresa con el
+número y la URL; sellos sin relleno; fondos anulados.
 
-**Fallos reales encontrados y corregidos en esta pasada** (están en §16):
+**Mapa** con Leaflet cargado bajo el botón: 9 teselas, 2 marcadores cuadrados
+numerados «1» y «2», atribución «Leaflet | © OpenStreetMap», sin JS la lista de
+puntos es completa.
 
-1. El menú móvil partía «01» en dos líneas.
-2. `Esc` dejaba `aria-expanded="true"`.
-3. La banda perdía el espacio entre palabras (era `padding-inline`).
-4. Seis etiquetas seguían en MAYÚSCULAS contra el propio §4; una tenía el
-   comentario diciendo lo contrario justo encima.
-5. `tokens.css` declaraba tokens que un comentario juraba haber borrado.
-6. La imagen OG usaba `Arial Narrow` y versalitas.
-7. El guardia de la imagen OG **nunca saltaba**: comparaba la paleta consigo
-   misma.
+**Chat**: responde al requisito del centro citando el procedimiento; a
+«ajuda'm a convèncer» **se niega con el guardarraíl de persuasión**. Etiquetas
+«IA»/«Tu» correctas tras el arreglo del bug de contexto.
 
-**Lo que no puedo afirmar:** no he probado en Safari ni en un móvil físico. Las
-capturas son Chromium headless en este entorno.
+## 3. JS inicial por página (gzip, medido en `dist/`)
 
----
+| Página                                                            |   JS inicial |     CSS |
+| ----------------------------------------------------------------- | -----------: | ------: |
+| Inicio ca/es                                                      |      1,36 KB | 19,9 KB |
+| Calendario ca/es                                                  |      1,00 KB | 19,9 KB |
+| Mapa ca/es (Leaflet **no** cuenta: import dinámico tras el botón) |      2,68 KB | 19,9 KB |
+| Chat ca/es                                                        |      2,21 KB | 19,9 KB |
+| Contacto ca/es                                                    |      1,46 KB | 19,9 KB |
+| Suscripción ca/es                                                 |      1,22 KB | 19,9 KB |
+| Comunicados (índice/detalle)                                      | 0,73/0,83 KB | 19,9 KB |
+| Quiénes somos · Registro                                          |      0,73 KB | 19,9 KB |
+| 404                                                               |      0,54 KB | 19,9 KB |
 
-## Lo genérico y lo cambiado (crítica)
+Sin framework en cliente. Islas: `<ccv-countdown>` (~0,4 KB), menú vanilla,
+barra de estado (IntersectionObserver), mapa (difiri do), chat, dos formularios.
 
-**Lo genérico que queda:** la estructura del home (hero → propósito → accesos
-→ comunicados → suscripción) es la de cualquier web institucional. Es
-deliberado: el público llega a buscar una fecha, no a admirar una navegación.
-La personalidad está en el cartel y en el documento, no en el recorrido.
+`check-budget.mjs` reescrito: **antes sumaba el CSS inline de las 29 páginas**
+(«3,2 MB») y contaba Leaflet como inicial. Ahora mide **por página, en gzip**, y
+sólo el JS que se descarga al abrir.
 
-**Lo que cambié respecto a lo que propusiste:** el hero-cartel era el elemento
-memorable y el marcador era el gesto. Al principio competían. La regla de «una
-banda dominante» y la placa en tamaño cartel los separa: **el número es el
-cartel, el marcador es el dato**. También bajé los titulares a caja natural:
-las mayúsculas quedan solo en los sellos, que es donde significan algo (un
-sello se estampa, un titular no).
+## 4. Defectos encontrados y corregidos
+
+Todos aparecieron en captura o en medición, no en revisión teórica.
+
+| #   | Defecto (antes)                                                                                             | Fix (archivo · valor)                                                                |
+| --- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1   | **«0 dies»** en el cartel a menos de 24 h (justo en estado urgente)                                         | `lib/strike.ts` · `countdownFigure()` cuenta horas bajo 24 h y devuelve su unidad    |
+| 2   | Número «0» con texto accesible «93 dies» (preview simulado); en prod el texto se autocorregía y la cifra no | `HeroCartell.astro` · `data-rendered-at` + desfase en la isla (sólo si >1 min)       |
+| 3   | **Scroll horizontal de 250 px a 1024**                                                                      | `.hero__poster` → `min-inline-size: 0`; `55cqi`→`40cqi`                              |
+| 4   | `padding-inline-end: 3.2em` con fuente de 384 px = **1.228 px de aire**                                     | `HeroCartell` · padding en la unidad de la cifra, no en `em` del número              |
+| 5   | «dies» flotaba a 100 px / se solapaba con el «3»                                                            | La unidad es **ítem del flex**; `.hero__digits { inline-block }`                     |
+| 6   | Fecha del registro de cambios **solapada** con la nota                                                      | `StatementPage` · columnas `max-content max-content 1fr`                             |
+| 7   | Sello de estado **mancha negra** al imprimir                                                                | `components.css` · `@media print` sin relleno, `--print-ink`                         |
+| 8   | Menú móvil a **618 px** en ventana de 900                                                                   | `.menu-panel` · `block-size: 100dvh; margin: 0`                                      |
+| 9   | Foco perdido en `BODY` al tabular en el menú                                                                | `SiteHeader` · trampa explícita en `keydown`                                         |
+| 10  | Marca a **0 px** y nav desbordando entre 1024–1200                                                          | Nav desde **1200**, cabecera a todo el ancho                                         |
+| 11  | Referencia **«CCV- / 2027- / 003»** en tres líneas                                                          | `LatestStatement` · `nowrap` + `cqi` con `container-type` en la columna              |
+| 12  | Home **sin `h1`** en 6 de 7 estados (`aria-labelledby` a id inexistente)                                    | `HeroCartell` · h1 siempre, oculto cuando manda el cartel                            |
+| 13  | Registro de cambios a 320: nota en **4 palabras por renglón**                                               | `StatementPage` · móvil: versión+fecha arriba, nota a todo el ancho                  |
+| 14  | Ficha de calendario a 320: convocante en **6 líneas de 2 palabras**                                         | `CalendarEntry` · `max-content` en la etiqueta                                       |
+| 15  | «Qui som»: h1 de **13 renglones** a 320                                                                     | `AboutPage` · `--step-2` en móvil, escala completa desde 768                         |
+| 16  | Filtro `?f=passades` **no filtraba** (sitio estático, `searchParams` vacío en build)                        | `CalendarPage` · dos listas reales `#properes`/`#passades` + JS de realce            |
+| 17  | Sitemap declaraba **`/es/calendari/`** (no existe)                                                          | `scripts/sitemap.mjs` lee el HTML real y falla si una alternate no existe en `dist/` |
+| 18  | Canonical de cada comunicado apuntaba **al índice**                                                         | `PageLayout` acepta `path`/`altPath`; el detalle los pasa                            |
+| 19  | Todas las canonical con **doble barra**                                                                     | `BaseLayout` · `new URL(ruta, Astro.site)`                                           |
+| 20  | El aviso urgente decía «Falten» y la placa «Falten»                                                         | Placa sólo fecha (`hero.dateLabel`)                                                  |
+| 21  | La numeración de comunicados tenía un **hueco** (faltaba el 001)                                            | Guardia en el build lo detectó; se añadió `ccv-2027-001.md`                          |
+
+Los 14 defectos de fase 2 están en **DESIGN.md §16, entradas 15–28**, con la
+regla que evita repetirlos.
+
+## 5. Discrepancias con el brief (manda DESIGN.md)
+
+| Brief                                             | Real                        | Decisión                                                     |
+| ------------------------------------------------- | --------------------------- | ------------------------------------------------------------ |
+| `--ink-mute`, `--step-6`, pesos Archivo concretos | tokens reales son otros     | Se usaron los tokens; no se tocaron                          |
+| `CLAUDE.md`                                       | `AGENTS.md`                 | Se leyó AGENTS.md                                            |
+| Unión de **6** estados del hero                   | son **7** (falta `pending`) | Se mantienen 7; `pending` tiene forma propia (contorno)      |
+| «Descargar PDF»                                   | no hay backend de PDF       | `window.print()` + print CSS A4 verificado; el botón lo dice |
+| Wordmark con `.mark-plate`                        | —                           | Se usa; pendiente de tu visto bueno visual                   |
+| Filtro del calendario por parámetro               | imposible en estático       | Reemplazado por dos listas + anclas (mejor sin JS)           |
+| «Sin JS la lista del mapa es completa»            | así está                    | Leaflet sólo bajo botón                                      |
+
+## 6. Contenido
+
+- **3 comunicados** (`ccv-2027-001/002/003`), todos `example: true`, con
+  registro de cambios contiguo desde v1.
+- **2 convocatorias + 1 de ejemplo histórico**.
+- **Guardia de contenido en el build**: numeración correlativa, `changes`
+  contiguo, ejemplos fuera de producción. Verificado en los dos sentidos: con
+  `ALLOW_EXAMPLES=1` compila (31 páginas); sin él, **falla** listando los 4
+  documentos de ejemplo.
+- **Plantillas** en `src/content/_plantillas/` (`vaga-exemple.md`,
+  `comunicat-exemple.md`) + README de 10 minutos.
+- **Nada inventado**: correo por `PUBLIC_CCV_EMAIL` (si falta, «pendent de
+  configurar»), centro pendiente, miembros ocultos por defecto.
+
+## 7. Pendiente de probar (no verificado — no afirmo que funcione)
+
+1. **Lectores de pantalla reales** (NVDA/VoiceOver). Comprobado el árbol
+   accesible por DOM, no la locución.
+2. **Safari y Firefox**. Todo lo visual está medido en Chromium. `100dvh`,
+   `container-type` y `text-wrap` necesitan revisión cruzada.
+3. **Impresora física**. Print emulado + PDF A4, no papel real.
+4. **Teselas reales**: en el sandbox OSM responde `ERR_CONNECTION_CLOSED`; se
+   verificó el contenedor, los 9 huecos de tesela, los marcadores y la
+   atribución, pero no los píxeles del mapa.
+5. **Zoom de texto al 200 %** y reflow a 320 CSS px (SC 1.4.4/1.4.10): medido a
+   320 de ancho, no con zoom del navegador.
+6. **Backend**: contacto y suscripción son mocks por diseño.
+7. **Contraste del sello urgente en papel** con impresora que ignora
+   `-webkit-print-color-adjust`.
+
+## 8. Para revisar ahora
+
+El servidor de preview está sirviendo `dist/` en el puerto **4330**.
+
+Rutas que más conviene mirar:
+
+- `/ca/` y `/es/` — el cartel con «93 dies» y el sumario.
+- `/ca/comunicats/2027-003/` + **Ctrl/Cmd+P** — el A4.
+- `/ca/calendari/` — pulsa «Passades» y «Totes».
+- `/ca/quisom/` — la lista de miembros oculta y por qué.
+- Cualquier página en móvil → «Menú».
+
+**No avanzo a auditoría sin tu aprobación.**
