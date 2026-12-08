@@ -1,0 +1,104 @@
+---
+/**
+ * UrgencyBanner — aviso global cuando falta menos de 48 h.
+ *
+ * Va ANTES del encabezado porque es lo primero que hay que saber, y es el
+ * único elemento de la página que puede empujar contenido: por eso se
+ * renderiza en el HTML del servidor (no aparece por JS) y su altura es fija
+ * y conocida (una línea, dos en móvil muy estrecho). Nunca produce CLS.
+ *
+ * Redundante a propósito con el cartel del hero: si este banner fallara, la
+ * información sigue estando en el cartel y en el calendario.
+ */
+import Icon from "@/components/ui/Icon.astro";
+import type { Lang } from "@/i18n/ui";
+import { t, pathFor } from "@/i18n/ui";
+import { formatDateLabel } from "@/lib/hero-state";
+import type { VagaInput } from "@/lib/hero-state";
+
+interface Props {
+  lang: Lang;
+  /** La vaga que dispara la urgencia. */
+  vaga: VagaInput;
+}
+
+const { lang, vaga } = Astro.props;
+const d = t(lang);
+---
+
+<div class="urgency" role="region" aria-label={d.banner.label} data-urgency-banner>
+  <div class="urgency__inner">
+    <span class="urgency__label">{d.banner.label}</span>
+    <p class="urgency__body">
+      {d.banner.body}
+      <span class="urgency__sep" aria-hidden="true">·</span>
+      <span class="urgency__date num">
+        <time datetime={vaga.startsAt}>{formatDateLabel(lang, vaga.startsAt)}</time>
+      </span>
+    </p>
+    <a class="urgency__cta" href={`${pathFor(lang, "calendari")}#${vaga.id}`}>
+      {d.banner.cta}
+      <Icon name="arrow-right" size={16} />
+    </a>
+  </div>
+</div>
+
+<style>
+  .urgency {
+    background: var(--alert);
+    color: var(--on-alert);
+  }
+
+  .urgency__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-2) var(--page-margin);
+    min-height: var(--tap);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+  }
+
+  .urgency__label {
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-stamp);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    padding: 0.15em 0.4em;
+    background: var(--on-alert);
+    color: var(--alert-deep);
+  }
+
+  .urgency__body {
+    min-width: 0;
+    font-weight: var(--w-ui);
+  }
+
+  .urgency__sep {
+    padding-inline: var(--space-1);
+    opacity: 0.7;
+  }
+
+  .urgency__date {
+    font-weight: var(--w-semi);
+  }
+
+  .urgency__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: auto;
+    min-height: 36px;
+    font-weight: var(--w-semi);
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  .urgency__cta:hover {
+    text-decoration-thickness: var(--rule);
+  }
+</style>

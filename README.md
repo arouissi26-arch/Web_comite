@@ -9,11 +9,16 @@ resta de l'alumnat, i mitjança amb la direcció del centre.
 - Català (per defecte) i castellà: `/ca/` i `/es/`, `hreflang` recíproc.
 - Mobile-first. Sin frameworks de UI, sin Tailwind: CSS pla amb capes i tokens.
 
-## Estat: tanda 1 (direcció d'art + sistema de disseny)
+## Estat: tanda 2 (web construïda, pendent d'aprovació)
 
-Hecho: tokens, tipografía autoalojada, componentes base, layout, i18n mínimo y
-la página espécimen `/ca/_sistema/`. **No hay páginas finales todavía**: se
-construyen en la tanda 2, después de la aprobación del sistema.
+Hecho: las siete secciones en catalán **y** castellano, las páginas legales, la
+404, el sitemap con alternados y una imagen OG por idioma. Los datos de ejemplo
+están marcados como tales y el build avisa (o falla, con `CCV_STRICT=1`).
+
+Rutas: `/ca/` · `/ca/calendari/` · `/ca/comunicats/` (+ ficha por número) ·
+`/ca/mapa/` · `/ca/xat/` · `/ca/contacte/` · `/ca/subscripcio/` · `/ca/qui-som/`
+· `/ca/privacitat/` · `/ca/avis-legal/` · `/ca/registre-de-canvis/` · `/404.html`.
+El castellano replica con sus nombres de ruta (`/es/calendario/`, …).
 
 ## Puesta en marcha
 
@@ -38,7 +43,10 @@ Requiere Node ≥ 22.23.4 (lo exige Astro 7).
 | `npm run budget`          | presupuesto de peso (JS ≤ 100 KB, CSS ≤ 40 KB)              |
 | `npm run a11y`            | contraste real, foco, objetivos táctiles y desbordes        |
 | `npm run shots`           | capturas del espécimen a 390 y 1440 (necesita `preview`)    |
-| `npm run og`              | regenera `public/og/og-default.png`                         |
+| `npm run test`            | tests del estado del cartel y del formato de fecha (27)     |
+| `npm run check:content`   | numeración correlativa + registro de cambios + traducciones |
+| `npm run build:sim`       | build con las rutas de simulación de estado (revisión)      |
+| `npm run og`              | regenera `og-ca.png` y `og-es.png`                          |
 
 ## Dónde está cada cosa
 
@@ -61,11 +69,32 @@ scripts/check-a11y.mjs     ← contraste medido sobre el render real
 .github/workflows/ci.yml   ← CI: tokens + tipos + build + peso + a11y
 ```
 
+## Revisar los estados del cartel
+
+El cartel de portada tiene seis estados y solo uno ocurre «hoy». Para verlos sin
+tocar datos ni la fecha del sistema:
+
+```bash
+npm run build:sim && npm run preview
+# /ca/simulacio/programada/  /ca/simulacio/urgent/  /ca/simulacio/en-curs/
+# /ca/simulacio/finalitzada/ /ca/simulacio/cancellada/ /ca/simulacio/sense/
+```
+
+Con `npm run build` normal **estas rutas no existen**: producción no puede
+servir una simulación por accidente. Las capturas del bucle de corrección están
+en `capturas/final/`.
+
 ## Lo que se ha comprobado (no estimado)
 
-Chromium 158 headless sobre el build real: cero desbordes a 320/390/768/1024/1440,
-cero fallos de contraste contando superficies invertidas, cero objetivos táctiles
-por debajo de 44 px y un solo `h1` por página. Los detalles, en `DESIGN.md` §14.
+Chromium 158 headless sobre el build real: cero desbordes a 320/390/768/1024/1440
+en 22 páginas (ca y es), cero fallos de contraste contando superficies
+invertidas, cero objetivos táctiles por debajo de 44 px (con las excepciones «en
+línea» que marca WCAG 2.2 · 2.5.8, declaradas en el marcado) y un solo `h1` por
+página. El PDF del comunicado 3 sale en **una** página A4 sin cabecera ni pie.
+Los detalles, en `DESIGN.md` §14.
+
+Para ejecutar la verificación de accesibilidad en un entorno sin navegador de
+Playwright: `CCV_CHROME=/ruta/a/chromium CCV_BASE=http://localhost:4321 npm run a11y`.
 
 ## Pendiente de decisión
 

@@ -1,0 +1,224 @@
+---
+/**
+ * StatusBar — barra compacta que aparece cuando el cartel del hero sale por
+ * arriba (IntersectionObserver en `src/scripts/hero.ts`).
+ *
+ * Decisiones:
+ * - No flota: es `position: sticky; top: 0`, así reserva su altura y no
+ *   produce CLS ni tapa contenido (el header no es sticky).
+ * - 44–56 px: objetivo táctil y una sola línea de lectura.
+ * - Sin sombra: se separa con la regla inferior de 2 px.
+ * - Muestra estado + fecha + cuenta compacta + enlace. Nunca es la única
+ *   forma de leer el dato: el cartel sigue en el documento.
+ */
+import StatusStamp from "@/components/ui/StatusStamp.astro";
+import type { Lang } from "@/i18n/ui";
+import { t, pathFor } from "@/i18n/ui";
+import type { HeroState } from "@/lib/hero-state";
+import { figureFor, formatDateLabel } from "@/lib/hero-state";
+
+interface Props {
+  lang: Lang;
+  state: HeroState;
+}
+
+const { lang, state } = Astro.props;
+const d = t(lang);
+
+const vaga = "vaga" in state ? state.vaga : undefined;
+const hasFigure = state.kind === "programada" || state.kind === "urgent";
+const fig =
+  hasFigure && (state.kind === "programada" || state.kind === "urgent")
+    ? figureFor(state.countdown)
+    : undefined;
+
+const stampByKind = {
+  programada: { status: "convocada" as const, label: d.status.convocada },
+  urgent: { status: "urgent" as const, label: d.status.urgent },
+  en_curs: { status: "en-curs" as const, label: d.status.enCurs },
+  finalitzada: { status: "finalitzada" as const, label: d.status.finalitzada },
+  cancellada: { status: "cancelada" as const, label: d.status.cancelada },
+  sense_convocatoria: { status: "finalitzada" as const, label: d.status.sense },
+};
+const stamp = stampByKind[state.kind];
+---
+
+<aside
+  class:list={[
+    "status-bar",
+    state.kind === "urgent" && "status-bar--urgent",
+    state.kind === "en_curs" && "status-bar--ink",
+  ]}
+  data-status-bar
+  aria-hidden="true"
+  aria-label={d.statusBar.label}
+>
+  <div class="status-bar__inner">
+    <StatusStamp status={stamp.status} label={stamp.label} />
+
+    {
+      vaga && (
+        <span class="status-bar__date num">
+          <time datetime={vaga.startsAt}>{formatDateLabel(lang, vaga.startsAt)}</time>
+        </span>
+      )
+    }
+
+    {
+      fig && (
+        <span class="status-bar__count">
+          <span class="status-bar__count-label">{d.home.countdownLabel}</span>
+          <span class="num status-bar__figure" data-bar="figure">
+            {fig.figure}
+          </span>
+          <span class="status-bar__unit" data-bar="label">
+            {fig.unit === "dies" ? d.home.days : d.home.hours}
+          </span>
+        </span>
+      )
+    }
+
+    <a
+      class="status-bar__link"
+      href={state.kind === "sense_convocatoria"
+        ? pathFor(lang, "subscripcio")
+        : pathFor(lang, "calendari")}
+    >
+      {d.statusBar.open}
+    </a>
+  </div>
+</aside>
+
+<style>
+  .status-bar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    background: var(--paper);
+    border-bottom: var(--rule) solid var(--ink);
+    /* Oculto pero montado: el observer solo cambia la opacidad, no el display,
+       así no hay saltos de layout al aparecer. */
+    display: none;
+  }
+
+  .status-bar[data-visible] {
+    display: block;
+  }
+
+  .status-bar--urgent {
+    background: var(--alert);
+    color: var(--on-alert);
+    border-bottom-color: var(--ink);
+  }
+
+  .status-bar--ink {
+    background: var(--ink);
+    color: var(--on-ink);
+    border-bottom-color: var(--ink);
+  }
+
+  .status-bar__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--tap);
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+    padding-block: var(--space-1);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+  }
+
+  .status-bar__date {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+    opacity: 0.85;
+  }
+
+  /* Móvil: el estado y la cuenta caben; la fecha ya está en el sumario y en
+     el cartel, así que se retira antes que truncarla a «ds. 19 de de…». */
+  @media (max-width: 599px) {
+    .status-bar__date {
+      display: none;
+    }
+  }
+
+  .status-bar__count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    margin-left: auto;
+  }
+
+  .status-bar__count-label {
+    font-size: var(--step--2);
+    opacity: 0.85;
+    margin-right: var(--space-1);
+  }
+
+  /* La etiqueta solo aparece cuando sobra sitio de verdad: con el sello y la
+     cifra, a 390 px no cabe y empujaba la cuenta fuera de la barra. */
+  @media (max-width: 699px) {
+    .status-bar__count-label {
+      display: none;
+    }
+  }
+
+  .status-bar__figure {
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-1);
+    line-height: 1;
+    letter-spacing: var(--track-poster);
+  }
+
+  .status-bar__unit {
+    font-size: var(--step--2);
+    opacity: 0.85;
+  }
+
+  .status-bar__link {
+    display: none;
+    align-items: center;
+    min-height: calc(var(--tap) - var(--space-2));
+    padding-inline: var(--space-2);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-ui);
+    border-left: var(--hairline) solid currentColor;
+    text-decoration: none;
+    color: inherit;
+    white-space: nowrap;
+  }
+
+  .status-bar--urgent :global(.stamp),
+  .status-bar--ink :global(.stamp) {
+    background: transparent;
+    border-color: currentColor;
+    color: inherit;
+  }
+
+  @media (min-width: 768px) {
+    .status-bar__link {
+      display: inline-flex;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .status-bar[data-visible] {
+      animation: bar-in var(--dur-base) var(--ease-out) both;
+    }
+    @keyframes bar-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+  }
+</style>

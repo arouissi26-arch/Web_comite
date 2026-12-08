@@ -1,0 +1,311 @@
+---
+/**
+ * SiteFooter — denso y útil, no decorativo.
+ *
+ * Invertido a tinta (es la única superficie invertida de las páginas
+ * interiores; la home la tiene en el bloque del propósito, así que allí el
+ * pie vuelve a papel para no duplicar el gesto — ver DESIGN.md §7).
+ *
+ * Contiene lo que la gente busca al final: correo, secciones, legal,
+ * registro de cambios, idioma y miembros (solo si están autorizados).
+ */
+import Container from "@/components/ui/Container.astro";
+import MarkBand from "@/components/ui/MarkBand.astro";
+import type { Lang, RouteKey } from "@/i18n/ui";
+import { t, pathFor, otherLang, NAV_KEYS, LEGAL_KEYS } from "@/i18n/ui";
+import { SITE } from "@/config/site";
+
+interface Props {
+  lang: Lang;
+  route: RouteKey;
+  /** La home ya usa su bloque invertido en el propósito. */
+  inverted?: boolean;
+}
+
+const { lang, route, inverted = true } = Astro.props;
+const d = t(lang);
+const other = otherLang(lang);
+---
+
+<footer class:list={["site-footer", inverted ? "surface-ink on-ink" : "site-footer--plain"]}>
+  <Container>
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <p class="site-footer__word">
+          <MarkBand variant="highlight">CCV</MarkBand>
+        </p>
+        <p class="site-footer__name">{d.meta.siteName}</p>
+        <p class="site-footer__project">{d.footer.project}</p>
+      </div>
+
+      <nav class="site-footer__col" aria-label={d.footer.sections}>
+        <h2 class="site-footer__head">{d.footer.sections}</h2>
+        <ul>
+          {
+            NAV_KEYS.map((key) => (
+              <li>
+                <a href={pathFor(lang, key)} aria-current={route === key ? "page" : undefined}>
+                  {d.nav.items[key]}
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href={pathFor(lang, "subscripcio")}>{d.nav.subscribe}</a>
+          </li>
+        </ul>
+      </nav>
+
+      <nav class="site-footer__col" aria-label={d.footer.legal}>
+        <h2 class="site-footer__head">{d.footer.legal}</h2>
+        <ul>
+          {
+            LEGAL_KEYS.map((key) => (
+              <li>
+                <a href={pathFor(lang, key)} aria-current={route === key ? "page" : undefined}>
+                  {key === "quiSom"
+                    ? d.quiSom.title
+                    : key === "privacitat"
+                      ? d.legal.privacitatTitle
+                      : key === "avisLegal"
+                        ? d.legal.avisTitle
+                        : d.legal.registreTitle}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div class="site-footer__col">
+        <h2 class="site-footer__head">{d.footer.emailLabel}</h2>
+        {
+          SITE.email ? (
+            <p class="site-footer__email">
+              <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+            </p>
+          ) : (
+            <p class="site-footer__pending">
+              {d.footer.pendingEmail}
+              <span class="site-footer__pending-note">{d.footer.project}</span>
+            </p>
+          )
+        }
+        <p class="site-footer__head site-footer__head--inline">{d.footer.lang}</p>
+        <p>
+          <a class="site-footer__lang" href={pathFor(other, route)} hreflang={other} lang={other}>
+            {other === "ca" ? "Català" : "Castellano"}
+          </a>
+        </p>
+      </div>
+    </div>
+
+    {
+      SITE.showMembers && (
+        <div class="site-footer__members">
+          <h2 class="site-footer__head">{d.footer.members}</h2>
+          <ul class="site-footer__member-list">
+            {SITE.members.map((m) => (
+              <li>
+                {m.name} <span class="site-footer__course">— {m.course}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <div class="site-footer__bottom" data-inline-link>
+      <p>{d.footer.project}</p>
+      <p>
+        <a href={pathFor(lang, "registre")}>{d.footer.registry}</a>
+        <span aria-hidden="true"> · </span>
+        <span class="num">{SITE.lastReviewed}</span>
+      </p>
+    </div>
+  </Container>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--space-12) var(--space-8);
+    border-top: var(--rule-heavy) solid var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+  }
+
+  .site-footer--plain {
+    background: var(--paper);
+    color: var(--ink);
+    border-top-color: var(--ink);
+  }
+
+  .site-footer__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8) var(--space-6);
+  }
+
+  .site-footer__brand {
+    grid-column: 1 / -1;
+  }
+
+  .site-footer__word {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-1);
+    letter-spacing: var(--track-poster);
+    margin-bottom: var(--space-2);
+  }
+
+  .site-footer__name {
+    font-weight: var(--w-semi);
+    font-size: var(--step-0);
+    max-width: 24ch;
+  }
+
+  .site-footer__project {
+    color: inherit;
+    opacity: 0.75;
+    margin-top: var(--space-2);
+    max-width: 34ch;
+  }
+
+  .site-footer__head {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    margin-bottom: var(--space-3);
+    opacity: 0.7;
+  }
+
+  .site-footer__head--inline {
+    margin-top: var(--space-6);
+  }
+
+  .site-footer__col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .site-footer__col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding-block: var(--space-1);
+    text-decoration: none;
+    border-bottom: var(--hairline) solid transparent;
+  }
+
+  .site-footer__col a:hover {
+    border-bottom-color: currentColor;
+  }
+
+  .site-footer__col a[aria-current="page"] {
+    font-weight: var(--w-semi);
+    border-bottom-color: currentColor;
+  }
+
+  .site-footer__email a {
+    font-size: var(--step-0);
+    min-height: var(--tap);
+  }
+
+  .site-footer__pending {
+    font-family: var(--font-display);
+    color: inherit;
+    border: var(--hairline) dashed currentColor;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .site-footer__pending-note {
+    display: none;
+  }
+
+  .site-footer__lang {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
+
+  .site-footer__members {
+    margin-top: var(--space-8);
+    padding-top: var(--space-4);
+    border-top: var(--hairline) solid var(--ink-hair);
+  }
+
+  .site-footer__member-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .site-footer__course {
+    opacity: 0.7;
+  }
+
+  .site-footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-8);
+    padding-top: var(--space-3);
+    border-top: var(--hairline) solid currentColor;
+    font-size: var(--step--2);
+  }
+
+  .site-footer__bottom > * {
+    margin: 0;
+    opacity: 0.8;
+  }
+
+  @media (min-width: 768px) {
+    .site-footer__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .site-footer__brand {
+      grid-column: span 1;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-footer__grid {
+      grid-template-columns: minmax(0, 4fr) repeat(3, minmax(0, 3fr));
+      gap: var(--space-12) var(--space-8);
+    }
+  }
+
+  /* Objetivo táctil del pie: 44 px en móvil. Va al final a propósito: las
+     reglas base de arriba fijan 36 px para escritorio y, con la misma
+     especificidad, la última gana. Medido con scripts/check-a11y.mjs. */
+  @media (max-width: 767px) {
+    .site-footer__col a,
+    .site-footer__lang,
+    .site-footer__bottom a {
+      min-height: var(--tap);
+    }
+
+    /* «Català» mide 38 px de ancho: se le da el ancho de la columna, que es
+       lo que el dedo espera encontrar. */
+    .site-footer__lang {
+      display: inline-flex;
+      align-items: center;
+      min-width: 88px;
+      padding-inline: var(--space-2);
+      border: var(--hairline) solid var(--line-soft);
+    }
+  }
+</style>

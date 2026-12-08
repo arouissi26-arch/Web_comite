@@ -2,17 +2,21 @@
 /**
  * StatusPoster — EL CARTELL D'ESTAT. Elemento memorable del sistema.
  *
- * Máquina de estados (6):
- *   programada     → cuenta atrás en días + horas. Papel, tinta, banda de marcador.
- *   urgent (<48h)  → cartel invertido a --alert, texto blanco, sello URGENT.
- *   en-curs        → invertido a tinta, cifra = hora de fin si se conoce.
- *   finalitzada    → solo contorno, cifra 00, fecha a --ink-mute.
- *   cancelada      → fecha tachada, sin cifra, texto atenuado.
- *   sense          → sin convocatoria: no hay cifra, hay una frase y un CTA informativo.
+ * Recibe el estado YA calculado por `computeHeroState` (src/lib/hero-state.ts):
+ * el componente no decide nada, solo compone. Eso permite que la función pura
+ * sea la única fuente de verdad y que se pueda testear sin DOM.
  *
- * El componente es ESTÁTICO en esta tanda (sin JS): recibe el estado ya
- * calculado. La isla que congelará la cuenta atrás se enchufará en la
- * siguiente tanda sin tocar esta maqueta.
+ * Estados (union discriminada `HeroState`):
+ *   sense_convocatoria → frase + última actualización + CTA a subscripción.
+ *   programada         → cifra en días + fecha con banda de marcador.
+ *   urgent (<48 h)     → cartel invertido a --alert, texto blanco, sello URGENT.
+ *   en_curs            → invertido a tinta, hora de fin si se conoce.
+ *   finalitzada        → sin cifra: manda la fecha, texto atenuado.
+ *   cancellada         → fecha tachada, texto atenuado.
+ *
+ * SSR siempre, JS nunca: el número final se imprime ya calculado. La isla
+ * `HeroCountdown` solo actualiza los minutos vía `data-*`, sin mover la
+ * maqueta (nada de reserva de altura: la altura no cambia).
  */
 import "@/styles/poster.css";
 
@@ -21,202 +25,252 @@ import StatusStamp from "@/components/ui/StatusStamp.astro";
 import MarkBand from "@/components/ui/MarkBand.astro";
 import type { StrikeStatus } from "@/components/ui/StatusStamp.astro";
 import type { Lang } from "@/i18n/ui";
-import { t } from "@/i18n/ui";
-
-export type PosterState =
-  "programada" | "urgent" | "en-curs" | "finalitzada" | "cancelada" | "sense";
+import { t, pathFor } from "@/i18n/ui";
+import {
+  type HeroState,
+  countdownSentence,
+  figureFor,
+  formatDateLabel,
+  formatStamp,
+} from "@/lib/hero-state";
 
 interface Props {
   lang: Lang;
-  state: PosterState;
-  /** Cifra principal ya formateada ("12", "03"). En `sense` se ignora. */
-  figure: string;
-  /** Unidad de la cifra ("dies", "h"). */
-  unit: string;
-  /** Fecha/hora ISO 8601 del evento. */
-  dateISO?: string | undefined;
-  /** Texto humano de la fecha ("dv. 12 de desembre, 08:00"). */
-  dateLabel?: string | undefined;
-  /** Qué pasa exactamente (una línea, informativa, sin imperativos). */
-  headline: string;
-  /** Dato de lugar. */
-  place?: string | undefined;
-  /** Fuente de la convocatoria. */
-  source?: string | undefined;
-  /** Última verificación. */
-  verified?: string | undefined;
-  /** Hora de fin (solo en-curs). */
-  endsAt?: string | undefined;
+  state: HeroState;
   /** Nivel del titular. En páginas con varios carteles se baja a 2. */
   titleLevel?: 1 | 2;
+  /** Solo el cartel de la home lleva isla de cuenta atrás. */
+  live?: boolean;
+  /** Aviso de contenido de ejemplo. */
+  example?: boolean;
 }
 
-const {
-  lang,
-  state,
-  figure,
-  unit,
-  dateISO,
-  dateLabel,
-  headline,
-  place,
-  source,
-  verified,
-  endsAt,
-  titleLevel = 1,
-} = Astro.props;
-
+const { lang, state, titleLevel = 1, live = false, example = false } = Astro.props;
 const d = t(lang);
 
-const stateClass =
-  state === "urgent"
+const posterClass =
+  state.kind === "urgent"
     ? "poster--urgent"
-    : state === "en-curs"
+    : state.kind === "en_curs"
       ? "poster--en-curs"
-      : state === "finalitzada"
+      : state.kind === "finalitzada"
         ? "poster--finalitzada"
-        : state === "cancelada"
+        : state.kind === "cancellada"
           ? "poster--cancelada"
-          : state === "sense"
+          : state.kind === "sense_convocatoria"
             ? "poster--sense"
             : "poster--programada";
 
-const stampFor: Record<PosterState, StrikeStatus> = {
+const stampFor: Record<string, StrikeStatus> = {
   programada: "convocada",
   urgent: "urgent",
-  "en-curs": "en-curs",
+  en_curs: "en-curs",
   finalitzada: "finalitzada",
-  cancelada: "cancelada",
-  sense: "finalitzada",
+  cancellada: "cancelada",
 };
-
-const stampLabel: Record<PosterState, string> = {
+const stampLabel: Record<string, string> = {
   programada: d.status.convocada,
   urgent: d.status.urgent,
-  "en-curs": d.status.enCurs,
+  en_curs: d.status.enCurs,
   finalitzada: d.status.finalitzada,
-  cancelada: d.status.cancelada,
-  sense: d.status.sense,
+  cancellada: d.status.cancelada,
+  sense_convocatoria: d.status.sense,
 };
 
-/** Solo hay cifra cuando la cifra ES el dato que la persona necesita.
- *  En finalitzada y cancel·lada la cifra desaparece y manda la fecha. */
-const showFigure = state === "programada" || state === "urgent" || state === "en-curs";
-const isLong = figure.length > 3;
-const dateAsDisplay = !showFigure && state !== "sense";
+const vaga = "vaga" in state ? state.vaga : undefined;
+const hasFigure = state.kind === "programada" || state.kind === "urgent";
+const fig =
+  state.kind === "programada" || state.kind === "urgent" ? figureFor(state.countdown) : undefined;
+
+const unitLabel = fig?.unit === "dies" ? d.home.days : d.home.hours;
+const dateLabel = vaga ? formatDateLabel(lang, vaga.startsAt) : "";
+const verified = vaga
+  ? formatStamp(vaga.verifiedAt)
+  : formatStamp(state.kind === "sense_convocatoria" ? state.lastUpdated : new Date().toISOString());
+
+/** Texto accesible que la isla puede actualizar cada minuto sin aria-live. */
+const accessible =
+  state.kind === "programada" || state.kind === "urgent"
+    ? countdownSentence(state.countdown, lang)
+    : "";
+
+/** Hora de fin en formato local (solo en_curs). */
+const endsAtLabel =
+  state.kind === "en_curs" && state.endsAt
+    ? new Intl.DateTimeFormat(lang === "ca" ? "ca-ES" : "es-ES", {
+        timeZone: "Europe/Madrid",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date(state.endsAt))
+    : undefined;
+
+const Title = titleLevel === 1 ? "h1" : "h2";
 ---
 
-<section class:list={["poster", stateClass]} aria-labelledby="poster-title">
+<section
+  class:list={["poster", posterClass]}
+  aria-label={d.home.heroLabel}
+  data-state={state.kind}
+  data-starts-at={vaga?.startsAt}
+  data-live={live ? "true" : undefined}
+>
   <Container>
-    <div class="poster__grid">
-      <!-- COLUMNA IZQUIERDA: la cifra. A sangre del contenedor, alineada a la izquierda. -->
-      <div class="poster__lead">
-        {
-          showFigure ? (
-            <div class="poster__figure">
-              <span
-                class:list={["poster__num", isLong && "poster__num--long"]}
-                style={`--num-chars:${Math.max(figure.length, 2)}`}
-                aria-hidden="true"
-              >
-                {figure}
-              </span>
-              <span class="poster__unit">
-                {unit}
-                <span class="visually-hidden"> {state === "urgent" ? "" : ""}</span>
-              </span>
-            </div>
-          ) : state === "sense" ? (
-            titleLevel === 1 ? (
-              <h1 class="poster__empty" id="poster-title">
-                {headline}
-              </h1>
-            ) : (
-              <h2 class="poster__empty" id="poster-title">
-                {headline}
-              </h2>
-            )
-          ) : (
-            <p class="poster__leadlabel">{unit}</p>
-          )
-        }
-
-        {
-          dateLabel && state !== "sense" && (
-            <p class:list={["poster__date", dateAsDisplay && "poster__date--display"]}>
-              {state === "programada" ? (
-                <time datetime={dateISO}>
-                  <MarkBand>{dateLabel}</MarkBand>
-                </time>
-              ) : (
-                <time datetime={dateISO}>{dateLabel}</time>
-              )}
+    {
+      state.kind === "sense_convocatoria" ? (
+        <div class="poster__grid poster__grid--empty">
+          <div class="poster__lead">
+            <Title class="poster__empty-title" id="poster-title" data-ccv="title">
+              {d.home.noStrike}
+            </Title>
+            <p class="poster__empty-body" data-ccv="empty-body">
+              {d.home.noStrikeBody.replace("{date}", verified)}
             </p>
-          )
-        }
-      </div>
-
-      <!-- COLUMNA DERECHA: sello, qué pasa, datos y CTA. -->
-      <div class="poster__aside">
-        <StatusStamp status={stampFor[state]} label={stampLabel[state]} class="poster__stamp" />
-
-        {
-          state !== "sense" && (
-            <h2 class="poster__title" id="poster-title">
-              {headline}
-            </h2>
-          )
-        }
-
-        <dl
-          class="poster__data"
-          hidden={!place && !source && !endsAt}
-          data-empty={!place && !source && !endsAt}
-        >
-          {
-            place && (
-              <>
-                <dt>{lang === "ca" ? "Lloc" : "Lugar"}</dt>
-                <dd>{place}</dd>
-              </>
-            )
-          }
-          {
-            source && (
-              <>
-                <dt>{d.common.source}</dt>
-                <dd>{source}</dd>
-              </>
-            )
-          }
-          {
-            endsAt && (
-              <>
-                <dt>{lang === "ca" ? "Finalitza" : "Termina"}</dt>
-                <dd>{endsAt}</dd>
-              </>
-            )
-          }
-        </dl>
-
-        <div class="poster__actions">
-          <a class="btn" href={`/${lang}/calendari/`}>
-            {d.nav.items.calendari}
-          </a>
-          <a class="btn btn--outline" href={`/${lang}/comunicats/`}>
-            {d.nav.items.comunicats}
-          </a>
+            <p class="poster__actions">
+              <a class="btn" href={pathFor(lang, "subscripcio")}>
+                {d.home.noStrikeCta}
+              </a>
+            </p>
+          </div>
+          <div class="poster__aside">
+            <StatusStamp status="finalitzada" label={d.status.sense} />
+            <p class="poster__sense-note">
+              {lang === "ca"
+                ? "La data de comprovació és a peu de cartell. Si no hi ha cap convocatòria, aquesta pàgina no inventa cap compte enrere."
+                : "La fecha de comprobación está al pie del cartel. Si no hay ninguna convocatoria, esta página no inventa ninguna cuenta atrás."}
+            </p>
+          </div>
         </div>
-      </div>
-    </div>
+      ) : (
+        <div class="poster__grid">
+          {/* COLUMNA IZQUIERDA: la cifra o la fecha. */}
+          <div class="poster__lead">
+            {hasFigure ? (
+              <div class="poster__figure">
+                <span
+                  class:list={["poster__num", fig && fig.figure.length > 3 && "poster__num--long"]}
+                  style={`--num-chars:${Math.max(fig?.figure.length ?? 2, 2)}`}
+                  aria-hidden="true"
+                  data-ccv="figure"
+                >
+                  {fig?.figure}
+                </span>
+                <span class="poster__unit" data-ccv="unit">
+                  {unitLabel}
+                </span>
+              </div>
+            ) : (
+              <p class="poster__leadlabel">
+                {state.kind === "finalitzada"
+                  ? lang === "ca"
+                    ? "Data de la convocatòria"
+                    : "Fecha de la convocatoria"
+                  : state.kind === "cancellada"
+                    ? lang === "ca"
+                      ? "Data cancel·lada"
+                      : "Fecha cancelada"
+                    : lang === "ca"
+                      ? "Finalitza"
+                      : "Termina"}
+              </p>
+            )}
+
+            {vaga && (
+              <p
+                class:list={[
+                  "poster__date",
+                  !hasFigure && state.kind !== "en_curs" && "poster__date--display",
+                ]}
+              >
+                <time
+                  datetime={vaga.startsAt}
+                  class:list={[state.kind === "cancellada" && "date-struck"]}
+                >
+                  {state.kind === "programada" ? (
+                    <MarkBand variant="highlight" inline>
+                      {dateLabel}
+                    </MarkBand>
+                  ) : (
+                    dateLabel
+                  )}
+                </time>
+              </p>
+            )}
+
+            {state.kind === "en_curs" && endsAtLabel && (
+              <p class="poster__ends">{d.home.endedAt.replace("{time}", endsAtLabel)}</p>
+            )}
+
+            {/* Texto accesible: lo actualiza la isla cada minuto, sin aria-live. */}
+            {accessible && (
+              <p class="visually-hidden" data-ccv="accessible">
+                {accessible}
+              </p>
+            )}
+          </div>
+
+          {/* COLUMNA DERECHA: sello, qué pasa, datos y enlaces. */}
+          <div class="poster__aside">
+            <StatusStamp
+              status={stampFor[state.kind] ?? "convocada"}
+              label={stampLabel[state.kind]}
+              class="poster__stamp"
+            />
+
+            {/* Móvil: el sello se lee ANTES del titular, pegado al dato. En
+                escritorio manda el orden del DOM (aside a la derecha). */}
+            <p class="poster__stamp-mobile">
+              <StatusStamp
+                status={stampFor[state.kind] ?? "convocada"}
+                label={stampLabel[state.kind]}
+              />
+            </p>
+
+            {vaga && (
+              <Title class="poster__title" id="poster-title">
+                {vaga.title}
+              </Title>
+            )}
+
+            {vaga && (
+              <dl class="poster__data">
+                <dt>{d.common.source}</dt>
+                <dd>{vaga.organiser}</dd>
+                {vaga.place && (
+                  <>
+                    <dt>{lang === "ca" ? "Lloc" : "Lugar"}</dt>
+                    <dd>{vaga.place}</dd>
+                  </>
+                )}
+              </dl>
+            )}
+
+            <p class="poster__actions">
+              <a class="btn" href={pathFor(lang, "calendari")}>
+                {d.home.callToAction}
+              </a>
+              <a class="btn btn--outline" href={pathFor(lang, "comunicats")}>
+                {d.home.callToActionAlt}
+              </a>
+            </p>
+          </div>
+        </div>
+      )
+    }
 
     <div class="poster__foot">
-      <span>
-        {d.home.lastVerified}: {verified ?? "—"}
-      </span>
-      <span>
-        {lang === "ca" ? "Font: organitzacions convocants" : "Fuente: organizaciones convocantes"}
-      </span>
+      <span>{d.common.lastVerified}: <span class="num">{verified}</span></span>
+      {
+        example ? (
+          <span class="poster__example">{d.common.example}</span>
+        ) : (
+          <span>
+            {lang === "ca"
+              ? "Font: organitzacions convocants"
+              : "Fuente: organizaciones convocantes"}
+          </span>
+        )
+      }
     </div>
   </Container>
 </section>

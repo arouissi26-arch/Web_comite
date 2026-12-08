@@ -5,8 +5,8 @@
     <title>Plantilla OG — CCV</title>
     <!--
       IMAGEN OG TIPOGRÁFICA — plantilla de origen.
-      Se renderiza con `npm run og` (scripts/og.mjs) a 1200 × 630 y se guarda
-      como public/og/og-default.png. No se usan fotos ni ilustraciones: la
+      Se renderiza con `npm run og` (scripts/og.mjs) a 1200 × 630, una por idioma:
+      public/og/og-ca.png y public/og/og-es.png. No se usan fotos ni ilustraciones: la
       imagen social es tipografía + reglas + una banda de marcador.
 
       Los hex están repetidos a propósito: la plantilla se abre fuera del
@@ -105,17 +105,43 @@
   <body>
     <div class="top">
       <span class="brand">CCV</span>
-      <span class="kicker">Comissió de Comunicació de Vagues</span>
+      <span class="kicker" id="kicker">Comissió de Comunicació de Vagues</span>
     </div>
 
     <div class="mid">
-      <span class="num">12</span>
-      <span class="mark">dv. 19 de desembre, 08:00</span>
+      <span class="num" id="num">12</span>
+      <span class="mark" id="mark">dv. 19 de desembre, 08:00</span>
     </div>
 
     <div class="bottom">
-      <span class="serif">Informació veraç sobre les convocatòries de vaga.</span>
-      <span>ccv.example.org</span>
+      <span class="serif" id="claim">Informació veraç sobre les convocatòries de vaga.</span>
+      <span id="url">ccv.example.org</span>
     </div>
+
+    <!--
+      Dos idiomas, un archivo: `?lang=es` cambia los textos. Así la imagen OG
+      de cada idioma se genera con el mismo HTML y no hay dos plantillas que
+      puedan divergir. Los textos son los de la portada de cada idioma.
+    -->
+    <script>
+      const copy = {
+        ca: {
+          kicker: "Comissió de Comunicació de Vagues",
+          mark: "dv. 19 de desembre, 08:00",
+          claim: "Informació veraç sobre les convocatòries de vaga.",
+        },
+        es: {
+          kicker: "Comisión de Comunicación de Huelgas",
+          mark: "vie. 19 de diciembre, 08:00",
+          claim: "Información veraz sobre las convocatorias de huelga.",
+        },
+      };
+      const lang = new URLSearchParams(location.search).get("lang") === "es" ? "es" : "ca";
+      const c = copy[lang];
+      document.documentElement.lang = lang;
+      document.getElementById("kicker").textContent = c.kicker;
+      document.getElementById("mark").textContent = c.mark;
+      document.getElementById("claim").textContent = c.claim;
+    </script>
   </body>
 </html>

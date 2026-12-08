@@ -10,6 +10,8 @@ import { existsSync } from "node:fs";
 
 export async function launch() {
   const { chromium } = await import("playwright");
+  /* En este entorno el Chromium de Playwright no está descargado; se usa el
+     binario del sistema vía CCV_CHROME (documentado en README). */
   const executablePath = process.env.CCV_CHROME;
   return chromium.launch({
     headless: true,

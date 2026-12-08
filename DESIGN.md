@@ -332,14 +332,105 @@ Ninguno de estos elementos puede aparecer en una revisión:
   titular y las acciones estén en la primera pantalla. El tope por ancho sigue
   mandando en escritorio.
 
+**Tanda 2 (páginas interiores, mapa, xat, legales):**
+
+- 2026-12-07 · **El sello del sello tapaba «06 Subscripció».** A 1024 px, marca
+  - seis apartados + sello + idioma suman ~1350 px en una barra útil de 1264:
+    comprobado midiendo `clientWidth`, desbordaba. La cabecera de escritorio pasa
+    a **dos filas** (marca y estado arriba; navegación numerada debajo, a todo lo
+    ancho) a partir de 1024. Es más honesto que encoger el texto hasta que quepa.
+- 2026-12-07 · El indicador de página dejaba dos reglas a 1 px (borde del nav +
+  subrayado del enlace) que se leían como una línea doble. Ahora el filete de
+  2 px es del nav y el activo lo engorda: **una sola línea, no dos**.
+- 2026-12-07 · El número de sección de `PageHead` quedaba apoyado en la línea
+  del sumario y parecía pertenecer al párrafo: `align-items: baseline` con el
+  título, no con la caja.
+- 2026-12-07 · La fecha del cartel en dos líneas llevaba dos subrayados
+  sueltos: la banda de marcador se repite por línea con paradas duras
+  (`.mark--inline`), de modo que se lee **continua** y no como dos tachones.
+- 2026-12-07 · `formatDateLabel` componía los literales de `formatToParts` a
+  mano y producía «ds.. 19 de de desembre». Ahora se limpia la preposición del
+  mes y **hay test exacto** (no `toMatch(/19/)`, que no ve la errata).
+- 2026-12-07 · La barra de estado truncaba el dato útil: en móvil se retira la
+  fecha antes que truncarla a «ds. 19 de de…»; el estado y la cuenta quedan.
+- 2026-12-07 · El chat era una tira de 46 rem pegada al margen y dejaba media
+  página vacía en escritorio: transparencia a la izquierda (sticky),
+  conversación a la derecha.
+- 2026-12-07 · El aviso de transparencia del chat repetía, palabra por palabra,
+  el párrafo de la cabecera. **Un texto no se dice dos veces en la misma
+  pantalla**: la cabecera lleva el alcance, la banda lleva la transparencia.
+- 2026-12-07 · Los errores del formulario de contacto se insertaban en un
+  contenedor que no existía para los `input` (`Field` pinta `.field`): solo
+  aparecían dos de cinco. Ahora se anclan al `.field`.
+- 2026-12-07 · `page.screenshot()` del `/es/` renderizaba el **cuerpo catalán**
+  con url castellana: la página era un `lang` suelto sin layout. Ahora cada
+  portada monta `PageLayout` + `HomeBody` con su idioma y el build lo verifica.
+- 2026-12-07 · Los enlaces del pie medían 36 px y el conmutador de idioma
+  38 × 36: a 44 px en móvil. El conmutador además recibe ancho de columna,
+  porque 38 px de ancho no es un objetivo.
+- 2026-12-07 · La atribución de Leaflet usa su gris a 4,45:1 (por debajo de
+  AA). Sube a `--ink-mute` (5,28:1) con enlaces en `--ink`; sigue siendo
+  atribución legible, que es obligatoria con OSM.
+
 ---
 
-## 13. Pendiente de decisión (no bloquea la tanda 2)
+## 13. Pendiente de decisión (bloquea la publicación, no la revisión)
 
-- Nombre de dominio real (`site` en `astro.config.mjs` y `SITE.url`).
-- Correo genérico definitivo (`SITE.email`).
-- ¿El chat IA usa API real desde el primer día o arranca simulado?
-- ¿Los comunicados se editan como `.md` en el repo o llegan por formulario?
+Nada de abajo se ha inventado: cada punto tiene en el sitio un hueco visible
+que dice «pendiente de confirmar». Son decisiones de la comisión o del centro.
+
+| #   | Qué falta                                              | Dónde se nota                                | Quién decide         |
+| --- | ------------------------------------------------------ | -------------------------------------------- | -------------------- |
+| 1   | Dominio real                                           | `canonical`, `og:url`, sitemap, `robots.txt` | comisión             |
+| 2   | Correo genérico (`CCV_EMAIL`)                          | cabecera del pie, contacto                   | comisión             |
+| 3   | Chat IA real o simulado                                | banda «mode simulat» del xat                 | comisión             |
+| 4   | Comunicados en `.md` o formulario                      | `src/content/comunicats`                     | comisión             |
+| 5   | Puntos y coordenadas reales                            | mapa, lista de puntos                        | centro               |
+| 6   | Requisitos del centro para la vaga                     | bloque «Procediment»                         | dirección            |
+| 7   | Texto legal (titularidad, base legal, conservación)    | Privacitat, Avís legal                       | comisión + asesoría  |
+| 8   | Texto `<14` y consentimiento parental                  | subscripció                                  | asesoría             |
+| 9   | Autorización de las seis personas para publicar nombre | — (`CCV_MEMBERS=on`)                         | miembros             |
+| 10  | Proveedor de teselas para producción                   | mapa                                         | comisión (ver abajo) |
+
+### Teselas: política de uso y recomendación
+
+Hoy se usa `tile.openstreetmap.org` porque **no requiere clave** y el volumen
+del proyecto es mínimo, pero la [política de uso de OSM Foundation](https://operations.osmfoundation.org/policies/tiles/)
+lo desaconseja en producción: es infraestructura donada, no un CDN. Para
+publicar, **recomiendo** (no doy por hecho) uno de estos:
+
+- **MapTiler** o **Stadia Maps**: plan gratuito con clave, teselas vectoriales,
+  buen encaje con el estilo gris del sistema.
+- **Autoalojar** un extracto de Barcelona (MapLibre + PMTiles): cero
+  dependencia externa, más trabajo de mantenimiento.
+
+El cambio afecta a **un solo archivo** (`components/map/ConcentrationMap.astro`,
+la llamada a `L.tileLayer`) y a la línea de atribución.
+
+### Contradicciones con el encargo original (manda DESIGN.md)
+
+1. **Bandas de marcador**: el encargo las quería como «subrayado del dato
+   clave». Se aplican **solo bajo el dato verificado** de la portada, nunca
+   como decoración de titular. La banda del logotipo es un bloque plano, no
+   una marca detrás de las letras.
+2. **Nombres de estado**: el encargo habla de «programada / urgent / en curs /
+   finalitzada / cancellada / sense convocatòria»; en código son
+   `HeroState["kind"]` = `sense_convocatoria | programada | urgent | en_curs |
+finalitzada | cancellada` y `VagaStatus` = `convocada | en-curs |
+finalitzada | cancelada | pendent`. Son la misma cosa con nombres
+   normalizados; el texto que se lee es el del diccionario.
+3. **OG por idioma**: el encargo pedía una imagen por idioma y solo existía
+   `og-default.png`. Ahora hay `og-ca.png` y `og-es.png` (misma plantilla,
+   `?lang=`), 30 KB y 31 KB.
+4. **Presupuesto de movimiento**: el encargo quería «entradas suaves» en varias
+   secciones, lo que choca con el JS mínimo. Se resuelve con **una sola**
+   animación no esencial (banda de marcador del cartel, una vez) más opacidad
+   de menú y barra; todo bajo `prefers-reduced-motion: no-preference`.
+5. **Simulación de estados**: el encargo la pedía «solo en dev/preview». No se
+   puede hacer con `?estat=` (una página prerenderizada nunca ve el query
+   string) ni con `import.meta.env.PROD` (es cierto también en `astro dev`).
+   Se hace con una **ruta que el build de producción no genera**
+   (`/ca/simulacio/<estat>/`, gate en `getStaticPaths`).
 
 ---
 
@@ -348,18 +439,37 @@ Ninguno de estos elementos puede aparecer en una revisión:
 Todo lo de abajo está comprobado en Chromium 158 headless sobre el build real,
 no estimado a ojo.
 
-| Comprobación                                               | Resultado                  |
-| ---------------------------------------------------------- | -------------------------- |
-| Scroll horizontal a 320 / 360 / 390 / 768 / 1024 / 1440 px | ninguno                    |
-| Cifra del cartel a 320 px con 3 dígitos                    | 158 px de 288 px útiles    |
-| Cifra a 1024 px (hero a dos columnas)                      | 315 px, tope de `--step-6` |
-| Contraste real de todo el texto renderizado (WCAG 2.2 AA)  | 0 fallos                   |
-| Objetivos táctiles ≥ 44 px a 390 px                        | 0 fallos                   |
-| Un solo `h1`, sin saltos de nivel                          | correcto                   |
-| `outline` desactivado sin sustituto                        | 0 casos                    |
-| JS inicial                                                 | 0 KB                       |
-| CSS (gzip)                                                 | 5,9 KB                     |
-| Fuentes                                                    | 112,9 KB en 2 woff2        |
+| Comprobación                                               | Resultado                              |
+| ---------------------------------------------------------- | -------------------------------------- |
+| Scroll horizontal a 320 / 360 / 390 / 768 / 1024 / 1440 px | ninguno                                |
+| Cifra del cartel a 320 px con 3 dígitos                    | 158 px de 288 px útiles                |
+| Cifra a 1024 px (hero a dos columnas)                      | 315 px, tope de `--step-6`             |
+| Contraste real de todo el texto renderizado (WCAG 2.2 AA)  | 0 fallos                               |
+| Objetivos táctiles ≥ 44 px a 390 px                        | 0 fallos                               |
+| Un solo `h1`, sin saltos de nivel                          | correcto                               |
+| `outline` desactivado sin sustituto                        | 0 casos                                |
+| JS inicial (home, calendario, comunicats, contacto)        | 0 KB de islas                          |
+| JS inicial (mapa)                                          | 1,9 KB + Leaflet 41,9 KB, bajo demanda |
+| JS inicial (xat, subscripció)                              | 2,2 / 1,0 KB en línea                  |
+| CSS (gzip, sitio completo)                                 | 23,2 KB                                |
+| Fuentes                                                    | 112,9 KB en 2 woff2                    |
 
-Los scripts `check-a11y.mjs`, `check-budget.mjs` y `check-tokens.mjs` repiten
-estas comprobaciones en cada push (`.github/workflows/ci.yml`).
+La tanda 2 añade, ejecutado sobre el build de producción (`CCV_SIM=on` para
+que existan las rutas de estado):
+
+| Comprobación                                                              | Resultado                               |
+| ------------------------------------------------------------------------- | --------------------------------------- |
+| `check-a11y` sobre 8 páginas × 5 anchos (320→1440)                        | OK, 0 fallos                            |
+| Capturas 320 / 390 / 768 / 1024 / 1440 × programada, urgent, menú abierto | `capturas/loop/`                        |
+| Impresión de `/ca/comunicats/3/`                                          | 1 página A4, sin cabecera ni pie        |
+| `/ca/simulacio/*` en `npm run build`                                      | no existe (404)                         |
+| `/ca/simulacio/urgent/` en `build:sim`                                    | renderiza `poster--urgent`              |
+| Sitemap                                                                   | 28 URLs, alternados ca/es + `x-default` |
+| OG por idioma                                                             | `og-ca.png` 30 KB · `og-es.png` 31 KB   |
+| Formulario de contacto (5 errores + envío simulado)                       | correcto                                |
+| Chat: guardarraíl político, legal y pregunta desconocida                  | los tres responden como toca            |
+| `formatDateLabel` ca/es, hora de Madrid                                   | 27/27 tests                             |
+
+Los scripts `check-a11y.mjs`, `check-budget.mjs`, `check-tokens.mjs` y
+`check-content.mjs` repiten estas comprobaciones en cada push
+(`.github/workflows/ci.yml`).

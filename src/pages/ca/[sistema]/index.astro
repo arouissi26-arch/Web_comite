@@ -24,7 +24,7 @@ import Text from "@/components/ui/Text.astro";
 import Field from "@/components/ui/Field.astro";
 import StatusPoster from "@/components/poster/StatusPoster.astro";
 import { ca as d } from "@/i18n/ui";
-import { demoPosters } from "@/data/demo";
+import { demoStates, wideState } from "@/data/demo";
 
 /**
  * Astro ignora los ficheros y carpetas que empiezan por "_" en src/pages.
@@ -502,28 +502,15 @@ const stamps = [
     </Container>
 
     {
-      demoPosters.map((p, i) => (
+      demoStates.map((st, i) => (
         <div class="spec-poster-item">
           <Container>
             <div class="spec-poster-label">
               <span class="num">{String(i + 1).padStart(2, "0")}</span>
-              <span class="stamp">{p.state}</span>
+              <span class="stamp">{st.kind}</span>
             </div>
           </Container>
-          <StatusPoster
-            lang="ca"
-            state={p.state}
-            figure={p.figure}
-            unit={p.unit}
-            dateISO={p.dateISO}
-            dateLabel={p.dateLabel}
-            headline={p.headline}
-            place={p.place}
-            source={p.source}
-            verified={p.verified}
-            endsAt={p.endsAt}
-            titleLevel={2}
-          />
+          <StatusPoster lang="ca" state={st} titleLevel={2} />
         </div>
       ))
     }
@@ -534,19 +521,7 @@ const stamps = [
       <p class="meta">La xifra de 3 dígits ha de cabre sense desbordar.</p>
     </Container>
     <div class="spec-narrow">
-      <StatusPoster
-        lang="ca"
-        state="urgent"
-        figure="999"
-        unit="h"
-        dateISO="2026-12-09T08:00:00+01:00"
-        dateLabel="dc. 9 de desembre, 08:00"
-        headline="Prova d'amplada: tres xifres al límit"
-        place="Porta principal"
-        source="Sindicat d'Estudiants"
-        verified="07/12/2026, 21:10"
-        titleLevel={2}
-      />
+      <StatusPoster lang="ca" state={wideState} titleLevel={2} />
     </div>
   </section>
 

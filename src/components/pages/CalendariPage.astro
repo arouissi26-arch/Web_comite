@@ -1,0 +1,522 @@
+---
+/**
+ * CALENDARI — libro de registro cronológico, no tarjetas.
+ *
+ * Una fila = una convocatoria. Columna de fecha con el día en condensado
+ * grande, cuerpo con sello, convocante, causas, punto y comunicado.
+ * Cada fila lleva ancla (`#slug`) para compartir por WhatsApp.
+ *
+ * Filtro por enlaces (no JS): `?filtre=properes|passades|totes`. Los enlaces
+ * son `<a>` con aria-current, así que funcionan sin JavaScript y son
+ * compartibles; con JS se refuerza el estado pero no se necesita.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import PageHead from "@/components/ui/PageHead.astro";
+import Container from "@/components/ui/Container.astro";
+import StatusStamp from "@/components/ui/StatusStamp.astro";
+import MarkBand from "@/components/ui/MarkBand.astro";
+import type { StrikeStatus } from "@/components/ui/StatusStamp.astro";
+import { t, pathFor } from "@/i18n/ui";
+import { getVagues } from "@/lib/content/vagues";
+import {
+  computeHeroState,
+  formatDateLabel,
+  formatStamp,
+  madridParts,
+  type VagaInput,
+} from "@/lib/hero-state";
+import { RECENT_WINDOW_DAYS } from "@/config/site";
+import { pointById } from "@/data/punts";
+
+import type { Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+
+const vagues = await getVagues(lang);
+const now = new Date();
+const input: VagaInput[] = vagues.map((v) => ({
+  id: v.slug,
+  status: v.status,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  title: v.title,
+  organiser: v.organiser,
+  verifiedAt: v.verifiedAt,
+}));
+const hero = computeHeroState(now, input, { recentWindowDays: RECENT_WINDOW_DAYS });
+
+const filter = (Astro.url.searchParams.get("filtre") ?? "properes") as
+  "properes" | "passades" | "totes";
+
+const isUpcoming = (iso: string) => Date.parse(iso) >= now.getTime() - 12 * 3600_000;
+const list = [...vagues]
+  .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
+  .filter((v) =>
+    filter === "totes"
+      ? true
+      : filter === "properes"
+        ? isUpcoming(v.startsAt)
+        : !isUpcoming(v.startsAt),
+  );
+
+const stampFor: Record<string, StrikeStatus> = {
+  convocada: "convocada",
+  "en-curs": "en-curs",
+  finalitzada: "finalitzada",
+  cancelada: "cancelada",
+  pendent: "pendent",
+};
+const stampLabel: Record<string, string> = {
+  convocada: d.status.convocada,
+  "en-curs": d.status.enCurs,
+  finalitzada: d.status.finalitzada,
+  cancelada: d.status.cancelada,
+  pendent: d.status.pendent,
+};
+
+const nextDate =
+  hero.kind === "programada" || hero.kind === "urgent"
+    ? formatDateLabel(lang, hero.vaga.startsAt)
+    : null;
+
+const monthName = (iso: string) =>
+  new Intl.DateTimeFormat("ca-ES", { timeZone: "Europe/Madrid", month: "long" }).format(
+    new Date(iso),
+  );
+
+const filters = [
+  { key: "properes", label: d.calendari.filterUpcoming },
+  { key: "passades", label: d.calendari.filterPast },
+  { key: "totes", label: d.calendari.filterAll },
+] as const;
+---
+
+<PageLayout
+  lang={lang}
+  title={`${d.calendari.title} — CCV`}
+  description={d.calendari.description}
+  route="calendari"
+  heroState={hero}
+>
+  <PageHead
+    lang={lang}
+    num="01"
+    title={d.calendari.title}
+    lead={d.calendari.lead}
+    aside={`${list.length} ${d.calendari.count}`}
+  />
+
+  <Container>
+    <div class="cal-next">
+      <p class="cal-next__label">{d.calendari.next}</p>
+      {
+        nextDate ? (
+          <p class="cal-next__date">
+            <MarkBand variant="highlight">{nextDate}</MarkBand>
+          </p>
+        ) : (
+          <p class="cal-next__date cal-next__date--empty">{d.calendari.noNext}</p>
+        )
+      }
+    </div>
+
+    <nav class="cal-filters" aria-label={d.calendari.filtersLabel}>
+      <ul>
+        {
+          filters.map((f) => (
+            <li>
+              <a
+                class="cal-filter"
+                href={`${pathFor(lang, "calendari")}${f.key === "properes" ? "" : `?filtre=${f.key}`}`}
+                aria-current={filter === f.key ? "page" : undefined}
+              >
+                {f.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    {
+      list.length === 0 ? (
+        <p class="cal-empty">{d.calendari.empty}</p>
+      ) : (
+        <ol class="cal-list">
+          {list.map((v) => {
+            const p = madridParts(v.startsAt);
+            const point = pointById(v.pointId);
+            return (
+              <li class="cal-row" id={v.slug}>
+                <div class="cal-row__date">
+                  <span class="cal-row__day num" aria-hidden="true">
+                    {String(p.day).padStart(2, "0")}
+                  </span>
+                  <span class="cal-row__month">
+                    {monthName(v.startsAt)} <span class="cal-row__year num">{p.year}</span>
+                  </span>
+                </div>
+
+                <div class="cal-row__body">
+                  <div class="cal-row__top">
+                    <StatusStamp
+                      status={stampFor[v.status] ?? "pendent"}
+                      label={stampLabel[v.status]}
+                    />
+                    <h2 class="cal-row__title" data-inline-link>
+                      <a href={`#${v.slug}`} class="cal-row__anchor">
+                        {v.title}
+                      </a>
+                    </h2>
+                  </div>
+
+                  <p class="cal-row__date-full">
+                    <time datetime={v.startsAt} class="num">
+                      {formatDateLabel(lang, v.startsAt)}
+                    </time>
+                  </p>
+
+                  <dl class="cal-row__data">
+                    <dt>{d.common.source}</dt>
+                    <dd>{v.organiser}</dd>
+                    <dt>{d.calendari.causes}</dt>
+                    <dd>{v.causes}</dd>
+                    {point && (
+                      <>
+                        <dt>{d.calendari.point}</dt>
+                        <dd>
+                          {point.name}
+                          {!point.confirmed && (
+                            <span class="cal-row__pending"> · {d.mapa.pendingCoords}</span>
+                          )}
+                        </dd>
+                      </>
+                    )}
+                    <dt>{d.calendari.release}</dt>
+                    <dd data-inline-link>
+                      {v.releaseNumber ? (
+                        <a href={`${pathFor(lang, "comunicats")}${v.releaseNumber}/`}>
+                          {d.release.label} {String(v.releaseNumber).padStart(3, "0")}
+                        </a>
+                      ) : (
+                        <span class="cal-row__none">{d.calendari.noRelease}</span>
+                      )}
+                    </dd>
+                  </dl>
+
+                  <p class="cal-row__meta">
+                    <span>
+                      {d.common.lastVerified}: <span class="num">{formatStamp(v.verifiedAt)}</span>
+                    </span>
+                    {v.untranslated && (
+                      <span class="cal-row__untranslated">{d.common.notTranslated}</span>
+                    )}
+                    <a
+                      class="cal-row__link"
+                      href={`#${v.slug}`}
+                      aria-label={`${d.calendari.anchorHint}: ${v.title}`}
+                    >
+                      <span aria-hidden="true">#</span>
+                    </a>
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )
+    }
+
+    <section class="cal-procedure" id="procediment" aria-labelledby="proc-title">
+      <h2 id="proc-title" class="cal-procedure__title">{d.calendari.procedure}</h2>
+      <p class="cal-procedure__pending">{d.calendari.procedureNote}</p>
+    </section>
+  </Container>
+</PageLayout>
+
+<style>
+  .cal-next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-6) var(--space-4);
+    border-bottom: var(--rule) solid var(--line-strong);
+  }
+
+  .cal-next__label {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+
+  .cal-next__date {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cal-next__date--empty {
+    color: var(--ink-mute);
+  }
+
+  /* Filtro: enlaces con filete inferior, no píldoras. */
+  .cal-filters {
+    padding-block: var(--space-3);
+    border-bottom: var(--hairline) solid var(--line-soft);
+  }
+
+  .cal-filters ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cal-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding-inline: var(--space-1);
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-ui);
+    text-decoration: none;
+    color: var(--ink-mute);
+    border-bottom: var(--rule) solid transparent;
+  }
+
+  .cal-filter:hover {
+    color: var(--ink);
+  }
+
+  .cal-filter[aria-current="page"] {
+    color: var(--ink);
+    font-weight: var(--w-semi);
+    border-bottom-color: var(--ink);
+  }
+
+  /* Al llegar por un enlace compartido (#vaga-…), la fila se marca con una
+     barra de marcador a la izquierda: sin animación, sin color de fondo. */
+  .cal-row:target {
+    box-shadow: calc(var(--rule) * 2) 0 0 0 var(--mark);
+    padding-left: var(--space-4);
+  }
+
+  .cal-row:target .cal-row__anchor {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.12em;
+  }
+
+  .cal-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cal-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3) var(--space-8);
+    /* El filete de 2 px es el que separa convocatorias: sin él, dos filas
+       seguidas se leen como una sola. */
+    padding-block: var(--space-6);
+    border-bottom: var(--rule) solid var(--line-strong);
+    scroll-margin-top: var(--space-16);
+  }
+
+  @media (min-width: 768px) {
+    .cal-row {
+      grid-template-columns: 8rem minmax(0, 1fr);
+    }
+  }
+
+  .cal-row__date {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-family: var(--font-display);
+  }
+
+  @media (min-width: 768px) {
+    .cal-row__date {
+      flex-direction: column;
+      gap: 0;
+      align-items: flex-start;
+      border-right: var(--hairline) solid var(--line-soft);
+      padding-right: var(--space-4);
+    }
+  }
+
+  .cal-row__day {
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-3);
+    line-height: 0.85;
+    letter-spacing: var(--track-poster);
+  }
+
+  .cal-row__month {
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .cal-row__year {
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .cal-row__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .cal-row__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-1);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+  }
+
+  /* El titular y el enlace al comunicado van dentro de frases y filas de
+     datos: son enlaces «en línea» (excepción 2.5.8). El ancla #, en cambio,
+     es un control suelto y cumple 44 px. */
+  .cal-row__anchor {
+    text-decoration: none;
+  }
+
+  .cal-row__anchor:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.12em;
+  }
+
+  .cal-row__date-full {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step-0);
+    margin-top: var(--space-1);
+  }
+
+  .cal-row__data {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    margin-top: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+  }
+
+  @media (min-width: 768px) {
+    .cal-row__data {
+      grid-template-columns: 7rem minmax(0, 1fr);
+      gap: var(--space-1) var(--space-4);
+    }
+  }
+
+  .cal-row__data dt {
+    color: var(--ink-mute);
+    letter-spacing: var(--track-ui);
+  }
+
+  .cal-row__data dd {
+    margin: 0;
+    color: var(--ink-soft);
+    max-width: 60ch;
+  }
+
+  .cal-row__pending,
+  .cal-row__none {
+    color: var(--ink-mute);
+  }
+
+  .cal-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .cal-row__untranslated {
+    border: var(--hairline) dashed var(--ink-mute);
+    padding: 0.1em 0.35em;
+  }
+
+  .cal-row__link {
+    margin-left: auto;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-weight: var(--w-semi);
+    color: var(--ink-mute);
+  }
+
+  .cal-row__link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  .cal-empty {
+    padding-block: var(--space-12);
+    font-family: var(--font-display);
+    color: var(--ink-mute);
+  }
+
+  .cal-procedure {
+    padding-block: var(--section-m);
+    border-top: var(--rule-heavy) solid var(--ink);
+    margin-top: var(--space-12);
+  }
+
+  .cal-procedure__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+  }
+
+  .cal-procedure__pending {
+    margin-top: var(--space-3);
+    padding: var(--space-4);
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+  }
+</style>

@@ -1,0 +1,395 @@
+---
+/**
+ * ChatIsland — el chat con IA.
+ *
+ * Decisiones:
+ * - Tipo TS puro, no Preact: el árbol solo crece (append) y no hay estado
+ *   derivado que reconciliar. Un runtime de framework no pagaría por nada.
+ * - Mensajes tipográficos: sin burbujas redondeadas ni avatares. Se distinguen
+ *   por alineación, filete y etiqueta de texto («IA» / «Tu»), como pide el
+ *   contrato de neutralidad visual.
+ * - El bloque de transparencia (Reglamento UE 2024/1689, art. 50.1) no es
+ *   descartable y está en el HTML del servidor: si el JS falla, se lee igual.
+ * - El historial vive en memoria: nada se guarda ni se envía a terceros en
+ *   modo simulado.
+ */
+import type { Lang } from "@/i18n/ui";
+import { t } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  data: {
+    nextDate?: string | undefined;
+    lastNumber?: number | undefined;
+    point?: string | undefined;
+    procedurePending: boolean;
+  };
+}
+
+const { lang, data } = Astro.props;
+const d = t(lang);
+---
+
+<div class="chat" data-chat data-chat-data={JSON.stringify(data)} data-lang={lang}>
+  <div class="chat__notice" role="note">
+    <p class="chat__notice-title">{d.xat.transparencyTitle}</p>
+    <p class="chat__notice-body">{d.xat.transparency}</p>
+    <p class="chat__badge">
+      <span class="chat__badge-dot" aria-hidden="true"></span>
+      {d.xat.simulated}
+      <span class="chat__badge-note">— {d.xat.simulatedNote}</span>
+    </p>
+  </div>
+
+  <div class="chat__col">
+    <div class="chat__log" data-chat-log role="log" aria-live="polite" aria-label={d.xat.logLabel}>
+      <p class="chat__empty" data-chat-empty>{d.xat.empty}</p>
+    </div>
+
+    <div class="chat__suggestions" data-chat-suggestions>
+      <p class="chat__suggestions-label">{d.xat.suggestionsLabel}</p>
+      <ul>
+        {
+          d.xat.suggestions.map((s) => (
+            <li>
+              <button type="button" class="chat__chip" data-chat-chip>
+                {s}
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <form class="chat__form" data-chat-form>
+      <label class="chat__label" for="chat-input">
+        {d.xat.inputLabel}
+      </label>
+      <div class="chat__row">
+        <input
+          class="chat__input"
+          id="chat-input"
+          name="message"
+          type="text"
+          autocomplete="off"
+          placeholder={d.xat.placeholder}
+          data-chat-input
+        />
+        <button class="btn chat__send" type="submit">{d.xat.send}</button>
+      </div>
+      <p class="chat__disclaimer">{d.xat.disclaimer}</p>
+    </form>
+
+    <p class="visually-hidden" data-chat-mode>{d.xat.simulated}</p>
+  </div>
+</div>
+
+<script>
+  import { simulatedProvider, type ChatMessage } from "../../lib/services/chat";
+
+  const root = document.querySelector<HTMLElement>("[data-chat]");
+  if (root) {
+    const data = JSON.parse(root.dataset.chatData ?? "{}");
+    const provider = simulatedProvider({
+      nextDate: data.nextDate,
+      lastNumber: data.lastNumber,
+      point: data.point,
+      procedurePending: Boolean(data.procedurePending),
+    });
+
+    const log = root.querySelector<HTMLElement>("[data-chat-log]");
+    const form = root.querySelector<HTMLFormElement>("[data-chat-form]");
+    const input = root.querySelector<HTMLInputElement>("[data-chat-input]");
+    const empty = root.querySelector<HTMLElement>("[data-chat-empty]");
+    const labels = { ia: "IA", you: "Tu" };
+    const history: ChatMessage[] = [];
+    let busy = false;
+
+    /** Mensaje tipográfico: etiqueta + texto, separados por una regla. */
+    function addMessage(role: "ia" | "you", text: string, pending = false) {
+      empty?.remove();
+      const el = document.createElement("div");
+      el.className = `chat__msg chat__msg--${role}`;
+      el.dataset.pending = pending ? "true" : "false";
+      const label = document.createElement("span");
+      label.className = "chat__who";
+      label.textContent = labels[role];
+      const body = document.createElement("p");
+      body.className = "chat__text";
+      body.textContent = text;
+      el.append(label, body);
+      log?.append(el);
+      el.scrollIntoView({ block: "nearest" });
+      return el;
+    }
+
+    async function ask(text: string) {
+      const question = text.trim();
+      if (!question || busy) return;
+      busy = true;
+      if (input) input.value = "";
+      addMessage("you", question);
+      const pending = addMessage("ia", "…", true);
+      try {
+        const reply = await provider.send(question, [...history]);
+        pending.remove();
+        const el = addMessage("ia", reply.text);
+        if (reply.guardrail) {
+          el.dataset.guardrail = reply.guardrail;
+          el.classList.add("chat__msg--guardrail");
+        }
+        history.push({ role: "you", text: question }, { role: "ia", text: reply.text });
+      } catch {
+        pending.remove();
+        addMessage("ia", "No he pogut respondre. Torna-ho a provar en un moment.");
+      } finally {
+        busy = false;
+        input?.focus();
+      }
+    }
+
+    form?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void ask(input?.value ?? "");
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-chat-chip]").forEach((chip) => {
+      chip.addEventListener("click", () => void ask(chip.textContent ?? ""));
+    });
+  }
+</script>
+
+<style>
+  /* Escritorio: la transparencia es una columna fija a la izquierda y la
+     conversación ocupa el resto. Antes el chat era una tira de 46 rem pegada
+     al margen y dejaba media página vacía. */
+  .chat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 1024px) {
+    .chat {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+      gap: var(--space-16);
+      align-items: start;
+    }
+
+    .chat__notice {
+      position: sticky;
+      top: calc(var(--statusbar-h) + var(--space-4));
+    }
+  }
+
+  /* Transparencia: banda hundida con filete de tinta. No es un aviso flotante
+     que se pueda cerrar: está en el flujo. */
+  .chat__notice {
+    background: var(--paper-sunk);
+    border-top: var(--rule-heavy) solid var(--ink);
+    padding: var(--space-4);
+  }
+
+  .chat__notice-title {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-1);
+    line-height: var(--lh-title);
+  }
+
+  .chat__notice-body {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    margin-top: var(--space-2);
+    max-width: var(--measure);
+  }
+
+  .chat__badge {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    border: var(--hairline) dashed var(--ink-mute);
+    padding: 0.25em 0.5em;
+    color: var(--ink-soft);
+  }
+
+  .chat__badge-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--mark);
+  }
+
+  .chat__badge-note {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink-mute);
+  }
+
+  /* Log: mensajes sin burbuja. Alineación + filete + etiqueta. */
+  .chat__log {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 8rem;
+  }
+
+  /* La conversación y el formulario comparten la segunda columna. */
+  .chat__col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .chat__msg {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    padding-top: var(--space-2);
+    border-top: var(--hairline) solid var(--line-soft);
+  }
+
+  .chat__msg--you {
+    /* «Tu» a la derecha no: se sangra con una columna vacía, que es lo que
+       cambia la lectura sin inventar una burbuja. */
+    padding-left: var(--space-8);
+  }
+
+  .chat__who {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+
+  .chat__msg--ia .chat__who {
+    color: var(--ink);
+  }
+
+  .chat__text {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink);
+    max-width: var(--measure);
+    text-wrap: pretty;
+  }
+
+  .chat__msg--you .chat__text {
+    color: var(--ink-soft);
+  }
+
+  .chat__msg[data-pending="true"] .chat__text {
+    color: var(--ink-mute);
+  }
+
+  /* Guardarraíl: se marca con el rojo de aviso como TEXTO (alert-deep), no
+     como relleno: no es una emergencia, es un límite. */
+  .chat__msg--guardrail .chat__text {
+    border-left: var(--rule) solid var(--alert-deep);
+    padding-left: var(--space-3);
+  }
+
+  .chat__empty {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+
+  .chat__suggestions {
+    border-top: var(--hairline) solid var(--line-soft);
+    padding-top: var(--space-3);
+  }
+
+  .chat__suggestions-label {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: var(--space-2);
+  }
+
+  .chat__suggestions ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Chips: rectángulos con filete, no píldoras. */
+  .chat__chip {
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background: transparent;
+    border: var(--hairline) solid var(--ink-mute);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .chat__chip:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+    border-color: var(--ink);
+  }
+
+  .chat__form {
+    border-top: var(--rule) solid var(--ink);
+    padding-top: var(--space-3);
+  }
+
+  .chat__label {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    margin-bottom: var(--space-2);
+  }
+
+  .chat__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .chat__input {
+    flex: 1 1 16rem;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper-sunk);
+    border: var(--hairline) solid var(--border-input);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    color: var(--ink);
+  }
+
+  .chat__input:focus-visible {
+    outline: var(--focus-ring-w) solid var(--focus-on-paper);
+    outline-offset: var(--focus-ring-offset);
+    border-color: var(--ink);
+  }
+
+  .chat__disclaimer {
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+</style>

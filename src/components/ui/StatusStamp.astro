@@ -20,7 +20,7 @@ export type StrikeStatus =
 interface Props {
   status: StrikeStatus;
   /** Etiqueta textual. Por defecto la del diccionario del idioma. */
-  label?: string;
+  label?: string | undefined;
   class?: string;
 }
 

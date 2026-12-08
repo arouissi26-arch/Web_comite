@@ -1,0 +1,220 @@
+---
+/**
+ * SubscribeForm — subscripción compacta (la sección «corta» de la home) y
+ * reutilizable en /ca/subscripcio y /es/suscripcion.
+ *
+ * Sin backend: usa `SubscriptionService` simulado (src/lib/services). El
+ * servicio real (Turso/KV + proveedor de email UE + cabeceras RFC 8058) queda
+ * documentado en README, sin conectar.
+ *
+ * Accesibilidad:
+ * - Etiqueta visible siempre; el aviso de menores va en el HTML, no en un
+ *   tooltip.
+ * - El estado de envío se anuncia con role="status" (un solo mensaje).
+ * - El error se asocia al campo con aria-describedby y aria-invalid.
+ */
+import Field from "@/components/ui/Field.astro";
+import type { Lang } from "@/i18n/ui";
+import { t, pathFor } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  /** «compact» = home; «full» = página propia. */
+  variant?: "compact" | "full";
+}
+
+const { lang, variant = "full" } = Astro.props;
+const d = t(lang);
+const id = variant === "compact" ? "sub-home" : "sub-page";
+---
+
+<form class="subscribe" data-subscribe novalidate>
+  <div class="subscribe__field">
+    <Field
+      id={`${id}-email`}
+      label={d.subscripcio.email}
+      type="email"
+      name="email"
+      required
+      hint={d.subscripcio.emailHint}
+      autocomplete="email"
+      placeholder={lang === "ca" ? "nom@example.cat" : "nombre@ejemplo.es"}
+    />
+  </div>
+
+  <div class="subscribe__check">
+    <input
+      type="checkbox"
+      id={`${id}-consent`}
+      name="consent"
+      required
+      aria-describedby={`${id}-consent-hint`}
+      data-subscribe-consent
+    />
+    <label for={`${id}-consent`}>{d.subscripcio.consentCheck}</label>
+  </div>
+
+  <p class="subscribe__hint" id={`${id}-consent-hint`}>
+    {d.subscripcio.consent}
+  </p>
+
+  <p class="subscribe__minors">
+    <strong>{d.subscripcio.minorsTitle}.</strong>
+    {d.subscripcio.minors}
+    <span class="subscribe__pending">{d.subscripcio.minorsPending}</span>
+  </p>
+
+  <div class="subscribe__actions">
+    <button class="btn" type="submit">{d.subscripcio.submit}</button>
+    <a class="btn btn--link" href={pathFor(lang, "privacitat")}>{d.legal.privacitatTitle}</a>
+  </div>
+
+  <p class="subscribe__error" id={`${id}-error`} data-subscribe-error hidden></p>
+  <p class="subscribe__status" role="status" data-subscribe-status></p>
+</form>
+
+<script>
+  /**
+   * Interfaz `SubscriptionService` con implementación simulada. La real
+   * (doble opt-in + baja) se conectará aquí sin tocar el formulario.
+   */
+  import { mockSubscription } from "../../lib/services/subscription";
+
+  document.querySelectorAll<HTMLFormElement>("[data-subscribe]").forEach((form) => {
+    const email = form.querySelector<HTMLInputElement>('input[type="email"]');
+    const consent = form.querySelector<HTMLInputElement>("[data-subscribe-consent]");
+    const status = form.querySelector<HTMLElement>("[data-subscribe-status]");
+    const error = form.querySelector<HTMLElement>("[data-subscribe-error]");
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const lang = document.documentElement.lang === "es" ? "es" : "ca";
+
+    const messages = {
+      ca: {
+        consent: "Cal marcar la casella per continuar.",
+        email: "Escriu un correu vàlid.",
+        sending: "Enviant…",
+        pending: "Comprova el correu: t'hem enviat un enllaç de confirmació.",
+      },
+      es: {
+        consent: "Hay que marcar la casilla para continuar.",
+        email: "Escribe un correo válido.",
+        sending: "Enviando…",
+        pending: "Revisa el correo: te hemos enviado un enlace de confirmación.",
+      },
+    }[lang];
+
+    const showError = (msg: string, field: HTMLElement | null) => {
+      if (!error) return;
+      error.hidden = !msg;
+      error.textContent = msg;
+      if (field) {
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", error.id);
+      }
+    };
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showError("", null);
+      if (status) status.textContent = "";
+
+      if (!email?.value || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)) {
+        showError(messages.email, email);
+        email?.focus();
+        return;
+      }
+      if (!consent?.checked) {
+        showError(messages.consent, consent);
+        consent?.focus();
+        return;
+      }
+
+      if (submit) submit.disabled = true;
+      if (status) status.textContent = messages.sending;
+
+      const res = await mockSubscription.subscribe(email.value);
+      if (status) status.textContent = messages.pending;
+      if (submit) submit.disabled = false;
+      form.dataset.state = res.state;
+    });
+  });
+</script>
+
+<style>
+  .subscribe {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .subscribe__check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-height: var(--tap);
+    padding-top: var(--space-1);
+  }
+
+  .subscribe__check input {
+    inline-size: 20px;
+    block-size: 20px;
+    margin-top: 0.2em;
+    accent-color: var(--ink);
+    flex: none;
+  }
+
+  .subscribe__check label {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+  }
+
+  .subscribe__hint,
+  .subscribe__minors {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    line-height: var(--lh-ui);
+    color: var(--ink-mute);
+    max-width: var(--measure-tight);
+  }
+
+  .subscribe__minors strong {
+    color: var(--ink-soft);
+  }
+
+  .subscribe__pending {
+    display: inline-block;
+    margin-left: var(--space-2);
+    padding: 0.1em 0.35em;
+    border: var(--hairline) dashed var(--ink-mute);
+    color: var(--ink-mute);
+  }
+
+  .subscribe__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-6);
+    margin-top: var(--space-2);
+  }
+
+  .subscribe__error {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--alert-deep);
+    border-left: var(--rule) solid var(--alert-deep);
+    padding-left: var(--space-3);
+  }
+
+  .subscribe__error::before {
+    content: "✕ ";
+  }
+
+  .subscribe__status {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    min-height: 1.25em;
+  }
+</style>

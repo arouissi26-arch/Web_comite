@@ -23,7 +23,9 @@
     --poster-mute: var(--ink-mute);
 
     position: relative;
-    background: var(--poster-bg);
+    /* `background-color`, no `background`: así las bandas de marcador de
+       dentro (background-image) no se comen el color del estado. */
+    background-color: var(--poster-bg);
     color: var(--poster-fg);
     border-top: var(--rule-heavy) solid var(--ink);
     padding-block: var(--section-hero) var(--space-6);
@@ -35,6 +37,7 @@
     --poster-fg: var(--on-alert);
     --poster-rule: var(--on-alert);
     --poster-mute: var(--on-alert);
+    border-top-color: var(--alert);
   }
 
   .poster--en-curs {
@@ -240,6 +243,29 @@
     align-self: flex-start;
   }
 
+  /* El sello aparece UNA vez. En móvil va pegado a la fecha (antes del
+     titular), porque es el dato que se busca al abrir; a partir de 768 vuelve
+     a su sitio, encima del titular en la columna de datos. */
+  .poster__stamp-mobile {
+    margin-top: var(--space-3);
+  }
+
+  .poster__stamp-mobile .stamp {
+    font-size: var(--step--2);
+  }
+
+  @media (max-width: 767px) {
+    .poster__aside .poster__stamp {
+      display: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .poster__stamp-mobile {
+      display: none;
+    }
+  }
+
   /* El titular hereda el color del estado: en el cartel urgente va BLANCO
      (la tinta sobre --alert da 3,76:1 y no supera AA). */
   .poster__title,
@@ -368,6 +394,23 @@
     --btn-fg-hover: var(--paper);
   }
 
+  /* Hora de fin en «en curs»: es el dato que se busca con prisa. */
+  .poster__ends {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step-0);
+    color: var(--poster-fg);
+    margin-top: var(--space-3);
+  }
+
+  /* Aviso de datos de ejemplo: texto, no color. Sustituye a la fuente
+     cuando el contenido no es real. */
+  .poster__example {
+    font-weight: var(--w-semi);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+  }
+
   /* --- Pie del cartel: verificación y fuente ---------------------------- */
   .poster__foot {
     display: flex;
@@ -448,7 +491,49 @@
     padding-bottom: var(--space-2);
   }
 
-  /* --- Estados sin cifra (sense convocatòria) --------------------------- */
+  /* --- Estado sin convocatoria ------------------------------------------
+     `poster-wide`: frase grande + cuerpo corto + CTA, en una sola columna,
+     con el sello y la fecha de verificación a la derecha. Sin cifra: no se
+     fabrica una cuenta atrás que no existe. */
+  .poster--sense .poster__grid--empty {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  @media (min-width: 1024px) {
+    .poster--sense .poster__grid--empty {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: var(--space-12);
+      align-items: end;
+    }
+
+    .poster--sense .poster__grid--empty .poster__aside {
+      border-left: var(--rule) solid var(--poster-rule);
+      padding-left: var(--space-8);
+      align-items: flex-start;
+    }
+  }
+
+  .poster__empty-title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-4);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-poster);
+    max-width: 14ch;
+    color: var(--poster-fg);
+  }
+
+  .poster__empty-body {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--poster-mute);
+    max-width: var(--measure-tight);
+    margin-top: var(--space-4);
+  }
+
   .poster__empty {
     font-family: var(--font-display);
     font-weight: var(--w-black);
@@ -463,10 +548,6 @@
   /* Estado sin convocatoria: una sola columna. El titular manda y el sello
      con las acciones se coloca debajo, como una nota al pie de la frase.
      Sin regla vertical: no hay dos bloques que separar. */
-  .poster--sense .poster__grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-  }
 
   .poster--sense .poster__aside {
     border-left: 0;
@@ -479,5 +560,13 @@
 
   .poster--sense .poster__actions {
     margin-top: 0;
+  }
+
+  .poster__sense-note {
+    font-family: var(--font-text);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    color: var(--poster-mute);
+    max-width: 32ch;
   }
 }

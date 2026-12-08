@@ -1,0 +1,196 @@
+---
+/**
+ * COMUNICATS — índice como registro, con el número grande a la izquierda.
+ *
+ * No hay tarjetas: es un registro oficial. Cada fila lleva el número en
+ * condensado y la referencia completa («003/2026»), que es la que se cita.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import PageHead from "@/components/ui/PageHead.astro";
+import Container from "@/components/ui/Container.astro";
+import { t, pathFor } from "@/i18n/ui";
+import { getComunicats } from "@/lib/content/comunicats";
+import { formatStamp } from "@/lib/hero-state";
+
+import type { Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+const list = await getComunicats(lang);
+---
+
+<PageLayout
+  lang={lang}
+  title={`${d.comunicats.title} — CCV`}
+  description={d.comunicats.description}
+  route="comunicats"
+>
+  <PageHead
+    lang={lang}
+    num="02"
+    title={d.comunicats.title}
+    lead={d.comunicats.lead}
+    aside={`${list.length} ${d.comunicats.number.toLowerCase()} · ${d.comunicats.changes.toLowerCase()}`}
+  />
+
+  <Container>
+    {
+      list.length === 0 ? (
+        <p class="com-empty">{d.comunicats.empty}</p>
+      ) : (
+        <ol class="com-list">
+          {list.map((c) => (
+            <li class="com-row">
+              <a class="com-row__link" href={`${pathFor(lang, "comunicats")}${c.number}/`}>
+                <span class="com-row__num num" aria-hidden="true">
+                  {String(c.number).padStart(3, "0")}
+                </span>
+                <span class="com-row__body">
+                  <span class="com-row__ref">
+                    {d.release.label} <span class="num">{c.reference}</span>
+                  </span>
+                  <span class="com-row__title">{c.title}</span>
+                  <span class="com-row__meta">
+                    <time datetime={c.publishedAt} class="num">
+                      {formatStamp(c.publishedAt)}
+                    </time>
+                    <span aria-hidden="true"> · </span>
+                    <span>
+                      {c.changes.length === 0
+                        ? d.comunicats.noChanges
+                        : `${d.comunicats.version} ${c.changes.length}`}
+                    </span>
+                    {c.untranslated && (
+                      <>
+                        <span aria-hidden="true"> · </span>
+                        <span class="com-row__note">{d.common.notTranslated}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+                <span class="com-row__arrow" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+
+    <p class="com-note">{d.comunicats.changesNote}</p>
+  </Container>
+</PageLayout>
+
+<style>
+  .com-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--rule-heavy) solid var(--ink);
+  }
+
+  .com-row {
+    border-bottom: var(--rule) solid var(--line-strong);
+  }
+
+  .com-row__link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    padding-block: var(--space-4);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  @media (min-width: 768px) {
+    .com-row__link {
+      grid-template-columns: 10rem minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: var(--space-6);
+      padding-block: var(--space-4);
+    }
+  }
+
+  .com-row__link:hover .com-row__title {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.12em;
+  }
+
+  .com-row__num {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-4);
+    line-height: 0.8;
+    letter-spacing: var(--track-poster);
+    color: var(--ink);
+  }
+
+  @media (min-width: 768px) {
+    .com-row__num {
+      font-size: var(--step-5);
+    }
+  }
+
+  .com-row__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .com-row__ref {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+
+  .com-row__title {
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+    font-weight: var(--w-body-strong);
+    line-height: 1.2;
+    max-width: 40ch;
+  }
+
+  .com-row__meta {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .com-row__arrow {
+    display: none;
+    color: var(--ink-mute);
+  }
+
+  @media (min-width: 768px) {
+    .com-row__arrow {
+      display: block;
+    }
+  }
+
+  .com-note {
+    margin-block: var(--space-8) var(--section-m);
+    padding-top: var(--space-3);
+    border-top: var(--hairline) solid var(--line-soft);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    max-width: var(--measure);
+  }
+
+  .com-empty {
+    padding-block: var(--space-12);
+    font-family: var(--font-display);
+    color: var(--ink-mute);
+  }
+</style>

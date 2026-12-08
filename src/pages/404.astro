@@ -1,0 +1,92 @@
+---
+/**
+ * 404 — una sola idea: el número que falta.
+ *
+ * El titular es la cifra que no existe («404»), con la misma tipografía que el
+ * cartel de estado. Debajo, dos salidas reales y ninguna broma.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import Container from "@/components/ui/Container.astro";
+import { t, pathFor, DEFAULT_LANG } from "@/i18n/ui";
+
+const lang = DEFAULT_LANG;
+const d = t(lang);
+---
+
+<PageLayout
+  lang={lang}
+  title={`404 — ${d.notFound.title}`}
+  description={d.notFound.description}
+  route="home"
+  noindex
+  noAlternates
+  plainChrome
+>
+  <main id="main" class="nf">
+    <Container>
+      <p class="nf__num num" aria-hidden="true">404</p>
+      <h1 class="nf__title">{d.notFound.h1}</h1>
+      <p class="nf__body">{d.notFound.body}</p>
+      <p class="nf__actions">
+        <a class="btn" href={pathFor(lang, "calendari")}>{d.notFound.cta}</a>
+        <a class="btn btn--outline" href={pathFor(lang, "home")}>{d.nav.items.inici}</a>
+      </p>
+      <p class="nf__lang">
+        <a href="/es/" hreflang="es" lang="es">Versión en castellano</a>
+      </p>
+    </Container>
+  </main>
+</PageLayout>
+
+<style>
+  .nf {
+    padding-block: var(--section-m) var(--section-l);
+    min-height: 70svh;
+  }
+
+  .nf__num {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: clamp(5rem, 26vw, 16rem);
+    line-height: 0.78;
+    letter-spacing: var(--track-poster);
+    color: var(--ink-mute);
+    display: block;
+  }
+
+  .nf__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-3);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+    margin-top: var(--space-3);
+    max-width: 20ch;
+  }
+
+  .nf__body {
+    margin-top: var(--space-3);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
+  }
+
+  .nf__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .nf__lang {
+    margin-top: var(--space-8);
+    padding-top: var(--space-3);
+    border-top: var(--hairline) solid var(--line-soft);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+  }
+</style>

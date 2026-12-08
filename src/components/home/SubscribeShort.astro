@@ -1,0 +1,83 @@
+---
+/**
+ * SubscribeShort — la sección corta de la home.
+ *
+ * Razón de existir: la subscripción es la única acción que evita tener que
+ * volver a mirar el web. Va al final, con `--section-tight` (40 px), sin
+ * ilustración y sin repetir el formulario completo de /subscripcio: aquí solo
+ * correo + consentimiento + botón.
+ */
+import Container from "@/components/ui/Container.astro";
+import SubscribeForm from "@/components/forms/SubscribeForm.astro";
+import type { Lang } from "@/i18n/ui";
+import { t } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+---
+
+<section class="subscribe-short" aria-labelledby="subscribe-title">
+  <Container>
+    <div class="subscribe-short__grid">
+      <div class="subscribe-short__intro">
+        <h2 id="subscribe-title" class="subscribe-short__title">{d.home.subscribeTitle}</h2>
+        <p class="subscribe-short__lead">{d.home.subscribeLead}</p>
+        <p class="subscribe-short__rule">{d.home.subscribeRule}</p>
+      </div>
+      <div class="subscribe-short__form">
+        <SubscribeForm lang={lang} variant="compact" />
+      </div>
+    </div>
+  </Container>
+</section>
+
+<style>
+  .subscribe-short {
+    padding-block: var(--section-tight);
+    border-top: var(--rule-heavy) solid var(--ink);
+  }
+
+  .subscribe-short__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 1024px) {
+    .subscribe-short__grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--space-12);
+      align-items: start;
+    }
+  }
+
+  .subscribe-short__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+  }
+
+  .subscribe-short__lead {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    margin-top: var(--space-2);
+    max-width: var(--measure-tight);
+  }
+
+  .subscribe-short__rule {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-ui);
+    color: var(--ink-mute);
+    margin-top: var(--space-3);
+  }
+</style>

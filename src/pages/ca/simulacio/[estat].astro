@@ -1,0 +1,95 @@
+---
+/**
+ * Simulación de estados del cartel — SOLO DESARROLLO.
+ *
+ * Por qué una ruta y no un parámetro `?estat=`: el sitio es estático y la home
+ * se prerenderiza una vez con la fecha del build. Un query string no llega a
+ * una página ya escrita, así que la primera versión «no hacía nada». Aquí cada
+ * estado es una página prerenderizada con el mismo `HomeBody` y un instante
+ * fijo, y `astro.config.mjs` excluye esta carpeta del build de producción.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import HomeBody from "@/components/home/HomeBody.astro";
+import type { HeroState, VagaInput } from "@/lib/hero-state";
+import { computeHeroState, formatStamp } from "@/lib/hero-state";
+import { RECENT_WINDOW_DAYS } from "@/config/site";
+import { getVagues } from "@/lib/content/vagues";
+
+export const prerender = true;
+
+/**
+ * `getStaticPaths` se compila en un módulo aparte: no puede leer constantes de
+ * módulo de este archivo (falla con «STATES is not defined»). Va todo dentro.
+ */
+export function getStaticPaths() {
+  /**
+   * En producción la ruta NO se genera: `getStaticPaths` devuelve una lista
+   * vacía y cualquier visita da 404. En local se genera con `CCV_SIM=on`
+   * (`npm run build:sim`), que es lo que usan las capturas de revisión.
+   * En `astro dev` la página se renderiza bajo demanda y siempre existe.
+   */
+  if (import.meta.env.PROD && process.env.CCV_SIM !== "on") return [];
+  return ["sense", "programada", "urgent", "en-curs", "finalitzada", "cancellada"].map((estat) => ({
+    params: { estat },
+  }));
+}
+
+/** Instante fijo por estado: el que hace que ese estado sea el correcto. */
+const INSTANTS: Record<string, string> = {
+  sense: "2027-06-01T10:00:00+02:00",
+  programada: "2026-12-07T12:00:00+01:00",
+  urgent: "2026-12-17T23:00:00+01:00",
+  "en-curs": "2026-12-19T10:00:00+01:00",
+  finalitzada: "2026-11-26T10:00:00+01:00",
+  cancellada: "2026-12-03T10:00:00+01:00",
+};
+
+const raw = Astro.params.estat ?? "programada";
+const instant = INSTANTS[raw] ?? INSTANTS.programada;
+const now = new Date(instant ?? "2026-12-07T12:00:00+01:00");
+
+const lang = "ca" as const;
+const vagues = await getVagues(lang);
+const input: VagaInput[] = vagues.map((v) => ({
+  id: v.slug,
+  status: v.status,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  title: v.title,
+  organiser: v.organiser,
+  verifiedAt: v.verifiedAt,
+}));
+const state: HeroState = computeHeroState(now, input, { recentWindowDays: RECENT_WINDOW_DAYS });
+---
+
+<PageLayout
+  lang={lang}
+  title={`Simulació · ${raw} — CCV`}
+  description="Pàgina de simulació d'estats per revisar el disseny. No forma part del web públic."
+  route="home"
+  heroState={state}
+  noindex
+  footerInverted={false}
+>
+  <p class="sim-bar">
+    <span>Simulació d'estat — <strong>{raw}</strong></span>
+    <span>Instant fix: {formatStamp(now.toISOString())}</span>
+    <a href="/ca/">Torna a la home real</a>
+  </p>
+  <HomeBody lang={lang} now={now} state={state} />
+</PageLayout>
+
+<style>
+  .sim-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    align-items: center;
+    padding: var(--space-2) var(--page-margin);
+    background: var(--paper-sunk);
+    border-bottom: var(--hairline) solid var(--line-soft);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-soft);
+  }
+</style>

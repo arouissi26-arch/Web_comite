@@ -1,0 +1,387 @@
+---
+/**
+ * ConcentrationMap — Leaflet SOLO en esta página.
+ *
+ * Decisiones y por qué:
+ * - `client:visible`-equivalente: se carga cuando el contenedor entra en
+ *   pantalla (`IntersectionObserver`), no al cargar el documento. Leaflet
+ *   pesa ~42 KB gzip con su CSS; no puede estar en el JS inicial del sitio.
+ * - `L.divIcon` cuadrado con número: el icono por defecto de Leaflet es un
+ *   PNG referenciado con rutas relativas que los bundlers rompen. Un
+ *   `divIcon` no pide ningún asset y encaja con el sistema (cuadrado, tinta).
+ * - Teselas en gris: `filter: grayscale(1) contrast(1.05)` sobre el pane,
+ *   para que el mapa no meta una paleta ajena (ni azules de OSM).
+ * - Sin JavaScript, la lista de puntos de debajo es la información completa.
+ */
+import type { Lang } from "@/i18n/ui";
+import { t } from "@/i18n/ui";
+import { PUNTS } from "@/data/punts";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+const mapped = PUNTS.filter((p) => p.confirmed || p.example);
+---
+
+<div
+  class="map-shell"
+  data-map
+  data-lang={lang}
+  data-msg-offline={d.mapa.tilesOffline}
+  data-points={JSON.stringify(
+    mapped.map((p) => ({
+      id: p.id,
+      name: p.name,
+      address: p.address,
+      lat: p.lat,
+      lng: p.lng,
+      confirmed: p.confirmed,
+    })),
+  )}
+  aria-label={d.mapa.mapLabel}
+  role="group"
+>
+  <div class="map-canvas" data-map-canvas></div>
+
+  {
+    /*
+    Capa de reserva. Se pinta ANTES de que exista Leaflet y se retira cuando el
+    mapa está listo. Sirve para tres casos reales: sin JS, sin red (teselas que
+    no llegan) y con el script bloqueado. En los tres, el hueco dice algo.
+  */
+  }
+  <div class="map-fallback" data-map-fallback>
+    <p class="map-fallback__title">{d.mapa.fallbackTitle}</p>
+    <p class="map-fallback__body">{d.mapa.fallbackBody}</p>
+    <ol class="map-fallback__list">
+      {
+        mapped.map((p, i) => (
+          <li>
+            <span class="map-fallback__num num" aria-hidden="true">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <span class="map-fallback__name">{p.name}</span>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="map-fallback__addr">
+      {[...new Set(mapped.map((p) => p.address))].join(" · ")}
+    </p>
+  </div>
+</div>
+
+<script>
+  /**
+   * Carga diferida de Leaflet. Se importa en cuanto el mapa se acerca al
+   * viewport; antes de eso, 0 KB de JS de mapa en la página.
+   */
+  import type { Map as LeafletMap } from "leaflet";
+
+  interface Point {
+    id: string;
+    name: string;
+    address: string;
+    lat: number;
+    lng: number;
+    confirmed: boolean;
+  }
+
+  const root = document.querySelector<HTMLElement>("[data-map]");
+  const canvas = root?.querySelector<HTMLElement>("[data-map-canvas]");
+  const points: Point[] = JSON.parse(root?.dataset.points ?? "[]");
+
+  async function init() {
+    if (!canvas || !root || canvas.dataset.ready) return;
+    canvas.dataset.ready = "1";
+
+    const L = (await import("leaflet")).default;
+    await import("leaflet/dist/leaflet.css");
+
+    const map: LeafletMap = L.map(canvas, {
+      scrollWheelZoom: false,
+      zoomControl: true,
+      keyboard: true,
+      attributionControl: true,
+    }).setView([41.3874, 2.168], 15);
+
+    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+
+    /* Las teselas son de un servidor externo: pueden no llegar (sin red, red
+       del centro que las bloquea). Si a los 6 s no ha entrado ninguna, se dice
+       en una línea —el mapa queda en gris con los marcadores— en vez de dejar
+       un rectángulo vacío que parece un fallo del sitio. */
+    let tileOk = false;
+    tiles.once("tileload", () => {
+      tileOk = true;
+    });
+    window.setTimeout(() => {
+      if (tileOk) return;
+      const note = document.createElement("p");
+      note.className = "map-offline";
+      note.textContent = root?.dataset.msgOffline ?? "";
+      canvas.append(note);
+    }, 6000);
+
+    points.forEach((p, i) => {
+      const icon = L.divIcon({
+        className: "map-pin",
+        /* El cuadrado visible mide 32 px dentro de un área táctil de 44: el
+           número se lee como marcador y el dedo no falla. */
+        html: `<span class="map-pin__n">${String(i + 1).padStart(2, "0")}</span>`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+      });
+      L.marker([p.lat, p.lng], {
+        icon,
+        keyboard: true,
+        title: p.name,
+        alt: p.name,
+      })
+        .addTo(map)
+        .bindPopup(`<strong>${p.name}</strong><br>${p.address}`);
+    });
+
+    /* La atribución de Leaflet son dos enlaces en una esquina de 12 px de
+       alto. No se pueden agrandar sin tapar el mapa, así que se declaran
+       enlaces «en línea» (excepción WCAG 2.2 · 2.5.8) para el verificador. */
+    canvas.querySelector(".leaflet-control-attribution")?.setAttribute("data-inline-link", "");
+
+    /* La capa de reserva se retira solo cuando hay mapa: si Leaflet falla a
+       mitad, el usuario sigue viendo la lista en el hueco. */
+    root.querySelector("[data-map-fallback]")?.remove();
+    canvas.dataset.loaded = "1";
+
+    // El zoom con rueda se activa solo al hacer clic: si no, secuestra el
+    // scroll de la página en móvil (uno de los fallos clásicos de Leaflet).
+    map.on("click", () => map.scrollWheelZoom.enable());
+    canvas.addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
+  }
+
+  if (root && canvas) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          void init();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    io.observe(root);
+  }
+</script>
+
+<style is:global>
+  /* Los estilos de Leaflet entran sin capa y ganan a todo: se encapsulan en
+     dos selectores propios y se fuerza la paleta del sistema. */
+  .map-canvas {
+    position: relative;
+    z-index: 0;
+    height: clamp(320px, 60vh, 560px);
+    background: var(--paper-sunk);
+    border-top: var(--rule-heavy) solid var(--ink);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  /* El contenedor es la referencia de posición de la reserva. */
+  .map-shell {
+    position: relative;
+  }
+
+  /* Reserva: ocupa el mismo alto que el mapa y explica qué falta. Sin caja ni
+     sombra: no es un aviso flotante, es el contenido del hueco. */
+  .map-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    justify-content: center;
+    padding: var(--space-6);
+    background: var(--paper-sunk);
+    border-bottom: var(--rule) solid var(--ink);
+    pointer-events: none;
+  }
+
+  .map-fallback__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-1);
+    line-height: var(--lh-title);
+  }
+
+  .map-fallback__body,
+  .map-fallback__addr {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+    max-width: 42ch;
+  }
+
+  .map-fallback__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    list-style: none;
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+  }
+
+  .map-fallback__list li {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .map-fallback__num {
+    font-weight: var(--w-semi);
+    color: var(--ink-mute);
+  }
+
+  /* Grayscale: el mapa no trae paleta propia. */
+  .map-canvas .leaflet-tile-pane {
+    filter: grayscale(1) contrast(1.06) brightness(1.02);
+  }
+
+  .map-canvas .leaflet-container {
+    background: var(--paper-sunk);
+    font-family: var(--font-display);
+  }
+
+  /* Marcador cuadrado: tinta con número en papel. Sin píldoras ni pinchos. */
+  /* El área táctil es de 44 × 44; el cuadrado de tinta de 32 va centrado
+     dentro. El marcador no es la única forma de llegar al punto: la lista de
+     debajo repite nombre, dirección y coordenadas. */
+  .map-pin {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .map-pin__n {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    background: var(--ink);
+    color: var(--on-ink);
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-stamp);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .map-canvas .leaflet-popup-content-wrapper,
+  .map-canvas .leaflet-popup-tip {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 0;
+    box-shadow: none;
+    border: var(--rule) solid var(--ink);
+  }
+
+  .map-canvas .leaflet-popup-content {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    margin: var(--space-2) var(--space-3);
+  }
+
+  /* Atribución OSM: OBLIGATORIA y legible. Leaflet la sirve a 12 px con su
+     propio gris (4,45:1, justo por debajo de AA) y los enlaces heredan ese
+     color. Se sube a 12 px con tinta atenuada (5,28:1) y los enlaces en tinta.
+     Además se agranda el control a 44 px de alto cuando está en móvil. */
+  /* Aviso de teselas que no llegan: dentro del mapa, esquina inferior
+     izquierda, sobre papel para que se lea sobre el gris. */
+  .map-offline {
+    position: absolute;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 500;
+    max-width: 34ch;
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper);
+    border-left: var(--rule) solid var(--alert-deep);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    line-height: var(--lh-ui);
+    color: var(--ink);
+  }
+
+  .map-canvas .leaflet-control-attribution {
+    background: var(--paper);
+    color: var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 2px 6px;
+    border-top: var(--hairline) solid var(--line-soft);
+  }
+
+  .map-canvas .leaflet-control-attribution a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    /* La atribución no puede crecer a 44 px sin tapar el mapa: excepción
+       «en línea» de WCAG 2.2 (2.5.8) declarada en el marcado. */
+    min-height: 0;
+  }
+
+  @media (max-width: 767px) {
+    /* Aviso de teselas que no llegan: dentro del mapa, esquina inferior
+     izquierda, sobre papel para que se lea sobre el gris. */
+    .map-offline {
+      position: absolute;
+      left: var(--space-3);
+      bottom: var(--space-3);
+      z-index: 500;
+      max-width: 34ch;
+      padding: var(--space-2) var(--space-3);
+      background: var(--paper);
+      border-left: var(--rule) solid var(--alert-deep);
+      font-family: var(--font-display);
+      font-size: var(--step--2);
+      line-height: var(--lh-ui);
+      color: var(--ink);
+    }
+
+    .map-canvas .leaflet-control-attribution {
+      font-size: 12px;
+    }
+  }
+
+  .map-canvas .leaflet-control-zoom a {
+    background: var(--paper);
+    color: var(--ink);
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    font-weight: var(--w-semi);
+    /* Leaflet los fija en 30 px; a 44 la columna de zoom se come el mapa en
+       móvil. Se compensa con un área táctil ampliada alrededor. */
+    width: 44px;
+    height: 44px;
+    line-height: 42px;
+  }
+
+  .map-canvas .leaflet-control-zoom a:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+</style>

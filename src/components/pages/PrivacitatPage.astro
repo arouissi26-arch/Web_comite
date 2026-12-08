@@ -1,0 +1,28 @@
+---
+/**
+ * PRIVACITAT — esqueleto con el texto marcado como ESBORRANY.
+ *
+ * No se inventa texto legal: se dice exactamente qué falta y qué datos trata
+ * el sitio hoy (que son pocos y verificables: fuentes autoalojadas, cero
+ * analítica, cero cookies).
+ */
+import LegalPage from "@/components/legal/LegalPage.astro";
+import type { Lang } from "@/i18n/ui";
+import { t } from "@/i18n/ui";
+import { LEGAL } from "@/lib/content/legal";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+---
+
+<LegalPage
+  lang={lang}
+  route="privacitat"
+  title={d.legal.privacitatTitle}
+  sections={LEGAL[lang].privacitat}
+  draft
+/>

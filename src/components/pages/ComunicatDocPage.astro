@@ -1,0 +1,395 @@
+---
+/**
+ * COMUNICAT (detalle) — documento A4.
+ *
+ * Composición de documento, no de artículo web: cabecera con número oficial,
+ * cuerpo en serif a 62ch, registro de cambios visible y pie con URL impresa.
+ *
+ * Impresión: @media print convierte la página en un A4 con márgenes, sin
+ * cabecera, sin pie, sin fondos de color y sin navegación. Si no hay PDF
+ * pre-generado, el botón llama a window.print().
+ */
+import { getCollection, render } from "astro:content";
+import PageLayout from "@/layouts/PageLayout.astro";
+import Container from "@/components/ui/Container.astro";
+import { t, pathFor } from "@/i18n/ui";
+import type { Lang } from "@/i18n/ui";
+import { getComunicats } from "@/lib/content/comunicats";
+import { formatStamp } from "@/lib/hero-state";
+import { SITE } from "@/config/site";
+
+interface Props {
+  lang: Lang;
+  number: number;
+}
+
+const { lang, number } = Astro.props;
+const d = t(lang);
+
+/** Entrada concreta (la catalana) para poder renderizar su cuerpo Markdown. */
+const entries = await getCollection("comunicats");
+const entry =
+  entries.find((e) => e.data.number === number && e.data.lang === lang) ??
+  entries.find((e) => e.data.number === number);
+
+const list = await getComunicats(lang);
+const meta = list.find((c) => c.number === number);
+const { Content } = entry ? await render(entry) : { Content: null };
+const href = `${pathFor(lang, "comunicats")}${number}/`;
+---
+
+<PageLayout
+  lang={lang}
+  title={`${meta?.reference ?? ""} · ${meta?.title ?? ""} — CCV`}
+  description={meta?.title ?? d.comunicats.description}
+  route="comunicats"
+>
+  <Container>
+    <nav class="doc-back" aria-label={d.comunicats.back}>
+      <a href={pathFor(lang, "comunicats")}>← {d.comunicats.back}</a>
+    </nav>
+
+    <article class="doc" data-print="comunicat">
+      <header class="doc__head">
+        <div class="doc__brand">
+          <span class="doc__ccv">{SITE.short}</span>
+          <span class="doc__org">{d.meta.siteName}</span>
+        </div>
+        <p class="doc__ref">
+          {d.release.label}
+          <strong class="num">{meta?.reference}</strong>
+        </p>
+      </header>
+
+      <h1 class="doc__title">{meta?.title}</h1>
+
+      <dl class="doc__meta">
+        <dt>{d.release.date}</dt>
+        <dd>
+          <time datetime={meta?.publishedAt}>{formatStamp(meta?.publishedAt ?? "")}</time>
+        </dd>
+        <dt>{d.release.signed}</dt>
+        <dd>{meta?.signedBy}</dd>
+      </dl>
+
+      <div class="doc__body">{Content && <Content />}</div>
+
+      <section class="doc__changes" aria-labelledby="changes-title">
+        <h2 id="changes-title" class="doc__changes-title">{d.comunicats.changes}</h2>
+        {
+          !meta || meta.changes.length === 0 ? (
+            <p class="doc__no-changes">{d.comunicats.noChanges}</p>
+          ) : (
+            <ol class="doc__changes-list">
+              {meta.changes.map((ch) => (
+                <li>
+                  <span class="doc__version num">v{ch.version}</span>
+                  <time class="doc__when num" datetime={ch.at}>
+                    {formatStamp(ch.at)}
+                  </time>
+                  <span class="doc__what">{ch.note}</span>
+                </li>
+              ))}
+            </ol>
+          )
+        }
+        <p class="doc__changes-note">{d.comunicats.changesNote}</p>
+      </section>
+
+      <footer class="doc__foot">
+        <p class="doc__url num">{new URL(href, SITE.url).toString()}</p>
+        <p class="doc__print-note">{d.print.footer}</p>
+      </footer>
+    </article>
+
+    <div class="doc-actions">
+      {
+        meta?.pdf ? (
+          <a class="btn" href={meta.pdf} download>
+            {d.common.downloadPdf}
+          </a>
+        ) : (
+          <button class="btn" type="button" data-print-btn>
+            {d.common.downloadPdf}
+          </button>
+        )
+      }
+      <a class="btn btn--outline" href={pathFor(lang, "comunicats")}>
+        {d.comunicats.back}
+      </a>
+      <p class="doc-actions__hint">{d.comunicats.printHint}</p>
+    </div>
+  </Container>
+</PageLayout>
+
+<script>
+  /* Sin PDF pre-generado, el botón imprime: el navegador ofrece «guardar como
+     PDF» y el resultado es el A4 que define @media print. */
+  document.querySelectorAll<HTMLButtonElement>("[data-print-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => window.print());
+  });
+</script>
+
+<style>
+  .doc-back {
+    padding-block: var(--space-4);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    border-bottom: var(--hairline) solid var(--line-soft);
+  }
+
+  .doc-back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
+
+  /* La hoja: fondo hundido, filete grueso arriba, sin sombra. */
+  .doc {
+    margin-block: var(--space-6) var(--space-8);
+    padding: var(--space-6) var(--space-4) var(--space-8);
+    background: var(--paper-sunk);
+    border-top: var(--rule-heavy) solid var(--ink);
+  }
+
+  @media (min-width: 768px) {
+    .doc {
+      padding: var(--space-12) clamp(var(--space-8), 8vw, var(--space-16));
+    }
+  }
+
+  .doc__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    padding-bottom: var(--space-3);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .doc__brand {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .doc__ccv {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-1);
+    letter-spacing: var(--track-poster);
+  }
+
+  .doc__org {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-ui);
+    color: var(--ink-soft);
+    max-width: 24ch;
+  }
+
+  .doc__ref {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .doc__title {
+    font-family: var(--font-text);
+    font-weight: var(--w-body-strong);
+    font-size: var(--step-3);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    max-width: 24ch;
+    margin-block: var(--space-6) var(--space-4);
+  }
+
+  .doc__meta {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-4);
+    padding-block: var(--space-3);
+    border-block: var(--hairline) solid var(--line-soft);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    max-width: 34rem;
+  }
+
+  .doc__meta dt {
+    color: var(--ink-mute);
+  }
+
+  .doc__meta dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .doc__body {
+    margin-block: var(--space-8);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink);
+    max-width: var(--measure);
+  }
+
+  .doc__body :global(h2) {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-1);
+    line-height: var(--lh-title);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-2);
+  }
+
+  .doc__body :global(p + p) {
+    margin-top: var(--space-4);
+  }
+
+  .doc__changes {
+    max-width: var(--measure);
+    padding-top: var(--space-4);
+    border-top: var(--rule) solid var(--ink);
+  }
+
+  .doc__changes-title {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .doc__changes-list {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .doc__changes-list li {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 9rem) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+  }
+
+  @media (max-width: 599px) {
+    .doc__changes-list li {
+      grid-template-columns: 3rem minmax(0, 1fr);
+    }
+
+    .doc__what {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .doc__version {
+    font-weight: var(--w-semi);
+  }
+
+  .doc__when {
+    color: var(--ink-mute);
+  }
+
+  .doc__what {
+    color: var(--ink-soft);
+  }
+
+  .doc__no-changes {
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+
+  .doc__changes-note {
+    margin-top: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .doc__foot {
+    margin-top: var(--space-8);
+    padding-top: var(--space-3);
+    border-top: var(--hairline) solid var(--line-soft);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .doc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    padding-bottom: var(--section-m);
+  }
+
+  .doc-actions__hint {
+    flex-basis: 100%;
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  /* El número de referencia es un dato tabular que se cita: con `tabular-nums`
+     y tracking de sello, «003/2026» se separa en «0 0 3 / 2 0 2 6» al
+     imprimir (cada cifra ocupa el mismo ancho y el tracking lo abre). En el
+     papel se lee de un tirón: sin tracking del sello. */
+  .doc__ref strong {
+    letter-spacing: 0;
+  }
+
+  /* --- IMPRESIÓN: A4, márgenes, sin cromo -------------------------------
+     Se oculta todo el cromo del sitio y se deja el documento. Los fondos
+     desaparecen (el papel ya es blanco) y el número queda impreso en el pie. */
+  @media print {
+    :global(.site-header),
+    :global(.site-footer),
+    :global(.status-bar),
+    :global(.urgency),
+    .doc-back,
+    .doc-actions {
+      display: none !important;
+    }
+
+    .doc {
+      margin: 0;
+      padding: 0;
+      background: none;
+      border-top: 0;
+    }
+
+    .doc__body {
+      max-width: none;
+    }
+
+    .doc__ref,
+    .doc__title {
+      color: black;
+    }
+
+    .doc__body :global(h2) {
+      break-after: avoid;
+    }
+
+    .doc__changes {
+      break-inside: avoid;
+    }
+  }
+</style>

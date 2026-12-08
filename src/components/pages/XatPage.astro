@@ -1,0 +1,201 @@
+---
+/**
+ * XAT IA — la página abre por la transparencia, no por el campo de texto.
+ *
+ * El aviso (Reglamento UE 2024/1689, art. 50.1) y el alcance cerrado están
+ * antes que el chat. A la derecha, el alcance escrito en lista: sirve para
+ * que nadie espere un asistente general.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import Container from "@/components/ui/Container.astro";
+import ChatIsland from "@/components/chat/ChatIsland.astro";
+import { t, pathFor } from "@/i18n/ui";
+import { getVagues } from "@/lib/content/vagues";
+import { getComunicats } from "@/lib/content/comunicats";
+import { computeHeroState, formatDateLabel, type VagaInput } from "@/lib/hero-state";
+import { RECENT_WINDOW_DAYS } from "@/config/site";
+import { PUNTS } from "@/data/punts";
+
+import type { Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+
+const vagues = await getVagues(lang);
+const comunicats = await getComunicats(lang);
+const input: VagaInput[] = vagues.map((v) => ({
+  id: v.slug,
+  status: v.status,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  title: v.title,
+  organiser: v.organiser,
+  verifiedAt: v.verifiedAt,
+}));
+const now = new Date();
+const hero = computeHeroState(now, input, { recentWindowDays: RECENT_WINDOW_DAYS });
+const next = vagues
+  .filter((v) => v.status !== "cancelada" && Date.parse(v.startsAt) > now.getTime())
+  .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+---
+
+<PageLayout
+  lang={lang}
+  title={`${d.xat.title} — CCV`}
+  description={d.xat.description}
+  route="xat"
+  heroState={hero}
+>
+  <header class="chat-head">
+    <Container>
+      <div class="chat-head__grid">
+        <div>
+          <p class="chat-head__num num" aria-hidden="true">04</p>
+          <h1 class="chat-head__title">{d.xat.h1}</h1>
+          <p class="chat-head__lead">{d.xat.lead}</p>
+        </div>
+
+        <aside class="chat-head__scope" aria-labelledby="scope-title">
+          <h2 id="scope-title" class="chat-head__scope-title">{d.xat.scopeTitle}</h2>
+          <ul>
+            {d.xat.scope.map((s) => <li>{s}</li>)}
+          </ul>
+          <p class="chat-head__out">{d.xat.outOfScope}</p>
+        </aside>
+      </div>
+    </Container>
+  </header>
+
+  <Container>
+    <ChatIsland
+      lang={lang}
+      data={{
+        nextDate: next ? formatDateLabel(lang, next.startsAt) : undefined,
+        lastNumber: comunicats[0]?.number,
+        point: PUNTS[0]?.name,
+        procedurePending: true,
+      }}
+    />
+
+    <p class="chat-foot">
+      <span>{d.xat.footNote}</span>
+      <a href={pathFor(lang, "contacte")}>{d.nav.items.contacte}</a>
+    </p>
+  </Container>
+</PageLayout>
+
+<style>
+  .chat-head {
+    padding-block: var(--space-8) var(--space-6);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+  }
+
+  .chat-head__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  @media (min-width: 1024px) {
+    .chat-head__grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: var(--space-12);
+      align-items: start;
+    }
+
+    .chat-head__scope {
+      border-left: var(--rule) solid var(--ink);
+      padding-left: var(--space-8);
+    }
+  }
+
+  .chat-head__num {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-2);
+    letter-spacing: var(--track-poster);
+    color: var(--ink-mute);
+    display: block;
+    margin-bottom: var(--space-1);
+  }
+
+  .chat-head__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-3);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+  }
+
+  .chat-head__lead {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
+    margin-top: var(--space-2);
+  }
+
+  .chat-head__scope-title {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    padding-bottom: var(--space-2);
+    border-bottom: var(--hairline) solid var(--line-soft);
+    margin-bottom: var(--space-3);
+  }
+
+  .chat-head__scope ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+  }
+
+  .chat-head__scope li {
+    padding-left: var(--space-4);
+    position: relative;
+  }
+
+  .chat-head__scope li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 6px;
+    height: 6px;
+    background: var(--ink);
+  }
+
+  .chat-head__out {
+    margin-top: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+    border-top: var(--hairline) dashed var(--line-soft);
+    padding-top: var(--space-2);
+  }
+
+  .chat-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-6) var(--section-m);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+</style>

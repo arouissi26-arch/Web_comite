@@ -4,5 +4,7 @@ User-agent: *
 Allow: /
 Disallow: /ca/_sistema/
 Disallow: /es/_sistema/
+# La simulación de estados no existe en producción, pero por si acaso:
+Disallow: /ca/simulacio/
 
-# Las páginas reales se publican en /ca/ y /es/.
+Sitemap: https://ccv.example.org/sitemap.xml

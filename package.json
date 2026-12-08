@@ -16,23 +16,31 @@
     "check:tokens": "node scripts/check-tokens.mjs",
     "test:css": "node scripts/check-tokens.mjs --only-css",
     "shots": "node scripts/shots.mjs",
-    "ci": "npm run check:tokens && npm run lint && npm run typecheck && npm run build && npm run budget",
+    "ci": "npm run check:tokens && npm run check:content && npm run check && npm run test && npm run build && npm run check:budget",
     "og": "node scripts/og.mjs",
     "budget": "node scripts/check-budget.mjs",
-    "a11y": "node scripts/check-a11y.mjs"
+    "a11y": "node scripts/check-a11y.mjs",
+    "build:sim": "CCV_SIM=on astro build",
+    "test": "vitest run",
+    "check:content": "node scripts/check-content.mjs",
+    "check": "astro check",
+    "check:budget": "node scripts/check-budget.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
-    "astro": "^7.4.14"
+    "astro": "^7.4.14",
+    "leaflet": "^1.9.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.5",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
     "playwright": "^1.65.2",
     "prettier": "^3.6.2",
     "prettier-plugin-astro": "^0.14.1",
     "typescript": "^5.9.3",
+    "vitest": "^3.2.7",
     "wait-on": "^8.0.1"
   }
 }

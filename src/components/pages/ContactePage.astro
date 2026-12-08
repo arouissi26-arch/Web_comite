@@ -1,0 +1,188 @@
+---
+/**
+ * CONTACTE — correo genérico + formulario, dos columnas en escritorio.
+ *
+ * El correo real es una variable de entorno (`CCV_EMAIL`). Si no está, la
+ * página muestra «pendent de confirmar» en vez de inventar una bula.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import PageHead from "@/components/ui/PageHead.astro";
+import Container from "@/components/ui/Container.astro";
+import ContactForm from "@/components/forms/ContactForm.astro";
+import { t, pathFor } from "@/i18n/ui";
+import { SITE } from "@/config/site";
+import { getVagues } from "@/lib/content/vagues";
+import { computeHeroState, type VagaInput } from "@/lib/hero-state";
+import { RECENT_WINDOW_DAYS } from "@/config/site";
+
+import type { Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+const vagues = await getVagues(lang);
+const input: VagaInput[] = vagues.map((v) => ({
+  id: v.slug,
+  status: v.status,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  title: v.title,
+  organiser: v.organiser,
+  verifiedAt: v.verifiedAt,
+}));
+const hero = computeHeroState(new Date(), input, { recentWindowDays: RECENT_WINDOW_DAYS });
+---
+
+<PageLayout
+  lang={lang}
+  title={`${d.contacte.title} — CCV`}
+  description={d.contacte.description}
+  route="contacte"
+  heroState={hero}
+>
+  <PageHead lang={lang} num="05" title={d.contacte.title} lead={d.contacte.lead} />
+
+  <Container>
+    <div class="contact-grid">
+      <section class="contact-aside" aria-labelledby="mail-title">
+        <h2 id="mail-title" class="contact-aside__title">{d.contacte.emailTitle}</h2>
+        {
+          SITE.email ? (
+            <p class="contact-aside__mail">
+              <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+            </p>
+          ) : (
+            <p class="contact-aside__pending">
+              {d.footer.pendingEmail}
+              <span class="contact-aside__pending-note">
+                {lang === "ca"
+                  ? "La bústia genèrica ha d'estar creada i verificada per la comissió abans de publicar-la."
+                  : "El buzón genérico debe estar creado y verificado por la comisión antes de publicarlo."}
+              </span>
+            </p>
+          )
+        }
+        <p class="contact-aside__note">{d.contacte.emailNote}</p>
+
+        <h2 class="contact-aside__title contact-aside__title--spaced">{d.quiSom.title}</h2>
+        <p class="contact-aside__note" data-inline-link>
+          <a href={pathFor(lang, "quiSom")}>{d.quiSom.lead}</a>
+        </p>
+
+        <h2 class="contact-aside__title contact-aside__title--spaced">{d.footer.members}</h2>
+        {
+          SITE.showMembers ? (
+            <ul class="contact-aside__members">
+              {SITE.members.map((m) => (
+                <li>
+                  {m.name} <span>— {m.course}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="contact-aside__note">{d.contacte.membersHidden}</p>
+          )
+        }
+      </section>
+
+      <section class="contact-main" aria-labelledby="form-title">
+        <h2 id="form-title" class="contact-main__title">{d.contacte.formTitle}</h2>
+        <p class="contact-main__note">{d.contacte.formNote}</p>
+        <ContactForm lang={lang} />
+      </section>
+    </div>
+  </Container>
+</PageLayout>
+
+<style>
+  .contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-block: var(--space-8) var(--section-m);
+  }
+
+  @media (min-width: 1024px) {
+    .contact-grid {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+      gap: var(--space-16);
+      align-items: start;
+    }
+
+    .contact-aside {
+      border-right: var(--hairline) solid var(--line-soft);
+      padding-right: var(--space-8);
+    }
+  }
+
+  .contact-aside__title,
+  .contact-main__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .contact-aside__title--spaced {
+    margin-top: var(--space-8);
+  }
+
+  .contact-aside__mail {
+    margin-top: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    word-break: break-word;
+  }
+
+  .contact-aside__pending {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+
+  .contact-aside__pending-note {
+    display: block;
+    margin-top: var(--space-2);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .contact-aside__note {
+    margin-top: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+    max-width: 36ch;
+  }
+
+  .contact-aside__members {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-1);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+  }
+
+  .contact-aside__members span {
+    color: var(--ink-mute);
+  }
+
+  .contact-main__note {
+    margin-block: var(--space-2) var(--space-4);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+</style>

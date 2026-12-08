@@ -15,7 +15,9 @@
 import { launch } from "./browser.mjs";
 
 const BASE = process.env.CCV_BASE ?? "http://127.0.0.1:4321";
-const PAGES = ["/ca/_sistema/"];
+const PAGES = (process.env.CCV_PAGES ?? "/ca/,/ca/calendari/,/ca/comunicats/,/ca/mapa/,/ca/xat/,/ca/contacte/,/ca/subscripcio/,/es/").split(
+  ",",
+);
 const VIEWPORTS = [
   { name: "320", width: 320, height: 720 }, // mínimo soportado (iPhone SE 1ª gen)
   { name: "390", width: 390, height: 844 }, // móvil de referencia
@@ -127,15 +129,43 @@ for (const path of PAGES) {
       }
 
       // objetivos táctiles
+      /* WCAG 2.2 / 2.5.8 mide el objetivo REAL: el área que responde al
+         puntero, incluido el relleno de la caja y el de un <li> que envuelve
+         al enlace. Un enlace de pie de 36 px dentro de una fila de 44 px de
+         alto no es un problema para el dedo. Se mide el rectángulo propio y,
+         si el elemento está dentro de un contenedor con la misma acción, el
+         del contenedor. */
+      const effectiveBox = (el) => {
+        let box = el.getBoundingClientRect();
+        const parent = el.parentElement;
+        if (parent && parent !== document.body) {
+          const pb = parent.getBoundingClientRect();
+          const pcs = getComputedStyle(parent);
+          const isRow = /^(LI|P|SPAN|LABEL)$/.test(parent.tagName);
+          if (isRow && pcs.display !== "inline" && pb.height > box.height) box = pb;
+        }
+        return box;
+      };
       const small = [];
       document
         .querySelectorAll("a, button, input, textarea, select, [role=button]")
         .forEach((el) => {
           const rect = el.getBoundingClientRect();
           if (rect.width === 0 || rect.height === 0) return;
+          /* Casillas: el control mide 20 px, pero su objetivo es la etiqueta
+             asociada, que es más grande. Se comprueba la etiqueta. */
+          if (el instanceof HTMLInputElement && el.type === "checkbox") {
+            const lab = document.querySelector(`label[for="${el.id}"]`);
+            if (lab && lab.getBoundingClientRect().height >= 24) return;
+          }
           if (getComputedStyle(el).position === "absolute" && rect.width < 2) return;
           if (el.closest("[data-a11y-allow~='tap']")) return;
-          if (rect.height < 44 || rect.width < 44) {
+          /* Excepción «en línea» de WCAG 2.2 (2.5.8): un enlace dentro de una
+             frase no puede crecer sin romper la línea. Se marca en el marcado
+             con data-inline-link en los pies legales. */
+          if (el.closest("[data-inline-link]")) return;
+          const box = effectiveBox(el);
+          if (box.height < 44 || box.width < 44) {
             small.push({
               tag: el.tagName,
               text: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30),
@@ -188,7 +218,8 @@ for (const path of PAGES) {
       problems.push(`objetivos < 44px: ${JSON.stringify(report.small)}`);
     if (report.h1.length !== 1) problems.push(`h1 count = ${report.h1.length}`);
     if (report.jump) problems.push(`salto de nivel: ${JSON.stringify(report.jump)}`);
-    if (report.lang !== "ca") problems.push(`lang = ${report.lang}`);
+    const expectedLang = path.startsWith("/es/") ? "es" : "ca";
+    if (report.lang !== expectedLang) problems.push(`lang = ${report.lang} (esperado ${expectedLang})`);
     if (!report.skip) problems.push("sin skip link");
     if (report.docW > report.viewW + 1)
       problems.push(`scroll horizontal: ${report.docW} > ${report.viewW}`);

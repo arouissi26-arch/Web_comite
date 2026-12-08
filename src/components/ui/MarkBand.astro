@@ -20,9 +20,22 @@ interface Props {
   /** Para `block`: alineación del contenido. */
   as?: "span" | "div" | "p" | "strong";
   class?: string;
+  /**
+   * Una sola banda continua aunque el texto ocupe dos o tres líneas.
+   * `box-decoration-break: slice` no deja huecos entre cajas, pero deja sin
+   * banda el final de cada línea: se usa un degradado con paradas duras que
+   * alterna banda/aire en sincronía con el interlineado, que es lo que ve el
+   * ojo como «subrayado seguido». Se usa SOLO en la fecha del cartel.
+   */
+  inline?: boolean;
 }
 
-const { variant = "highlight", as: Tag = "span", class: className = "" } = Astro.props;
+const {
+  variant = "highlight",
+  as: Tag = "span",
+  class: className = "",
+  inline = false,
+} = Astro.props;
 ---
 
 {
@@ -33,7 +46,7 @@ const { variant = "highlight", as: Tag = "span", class: className = "" } = Astro
       <slot />
     </Tag>
   ) : (
-    <Tag class:list={["mark", className]}>
+    <Tag class:list={["mark", inline && "mark--inline", className]}>
       <slot />
     </Tag>
   )

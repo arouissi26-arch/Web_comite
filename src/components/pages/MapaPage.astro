@@ -1,0 +1,276 @@
+---
+/**
+ * MAPA — el mapa ocupa la cabecera de la página, a sangre.
+ *
+ * La lista de puntos va en paralelo (debajo en móvil, al lado en escritorio) y
+ * es la versión completa y accesible: si el mapa no carga, no falta nada.
+ * Leaflet solo existe aquí y se carga cuando el mapa entra en pantalla.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import Container from "@/components/ui/Container.astro";
+import ConcentrationMap from "@/components/map/ConcentrationMap.astro";
+import { t, pathFor } from "@/i18n/ui";
+import { PUNTS } from "@/data/punts";
+import { getVagues } from "@/lib/content/vagues";
+import { computeHeroState, type VagaInput } from "@/lib/hero-state";
+import { RECENT_WINDOW_DAYS } from "@/config/site";
+
+import type { Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+const vagues = await getVagues(lang);
+const input: VagaInput[] = vagues.map((v) => ({
+  id: v.slug,
+  status: v.status,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  title: v.title,
+  organiser: v.organiser,
+  verifiedAt: v.verifiedAt,
+}));
+const hero = computeHeroState(new Date(), input, { recentWindowDays: RECENT_WINDOW_DAYS });
+---
+
+<PageLayout
+  lang={lang}
+  title={`${d.mapa.title} — CCV`}
+  description={d.mapa.description}
+  route="mapa"
+  heroState={hero}
+>
+  <!-- Cabecera: el mapa ES la cabecera. A sangre, sin contenedor. -->
+  <header class="mapa-head">
+    <div class="mapa-head__title">
+      <Container>
+        <p class="mapa-head__num num" aria-hidden="true">03</p>
+        <h1 class="mapa-head__h1">{d.mapa.title}</h1>
+        <p class="mapa-head__lead">{d.mapa.lead}</p>
+      </Container>
+    </div>
+
+    <ConcentrationMap lang={lang} />
+  </header>
+
+  <Container>
+    <div class="mapa-grid">
+      <section class="mapa-list" aria-labelledby="llista-title">
+        <h2 id="llista-title" class="mapa-list__title">{d.mapa.listTitle}</h2>
+        {
+          PUNTS.length === 0 ? (
+            <p class="mapa-empty">{d.mapa.empty}</p>
+          ) : (
+            <ol class="mapa-points">
+              {PUNTS.map((p, i) => (
+                <li class="mapa-point" id={`punt-${p.id}`}>
+                  <span class="mapa-point__num num" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div class="mapa-point__body">
+                    <h3 class="mapa-point__name">{p.name}</h3>
+                    <dl class="mapa-point__data">
+                      <dt>{d.mapa.address}</dt>
+                      <dd>{p.address}</dd>
+                      <dt>{d.mapa.directions}</dt>
+                      <dd>
+                        <a
+                          data-inline-link
+                          href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=18/${p.lat}/${p.lng}`}
+                          rel="noopener"
+                          data-inline-link
+                        >
+                          {p.lat.toFixed(5)}, {p.lng.toFixed(5)}
+                        </a>
+                      </dd>
+                    </dl>
+                    {!p.confirmed && <p class="mapa-point__pending">{d.mapa.pendingCoords}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )
+        }
+
+        <p class="mapa-note">{d.mapa.tilesNote}</p>
+        <p class="mapa-note mapa-note--js">{d.mapa.jsNote}</p>
+      </section>
+
+      <aside class="mapa-aside">
+        <h2 class="mapa-aside__title">{d.mapa.forStrike}</h2>
+        <ul class="mapa-aside__list">
+          {
+            vagues
+              .filter((v) => v.pointId)
+              .map((v) => (
+                <li>
+                  <a href={`${pathFor(lang, "calendari")}#${v.slug}`}>{v.title}</a>
+                </li>
+              ))
+          }
+        </ul>
+        <p class="mapa-note">{d.common.pendingData}</p>
+      </aside>
+    </div>
+  </Container>
+</PageLayout>
+
+<style>
+  .mapa-head {
+    border-bottom: 0;
+  }
+
+  .mapa-head__title {
+    padding-block: var(--space-8) var(--space-4);
+  }
+
+  .mapa-head__num {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-1);
+    letter-spacing: var(--track-poster);
+    color: var(--ink-mute);
+    display: block;
+    margin-bottom: var(--space-1);
+  }
+
+  .mapa-head__h1 {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-3);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+    max-width: 18ch;
+  }
+
+  .mapa-head__lead {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
+    margin-top: var(--space-2);
+  }
+
+  .mapa-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-block: var(--space-8) var(--section-m);
+  }
+
+  @media (min-width: 1024px) {
+    .mapa-grid {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-12);
+    }
+  }
+
+  .mapa-list__title,
+  .mapa-aside__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule) solid var(--ink);
+    margin-bottom: var(--space-3);
+  }
+
+  .mapa-points {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mapa-point {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: var(--hairline) solid var(--line-soft);
+  }
+
+  .mapa-point__num {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-1);
+    letter-spacing: var(--track-poster);
+    color: var(--ink);
+  }
+
+  .mapa-point__name {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-size: var(--step-0);
+    line-height: var(--lh-ui);
+    margin-bottom: var(--space-1);
+  }
+
+  .mapa-point__data {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+  }
+
+  .mapa-point__data dt {
+    color: var(--ink-mute);
+  }
+
+  .mapa-point__data dd {
+    margin: 0;
+  }
+
+  .mapa-point__pending {
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+    border-left: var(--rule) solid var(--line-soft);
+    padding-left: var(--space-2);
+  }
+
+  .mapa-note {
+    margin-top: var(--space-4);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    line-height: var(--lh-ui);
+    color: var(--ink-mute);
+  }
+
+  .mapa-note--js {
+    margin-top: var(--space-2);
+  }
+
+  .mapa-aside__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+  }
+
+  .mapa-aside__list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    color: var(--ink);
+  }
+
+  .mapa-empty {
+    font-family: var(--font-display);
+    color: var(--ink-mute);
+  }
+</style>

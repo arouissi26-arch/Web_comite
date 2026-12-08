@@ -1,0 +1,281 @@
+---
+/**
+ * ContactForm — formulario de contacto con validación accesible.
+ *
+ * - La etiqueta es visible y el error se asocia al campo (aria-describedby,
+ *   aria-invalid) y se anuncia en un resumen al principio del formulario.
+ * - No guarda nada: el envío es un mock que se puede sustituir por el servicio
+ *   real sin tocar el marcado.
+ * - Sin `required` nativo: se valida a mano para poder explicar el error en el
+ *   idioma de la página (el mensaje nativo del navegador no está traducido).
+ */
+import Field from "@/components/ui/Field.astro";
+import type { Lang } from "@/i18n/ui";
+import { t, pathFor } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+---
+
+<form class="contact-form" data-contact novalidate>
+  <p class="contact-form__summary" data-contact-summary hidden role="alert"></p>
+
+  <Field
+    id="contact-name"
+    label={d.contacte.name}
+    name="name"
+    required
+    hint={d.contacte.nameHint}
+    autocomplete="name"
+  />
+  <Field
+    id="contact-email"
+    label={d.contacte.email}
+    type="email"
+    name="email"
+    required
+    hint={d.contacte.emailHint}
+    autocomplete="email"
+    placeholder={lang === "ca" ? "nom@example.cat" : "nombre@ejemplo.es"}
+  />
+  <Field
+    id="contact-course"
+    label={d.contacte.course}
+    name="course"
+    required
+    hint={d.contacte.courseHint}
+  />
+
+  <div class="contact-form__field">
+    <label class="contact-form__label" for="contact-message">{d.contacte.message}</label>
+    <p class="contact-form__hint" id="contact-message-hint">{d.contacte.messageHint}</p>
+    <textarea
+      class="contact-form__textarea"
+      id="contact-message"
+      name="message"
+      rows="5"
+      required
+      aria-describedby="contact-message-hint"
+      data-field="message"></textarea>
+  </div>
+
+  <div class="contact-form__check">
+    <input type="checkbox" id="contact-consent" name="consent" required data-field="consent" />
+    <label for="contact-consent">{d.contacte.consent}</label>
+  </div>
+
+  <div class="contact-form__actions">
+    <button class="btn" type="submit">{d.contacte.submit}</button>
+    <a class="btn btn--link" href={pathFor(lang, "privacitat")}>{d.legal.privacitatTitle}</a>
+  </div>
+
+  <p class="contact-form__status" role="status" data-contact-status></p>
+  <p class="contact-form__note">{d.contacte.formNote}</p>
+</form>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("[data-contact]");
+  if (form) {
+    const summary = form.querySelector<HTMLElement>("[data-contact-summary]");
+    const status = form.querySelector<HTMLElement>("[data-contact-status]");
+    const lang = document.documentElement.lang === "es" ? "es" : "ca";
+    const msgs = {
+      ca: {
+        required: "Camp obligatori",
+        course: "Indica el curs: ESO o Batxillerat.",
+        email: "Escriu un correu vàlid.",
+        consent: "Cal acceptar l'avís de privacitat per enviar el missatge.",
+        sending: "Enviant…",
+        sent: "Missatge preparat. Aquesta versió de prova no l'ha enviat enlloc.",
+        summary: (n: number) => `Hi ha ${n} camps per revisar.`,
+      },
+      es: {
+        required: "Campo obligatorio",
+        course: "Indica el curso: ESO o Bachillerato.",
+        email: "Escribe un correo válido.",
+        consent: "Hay que aceptar el aviso de privacidad para enviar el mensaje.",
+        sending: "Enviando…",
+        sent: "Mensaje preparado. Esta versión de prueba no lo ha enviado a ninguna parte.",
+        summary: (n: number) => `Hay ${n} campos que revisar.`,
+      },
+    }[lang];
+
+    const errorFor = (name: string): string => {
+      if (name === "course") return msgs.course;
+      if (name === "email") return msgs.email;
+      if (name === "consent") return msgs.consent;
+      return msgs.required;
+    };
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (status) status.textContent = "";
+
+      // Limpiar errores anteriores.
+      form.querySelectorAll("[aria-invalid]").forEach((el) => {
+        el.removeAttribute("aria-invalid");
+        el.removeAttribute("aria-describedby");
+      });
+      form.querySelectorAll("[data-error]").forEach((el) => el.remove());
+
+      const problems: { el: HTMLElement; msg: string }[] = [];
+      const check = (el: HTMLInputElement | HTMLTextAreaElement | null, name: string) => {
+        if (!el) return;
+        const isBox = el instanceof HTMLInputElement && el.type === "checkbox";
+        const isEmail = el instanceof HTMLInputElement && el.type === "email";
+        const val = isBox ? "" : el.value.trim();
+        const bad = isBox
+          ? !(el as HTMLInputElement).checked
+          : isEmail
+            ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)
+            : val === "";
+        if (bad) problems.push({ el, msg: errorFor(name) });
+      };
+      check(form.querySelector<HTMLInputElement>('[name="name"]'), "name");
+      check(form.querySelector<HTMLInputElement>('[name="email"]'), "email");
+      check(form.querySelector<HTMLInputElement>('[name="course"]'), "course");
+      check(form.querySelector<HTMLTextAreaElement>('[name="message"]'), "message");
+      check(form.querySelector<HTMLInputElement>('[name="consent"]'), "consent");
+
+      if (problems.length > 0) {
+        problems.forEach(({ el, msg }, i) => {
+          const id = `contact-error-${i}`;
+          el.setAttribute("aria-invalid", "true");
+          el.setAttribute("aria-describedby", id);
+          const p = document.createElement("p");
+          p.id = id;
+          p.dataset.error = "1";
+          p.className = "contact-form__error";
+          p.textContent = `✕ ${msg}`;
+          el.closest(".field, .contact-form__field, .contact-form__check")?.append(p);
+        });
+        if (summary) {
+          summary.hidden = false;
+          summary.textContent = msgs.summary(problems.length);
+        }
+        problems[0]?.el.focus();
+        return;
+      }
+
+      if (summary) summary.hidden = true;
+      if (status) status.textContent = msgs.sending;
+      // Mock: no hay backend. Si lo hubiera, aquí iría el POST.
+      await new Promise((r) => setTimeout(r, 400));
+      if (status) status.textContent = msgs.sent;
+      form.dataset.state = "sent";
+    });
+  }
+</script>
+
+<style>
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .contact-form__summary {
+    border-left: var(--rule) solid var(--alert-deep);
+    padding-left: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--alert-deep);
+  }
+
+  .contact-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .contact-form__label {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-ui);
+  }
+
+  .contact-form__hint {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .contact-form__textarea {
+    min-height: 8rem;
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper-sunk);
+    border: var(--hairline) solid var(--border-input);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    line-height: var(--lh-ui);
+    color: var(--ink);
+    resize: vertical;
+  }
+
+  .contact-form__textarea:focus-visible {
+    outline: var(--focus-ring-w) solid var(--focus-on-paper);
+    outline-offset: var(--focus-ring-offset);
+    border-color: var(--ink);
+  }
+
+  .contact-form__textarea[aria-invalid="true"] {
+    border-color: var(--alert-deep);
+    border-width: var(--rule);
+  }
+
+  .contact-form__check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-height: var(--tap);
+  }
+
+  .contact-form__check input {
+    inline-size: 20px;
+    block-size: 20px;
+    margin-top: 0.2em;
+    accent-color: var(--ink);
+    flex: none;
+  }
+
+  .contact-form__check label {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+  }
+
+  .contact-form__error {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--alert-deep);
+  }
+
+  .contact-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+    margin-top: var(--space-2);
+  }
+
+  .contact-form__status {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    min-height: 1.25em;
+  }
+
+  .contact-form__note {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+    border-top: var(--hairline) dashed var(--line-soft);
+    padding-top: var(--space-2);
+  }
+</style>

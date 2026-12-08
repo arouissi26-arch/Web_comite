@@ -1,0 +1,216 @@
+---
+/**
+ * QUI SOM — el propòsit verbatim, los límites y los miembros.
+ *
+ * La lista de miembros SOLO se publica si `SITE.showMembers` (CCV_MEMBERS=on),
+ * es decir, si las seis personas han autorizado aparecer. Si no, se explica
+ * por qué no está, en vez de dejar un hueco.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import PageHead from "@/components/ui/PageHead.astro";
+import Container from "@/components/ui/Container.astro";
+import MarkBand from "@/components/ui/MarkBand.astro";
+import { t, pathFor } from "@/i18n/ui";
+import { SITE } from "@/config/site";
+import { getVagues } from "@/lib/content/vagues";
+import { computeHeroState, type VagaInput } from "@/lib/hero-state";
+import { RECENT_WINDOW_DAYS } from "@/config/site";
+
+import type { Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+const vagues = await getVagues(lang);
+const input: VagaInput[] = vagues.map((v) => ({
+  id: v.slug,
+  status: v.status,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  title: v.title,
+  organiser: v.organiser,
+  verifiedAt: v.verifiedAt,
+}));
+const hero = computeHeroState(new Date(), input, { recentWindowDays: RECENT_WINDOW_DAYS });
+---
+
+<PageLayout
+  lang={lang}
+  title={`${d.quiSom.title} — CCV`}
+  description={d.quiSom.description}
+  route="quiSom"
+  heroState={hero}
+  footerInverted
+>
+  <PageHead lang={lang} num="07" title={d.quiSom.h1} lead={d.quiSom.lead} />
+
+  <Container>
+    <div class="qs-grid">
+      <section class="qs-main">
+        <h2 class="qs-h2">{d.quiSom.purposeTitle}</h2>
+        <p class="qs-purpose">{d.home.purpose}</p>
+
+        <h2 class="qs-h2 qs-h2--spaced">{d.quiSom.processTitle}</h2>
+        <p class="qs-body">{d.home.purposeProcess}</p>
+
+        <h2 class="qs-h2 qs-h2--spaced">{d.home.neutralityTitle}</h2>
+        <p class="qs-body">{d.home.neutrality}</p>
+
+        <h2 class="qs-h2 qs-h2--spaced">{d.quiSom.membersTitle}</h2>
+        {
+          SITE.showMembers ? (
+            <ul class="qs-members">
+              {SITE.members.map((m) => (
+                <li>
+                  <span class="qs-members__name">{m.name}</span>
+                  <span class="qs-members__course">— {m.course}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="qs-hidden">{d.contacte.membersHidden}</p>
+          )
+        }
+      </section>
+
+      <aside class="qs-aside" aria-labelledby="mandate-title">
+        <h2 id="mandate-title" class="qs-h2">{d.quiSom.mandateTitle}</h2>
+        <ol class="qs-mandate">
+          {
+            d.quiSom.mandate.map((m, i) => (
+              <li>
+                <span class="qs-mandate__num num" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span>{m}</span>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="qs-contact">
+          <MarkBand variant="highlight">{d.footer.emailLabel}</MarkBand>
+          <a href={pathFor(lang, "contacte")}>{d.nav.items.contacte}</a>
+        </p>
+      </aside>
+    </div>
+  </Container>
+</PageLayout>
+
+<style>
+  .qs-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-block: var(--space-8) var(--section-m);
+  }
+
+  @media (min-width: 1024px) {
+    .qs-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: var(--space-16);
+      align-items: start;
+    }
+
+    .qs-aside {
+      border-left: var(--rule) solid var(--ink);
+      padding-left: var(--space-8);
+    }
+  }
+
+  .qs-h2 {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .qs-h2--spaced {
+    margin-top: var(--space-8);
+  }
+
+  .qs-purpose {
+    margin-top: var(--space-4);
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+    line-height: 1.4;
+    color: var(--ink);
+    max-width: 38ch;
+    text-wrap: pretty;
+  }
+
+  .qs-body {
+    margin-top: var(--space-3);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+    text-wrap: pretty;
+  }
+
+  .qs-members {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+  }
+
+  .qs-members__course {
+    color: var(--ink-mute);
+  }
+
+  .qs-hidden {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: 44ch;
+  }
+
+  .qs-mandate {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+  }
+
+  .qs-mandate li {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--hairline) solid var(--line-soft);
+  }
+
+  .qs-mandate__num {
+    color: var(--ink-mute);
+    font-weight: var(--w-semi);
+  }
+
+  .qs-contact {
+    margin-top: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+  }
+</style>

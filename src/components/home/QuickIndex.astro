@@ -1,0 +1,192 @@
+---
+/**
+ * QuickIndex — el «en un cop d'ull» de la home.
+ *
+ * NO son tarjetas: es una lista de registro a ancho completo. Cada fila es un
+ * enlace entero (≥56 px), separada por reglas de 1 px, con un dato vivo a la
+ * derecha. La numeración 01–05 es la misma que la de los comunicados.
+ */
+import type { Lang } from "@/i18n/ui";
+
+interface Row {
+  num: string;
+  label: string;
+  value: string;
+  href: string;
+  /** Cifra que se subraya con banda de marcador (solo una fila la lleva). */
+  mark?: boolean;
+  note?: string;
+}
+
+interface Props {
+  lang: Lang;
+  rows: Row[];
+  title: string;
+  note?: string;
+}
+
+const { rows, title, note } = Astro.props;
+---
+
+<section class="index-block" aria-labelledby="index-title">
+  <div class="index-block__head">
+    <h2 id="index-title" class="index-block__title">{title}</h2>
+    {note && <p class="meta index-block__note">{note}</p>}
+  </div>
+
+  <ol class="index-list">
+    {
+      rows.map((row) => (
+        <li>
+          <a class="index-row" href={row.href}>
+            <span class="index-row__num num" aria-hidden="true">
+              {row.num}
+            </span>
+            <span class="index-row__label">{row.label}</span>
+            <span class:list={["index-row__value", row.mark && "index-row__value--marked"]}>
+              {row.value}
+            </span>
+            <span class="index-row__arrow" aria-hidden="true">
+              →
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .index-block {
+    padding-block: var(--section-m);
+  }
+
+  .index-block__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    padding-bottom: var(--space-3);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+  }
+
+  .index-block__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+  }
+
+  .index-block__note {
+    color: var(--ink-mute);
+    margin: 0;
+  }
+
+  .index-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .index-row {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "num label"
+      ".   value";
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    min-height: 56px;
+    padding-block: var(--space-3);
+    border-bottom: var(--hairline) solid var(--line-soft);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  /* Desktop: número · etiqueta · dato · flecha en una sola línea. */
+  @media (min-width: 768px) {
+    .index-row {
+      grid-template-columns: 3.5rem minmax(0, 1fr) auto auto;
+      grid-template-areas: "num label value arrow";
+      align-items: center;
+      gap: var(--space-4);
+    }
+  }
+
+  .index-row:hover {
+    background: var(--paper-sunk);
+  }
+
+  .index-row:hover .index-row__label {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.14em;
+  }
+
+  .index-row__num {
+    grid-area: num;
+    font-size: var(--step--1);
+    font-weight: var(--w-semi);
+    color: var(--ink-mute);
+    align-self: start;
+  }
+
+  @media (min-width: 768px) {
+    .index-row__num {
+      font-size: var(--step-1);
+      color: var(--ink);
+      align-self: center;
+    }
+  }
+
+  .index-row__label {
+    grid-area: label;
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-stretch: var(--stretch-ui);
+    font-size: var(--step-0);
+    line-height: var(--lh-ui);
+  }
+
+  .index-row__value {
+    grid-area: value;
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 768px) {
+    .index-row__value {
+      text-align: right;
+    }
+  }
+
+  .index-row__value--marked {
+    color: var(--ink);
+    font-weight: var(--w-semi);
+    background-image: linear-gradient(var(--mark), var(--mark));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 100% 0.22em;
+    padding-bottom: 0.1em;
+  }
+
+  /* La flecha solo aparece donde cabe en la misma línea. En móvil el enlace
+     ya se reconoce por la fila completa; una flecha suelta sería ruido. */
+  .index-row__arrow {
+    display: none;
+    grid-area: arrow;
+    justify-self: end;
+    color: var(--ink-mute);
+  }
+
+  @media (min-width: 768px) {
+    .index-row__arrow {
+      display: block;
+    }
+  }
+</style>

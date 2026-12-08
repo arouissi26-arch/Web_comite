@@ -4,6 +4,9 @@ export default defineConfig({
   site: "https://ccv.example.org",
   output: "static",
   build: { inlineStylesheets: "auto" },
+  /* La barra de herramientas de desarrollo se planta encima del contenido en
+     las capturas de revisión: fuera. No afecta a producción. */
+  devToolbar: { enabled: false },
   vite: {
     server: { host: "0.0.0.0", allowedHosts: true },
   },

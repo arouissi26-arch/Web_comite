@@ -1,0 +1,144 @@
+---
+/**
+ * LegalPage — armazón común de las páginas legales.
+ *
+ * Todas abren igual (es lo correcto en páginas de servicio, no de contenido)
+ * y llevan el sello de ESBORRANY mientras el texto no sea definitivo.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import PageHead from "@/components/ui/PageHead.astro";
+import Container from "@/components/ui/Container.astro";
+import { t, pathFor, type Lang, type RouteKey } from "@/i18n/ui";
+import { SITE } from "@/config/site";
+
+interface Section {
+  title: string;
+  body: string[];
+  pending?: boolean;
+}
+
+interface Props {
+  lang: Lang;
+  route: RouteKey;
+  title: string;
+  sections: Section[];
+  draft?: boolean;
+}
+
+const { lang, route, title, sections, draft = false } = Astro.props;
+const d = t(lang);
+---
+
+<PageLayout lang={lang} title={`${title} — CCV`} description={title} route={route}>
+  <PageHead lang={lang} num="—" title={title} />
+
+  <Container>
+    {
+      draft && (
+        <aside class="legal-draft" aria-label={d.legal.draft}>
+          <p class="legal-draft__badge">{d.legal.draft}</p>
+          <p class="legal-draft__text">{d.legal.draftNote}</p>
+        </aside>
+      )
+    }
+
+    <div class="legal">
+      {
+        sections.map((s) => (
+          <section class="legal__section">
+            <h2 class="legal__title">{s.title}</h2>
+            {s.body.map((p) => (
+              <p class="legal__p">{p}</p>
+            ))}
+            {s.pending && <p class="legal__pending">{d.common.pending}</p>}
+          </section>
+        ))
+      }
+    </div>
+
+    <p class="legal__foot">
+      <a href={pathFor(lang, "registre")}>{d.footer.registry}</a>
+      <span aria-hidden="true"> · </span>
+      <span class="num">{SITE.lastReviewed}</span>
+    </p>
+  </Container>
+</PageLayout>
+
+<style>
+  .legal-draft {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    margin-block: var(--space-6) 0;
+    padding: var(--space-3);
+    background: var(--paper-sunk);
+    border-left: var(--rule-heavy) solid var(--alert-deep);
+  }
+
+  .legal-draft__badge {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--alert-deep);
+    white-space: nowrap;
+  }
+
+  .legal-draft__text {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+  }
+
+  .legal {
+    padding-block: var(--space-8) var(--space-8);
+    max-width: var(--measure);
+  }
+
+  .legal__section + .legal__section {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: var(--hairline) solid var(--line-soft);
+  }
+
+  .legal__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step-0);
+    line-height: var(--lh-ui);
+    margin-bottom: var(--space-2);
+  }
+
+  .legal__p {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+  }
+
+  .legal__p + .legal__p {
+    margin-top: var(--space-3);
+  }
+
+  .legal__pending {
+    margin-top: var(--space-2);
+    display: inline-block;
+    padding: 0.15em 0.4em;
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .legal__foot {
+    padding-block: var(--space-4) var(--section-m);
+    border-top: var(--hairline) solid var(--line-soft);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+</style>

@@ -1,0 +1,117 @@
+---
+/**
+ * HomeBody — el cuerpo de la home, sin layout.
+ *
+ * Se separa de la página para poder reutilizarlo en la ruta de simulación de
+ * estados (`/ca/simulacio/[estat]/`, solo en desarrollo) sin duplicar maquetas.
+ */
+import StatusPoster from "@/components/poster/StatusPoster.astro";
+import Container from "@/components/ui/Container.astro";
+import QuickIndex from "@/components/home/QuickIndex.astro";
+import ReleaseSheet from "@/components/home/ReleaseSheet.astro";
+import PurposeBlock from "@/components/home/PurposeBlock.astro";
+import SubscribeShort from "@/components/home/SubscribeShort.astro";
+import { t, pathFor, type Lang } from "@/i18n/ui";
+import { getVagues } from "@/lib/content/vagues";
+import { getComunicats } from "@/lib/content/comunicats";
+import {
+  computeHeroState,
+  formatDateLabel,
+  type HeroState,
+  type VagaInput,
+} from "@/lib/hero-state";
+import { RECENT_WINDOW_DAYS } from "@/config/site";
+import { PUNTS } from "@/data/punts";
+
+interface Props {
+  lang: Lang;
+  /** Instante de referencia. Solo la simulación pasa uno distinto. */
+  now?: Date;
+  /** Estado forzado (simulación). Si falta, se calcula. */
+  state?: HeroState;
+}
+
+const { lang, now = new Date(), state: forced } = Astro.props;
+const d = t(lang);
+
+const vagues = await getVagues(lang);
+const comunicats = await getComunicats(lang);
+
+const input: VagaInput[] = vagues.map((v) => ({
+  id: v.slug,
+  status: v.status,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  title: v.title,
+  organiser: v.organiser,
+  verifiedAt: v.verifiedAt,
+  releaseNumber: v.releaseNumber,
+}));
+
+const state = forced ?? computeHeroState(now, input, { recentWindowDays: RECENT_WINDOW_DAYS });
+
+const last = comunicats[0];
+const nextVaga = vagues
+  .filter((v) => v.status !== "cancelada" && Date.parse(v.startsAt) > now.getTime())
+  .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+
+const example = vagues.some((v) => v.example) || comunicats.some((c) => c.example);
+
+const rows = [
+  {
+    num: "01",
+    label: d.home.index.next,
+    value: nextVaga ? formatDateLabel(lang, nextVaga.startsAt) : d.home.indexNone,
+    href: pathFor(lang, "calendari"),
+    mark: Boolean(nextVaga),
+  },
+  {
+    num: "02",
+    label: d.home.index.lastRelease,
+    value: last ? `${d.release.label} ${String(last.number).padStart(3, "0")}` : d.home.indexNone,
+    href: pathFor(lang, "comunicats"),
+  },
+  {
+    num: "03",
+    label: d.home.index.mapPoint,
+    value: PUNTS[0]?.name ?? d.home.indexNone,
+    href: pathFor(lang, "mapa"),
+  },
+  {
+    num: "04",
+    label: d.home.index.procedure,
+    value: d.home.indexProcedureValue,
+    href: `${pathFor(lang, "calendari")}#procediment`,
+  },
+  {
+    num: "05",
+    label: d.home.index.subscribe,
+    value: d.home.indexSubscribeValue,
+    href: pathFor(lang, "subscripcio"),
+  },
+];
+---
+
+<StatusPoster lang={lang} state={state} titleLevel={1} live example={example} />
+
+<!-- Datos para la isla: el estado se recalcula cada minuto en cliente con la
+     misma función pura. Solo se serializa lo imprescindible. -->
+<script type="application/json" data-hero-data set:html={JSON.stringify({ vagues: input })} />
+
+<Container>
+  <QuickIndex lang={lang} rows={rows} title={d.home.indexTitle} note={d.home.indexNote} />
+  <ReleaseSheet
+    lang={lang}
+    comunicat={last}
+    title={d.home.lastReleaseTitle}
+    note={d.home.lastReleaseNote}
+  />
+</Container>
+
+<PurposeBlock lang={lang} purpose={d.home.purpose} process={d.home.purposeProcess} />
+
+<SubscribeShort lang={lang} />
+
+<script>
+  import "@/scripts/hero.ts";
+</script>

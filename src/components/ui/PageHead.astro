@@ -1,0 +1,102 @@
+---
+/**
+ * PageHead — la apertura de una página interior.
+ *
+ * Cada interior abre distinto (lo pide el brief), así que este componente
+ * resuelve solo lo común: número de sección, h1, entradilla y filete. La
+ * composición concreta (fecha grande, mapa a sangre, documento A4) la pone
+ * cada página.
+ */
+import Container from "@/components/ui/Container.astro";
+import type { Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  num: string;
+  title: string;
+  lead?: string;
+  /** Texto pequeño a la derecha del título (conteo, filtro, fecha). */
+  aside?: string;
+  /** Sin contenedor: la página pinta su propia caja. */
+  bleed?: boolean;
+}
+
+const { lang, num, title, lead, aside, bleed = false } = Astro.props;
+---
+
+<header class:list={["page-head", bleed && "page-head--bleed"]} data-lang={lang}>
+  <Container>
+    <div class="page-head__grid">
+      <span class="page-head__num num" aria-hidden="true">{num}</span>
+      <div class="page-head__text">
+        <h1 class="page-head__title">{title}</h1>
+        {lead && <p class="page-head__lead">{lead}</p>}
+      </div>
+      {aside && <p class="page-head__aside meta">{aside}</p>}
+    </div>
+  </Container>
+</header>
+
+<style>
+  .page-head {
+    padding-block: var(--section-s) var(--space-4);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+  }
+
+  .page-head__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+    align-items: baseline;
+  }
+
+  @media (min-width: 768px) {
+    .page-head__grid {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-6);
+    }
+  }
+
+  /* El número se apoya en la línea del título, no en la del sumario: si cae
+     abajo, se lee como si perteneciera al párrafo. */
+  .page-head__num {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-3);
+    line-height: 0.78;
+    letter-spacing: var(--track-poster);
+    color: var(--ink-mute);
+  }
+
+  .page-head__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-3);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+    text-wrap: balance;
+  }
+
+  .page-head__lead {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
+    margin-top: var(--space-2);
+  }
+
+  .page-head__aside {
+    margin: 0;
+    align-self: end;
+    text-align: right;
+  }
+
+  @media (max-width: 767px) {
+    .page-head__aside {
+      text-align: left;
+    }
+  }
+</style>

@@ -1,0 +1,14 @@
+---
+/** Ficha de comunicado en castellano. Maqueta: `components/pages/ComunicatDocPage`. */
+import ComunicatDocPage from "@/components/pages/ComunicatDocPage.astro";
+import { getComunicats } from "@/lib/content/comunicats";
+
+export async function getStaticPaths() {
+  const all = await getComunicats("es");
+  return all.map((c) => ({ params: { number: String(c.number) } }));
+}
+
+const number = Number(Astro.params.number);
+---
+
+<ComunicatDocPage lang="es" number={number} />

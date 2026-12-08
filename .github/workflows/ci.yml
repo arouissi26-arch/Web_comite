@@ -30,11 +30,17 @@ jobs:
       - name: Tokens y contraste
         run: npm run check:tokens
 
+      - name: Contenido (numeración, registro de cambios, traducciones)
+        run: npm run check:content
+
       - name: Formato
         run: npm run lint
 
       - name: Tipos (TypeScript estricto + Astro)
         run: npm run typecheck
+
+      - name: Tests (estado del cartel, formato de fecha)
+        run: npm run test
 
       - name: Build estático
         run: npm run build
@@ -53,10 +59,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
+      - run: CCV_SIM=on npm run build
       - name: Servir el build estático
         run: npx astro preview --port 4321 &
       - name: Esperar al servidor
-        run: npx wait-on http://127.0.0.1:4321/ca/_sistema/ --timeout 30000
+        run: npx wait-on http://127.0.0.1:4321/ca/ --timeout 30000
       - name: Contraste real, foco, táctil y estructura
         run: node scripts/check-a11y.mjs
+        env:
+          CCV_BASE: http://127.0.0.1:4321
+          CCV_PAGES: /ca/,/ca/calendari/,/ca/comunicats/,/ca/mapa/,/ca/xat/,/ca/contacte/,/ca/subscripcio/,/es/

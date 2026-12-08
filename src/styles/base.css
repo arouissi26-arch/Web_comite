@@ -539,6 +539,25 @@
     box-decoration-break: clone;
   }
 
+  /* Fecha del cartel cuando ocupa dos o tres líneas: cada línea lleva su
+     banda y la de la última se corta con el aire de la línea siguiente, así
+     que se lee como una sola regla continua y no como tres subrayados
+     sueltos. `--lh` lo pone el componente que lo usa. */
+  .mark--inline {
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent var(--mark-y),
+      var(--mark) var(--mark-y),
+      var(--mark) calc(var(--mark-y) + var(--mark-h)),
+      transparent calc(var(--mark-y) + var(--mark-h)),
+      transparent 100%
+    );
+    background-size: 100% 1lh;
+    background-position: 0 0;
+    background-repeat: repeat-y;
+  }
+
   /* Dato de una línea: la banda se ancla a la base de la caja. */
   .mark--single {
     background-position: 0 100%;

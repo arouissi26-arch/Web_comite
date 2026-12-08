@@ -1,0 +1,144 @@
+---
+/**
+ * PurposeBlock — el propòsit i el procés, verbatim, sobre tinta.
+ *
+ * Es la ÚNICA sección a sangre invertida de la home. Texto grande, serif, sin
+ * adornos: aquí lo que se lee es el mandato, y se lee entero. La declaración
+ * de neutralidad va en el mismo bloque porque es la condición de lectura.
+ */
+import Container from "@/components/ui/Container.astro";
+import type { Lang } from "@/i18n/ui";
+import { t } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  purpose: string;
+  process: string;
+}
+
+const { lang, purpose, process } = Astro.props;
+const d = t(lang);
+---
+
+<section class="purpose on-ink" aria-labelledby="purpose-title">
+  <Container>
+    <div class="purpose__head">
+      <h2 id="purpose-title" class="purpose__title">{d.home.purposeTitle}</h2>
+      <p class="purpose__meta">{d.meta.siteName}</p>
+    </div>
+
+    <div class="purpose__grid">
+      <div class="purpose__main">
+        <p class="purpose__text">{purpose}</p>
+      </div>
+
+      <div class="purpose__side">
+        <h3 class="purpose__subtitle">{d.home.purposeProcessTitle}</h3>
+        <p class="purpose__process">{process}</p>
+
+        <h3 class="purpose__subtitle purpose__subtitle--neutral">{d.home.neutralityTitle}</h3>
+        <p class="purpose__neutral">{d.home.neutrality}</p>
+      </div>
+    </div>
+  </Container>
+</section>
+
+<style>
+  .purpose {
+    background: var(--ink);
+    color: var(--on-ink);
+    padding-block: var(--section-l);
+    border-top: var(--rule-heavy) solid var(--ink);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+  }
+
+  .purpose__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    padding-bottom: var(--space-3);
+    border-bottom: var(--rule) solid var(--ink-hair);
+    margin-bottom: var(--space-8);
+  }
+
+  .purpose__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+    color: var(--on-ink);
+  }
+
+  .purpose__meta {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-ui);
+    color: var(--on-ink);
+    opacity: 0.7;
+  }
+
+  .purpose__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  @media (min-width: 1024px) {
+    .purpose__grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: var(--space-12);
+    }
+
+    .purpose__side {
+      border-left: var(--hairline) solid var(--ink-hair);
+      padding-left: var(--space-8);
+    }
+  }
+
+  /* El propòsit es lee a tamaño de declaración: 24–32 px, serif, sin negrita. */
+  .purpose__text {
+    font-family: var(--font-text);
+    font-size: var(--step-2);
+    font-weight: var(--w-body);
+    line-height: 1.32;
+    color: var(--on-ink);
+    max-width: 34ch;
+    text-wrap: pretty;
+  }
+
+  .purpose__subtitle {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--on-ink);
+    opacity: 0.75;
+    margin-bottom: var(--space-3);
+  }
+
+  .purpose__subtitle--neutral {
+    margin-top: var(--space-8);
+  }
+
+  .purpose__process,
+  .purpose__neutral {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--on-ink);
+    max-width: var(--measure-tight);
+    text-wrap: pretty;
+  }
+
+  .purpose__neutral {
+    /* La neutralidad no es una nota al pie: se marca con una regla vertical
+       de marcador, el único acento de la sección. */
+    border-left: var(--rule-heavy) solid var(--mark);
+    padding-left: var(--space-4);
+  }
+</style>

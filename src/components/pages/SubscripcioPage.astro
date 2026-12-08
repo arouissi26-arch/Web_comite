@@ -1,0 +1,259 @@
+---
+/**
+ * SUBSCRIPCIÓ — qué se recibe, con qué consentimiento y los cuatro estados
+ * del doble opt-in, probables con datos de muestra.
+ *
+ * El servicio es un mock (`SubscriptionService`); el backend real está
+ * documentado en `src/lib/services/subscription.ts` y en README, sin conectar.
+ */
+import PageLayout from "@/layouts/PageLayout.astro";
+import PageHead from "@/components/ui/PageHead.astro";
+import Container from "@/components/ui/Container.astro";
+import SubscribeForm from "@/components/forms/SubscribeForm.astro";
+import { t } from "@/i18n/ui";
+import { getVagues } from "@/lib/content/vagues";
+import { computeHeroState, type VagaInput } from "@/lib/hero-state";
+import { RECENT_WINDOW_DAYS } from "@/config/site";
+
+import type { Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const d = t(lang);
+const vagues = await getVagues(lang);
+const input: VagaInput[] = vagues.map((v) => ({
+  id: v.slug,
+  status: v.status,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  title: v.title,
+  organiser: v.organiser,
+  verifiedAt: v.verifiedAt,
+}));
+const hero = computeHeroState(new Date(), input, { recentWindowDays: RECENT_WINDOW_DAYS });
+
+const states = [
+  { key: "pending", title: d.subscripcio.statePending, body: d.subscripcio.statePendingBody },
+  { key: "confirmed", title: d.subscripcio.stateConfirmed, body: d.subscripcio.stateConfirmedBody },
+  { key: "error", title: d.subscripcio.stateError, body: d.subscripcio.stateErrorBody },
+  {
+    key: "unsubscribed",
+    title: d.subscripcio.stateUnsubscribed,
+    body: d.subscripcio.stateUnsubscribedBody,
+  },
+];
+---
+
+<PageLayout
+  lang={lang}
+  title={`${d.subscripcio.title} — CCV`}
+  description={d.subscripcio.description}
+  route="subscripcio"
+  heroState={hero}
+>
+  <PageHead lang={lang} num="06" title={d.subscripcio.title} lead={d.subscripcio.lead} />
+
+  <Container>
+    <div class="sub-grid">
+      <section class="sub-what" aria-labelledby="what-title">
+        <h2 id="what-title" class="sub-h2">{d.subscripcio.whatTitle}</h2>
+        <ul class="sub-list">
+          {d.subscripcio.what.map((w) => <li>{w}</li>)}
+        </ul>
+
+        <h2 class="sub-h2 sub-h2--spaced">{d.subscripcio.consentTitle}</h2>
+        <p class="sub-body">{d.subscripcio.consent}</p>
+        <p class="sub-pending">{d.subscripcio.frequencyPending}</p>
+
+        <div class="sub-minors">
+          <h2 class="sub-h2">{d.subscripcio.minorsTitle}</h2>
+          <p class="sub-body">{d.subscripcio.minors}</p>
+          <p class="sub-legal-pending">{d.subscripcio.minorsPending}</p>
+        </div>
+      </section>
+
+      <section class="sub-form" aria-labelledby="form-title">
+        <h2 id="form-title" class="sub-h2">{d.subscripcio.submit}</h2>
+        <SubscribeForm lang={lang} variant="full" />
+        <p class="sub-service-note">{d.subscripcio.serviceNote}</p>
+      </section>
+    </div>
+
+    <section class="sub-states" aria-labelledby="states-title">
+      <h2 id="states-title" class="sub-h2">{d.subscripcio.statesTitle}</h2>
+      <p class="sub-body">{d.subscripcio.statesNote}</p>
+      <ol class="sub-states__list">
+        {
+          states.map((s, i) => (
+            <li class="sub-state" data-state={s.key}>
+              <span class="sub-state__num num" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <h3 class="sub-state__title">{s.title}</h3>
+                <p class="sub-state__body">{s.body}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+  </Container>
+</PageLayout>
+
+<style>
+  .sub-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  @media (min-width: 1024px) {
+    .sub-grid {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      gap: var(--space-16);
+      align-items: start;
+    }
+
+    .sub-form {
+      border-left: var(--rule) solid var(--ink);
+      padding-left: var(--space-8);
+    }
+  }
+
+  .sub-h2 {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    padding-bottom: var(--space-2);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .sub-h2--spaced {
+    margin-top: var(--space-8);
+  }
+
+  .sub-list {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+  }
+
+  .sub-list li {
+    padding-left: var(--space-4);
+    position: relative;
+    max-width: var(--measure);
+  }
+
+  .sub-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 8px;
+    height: 2px;
+    background: var(--ink);
+  }
+
+  .sub-body {
+    margin-top: var(--space-3);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+  }
+
+  .sub-pending {
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .sub-minors {
+    margin-top: var(--space-8);
+    padding: var(--space-4);
+    background: var(--paper-sunk);
+  }
+
+  .sub-legal-pending {
+    margin-top: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .sub-service-note {
+    margin-top: var(--space-4);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    color: var(--ink-mute);
+  }
+
+  .sub-states {
+    padding-block: var(--space-8) var(--section-m);
+    border-top: var(--rule-heavy) solid var(--ink);
+  }
+
+  .sub-states__list {
+    list-style: none;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  @media (min-width: 768px) {
+    .sub-states__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-8);
+    }
+  }
+
+  .sub-state {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: var(--hairline) solid var(--line-soft);
+  }
+
+  .sub-state__num {
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+
+  .sub-state__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-bold);
+    font-size: var(--step-0);
+    line-height: var(--lh-ui);
+  }
+
+  .sub-state__body {
+    margin-top: var(--space-1);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+    max-width: 40ch;
+  }
+</style>

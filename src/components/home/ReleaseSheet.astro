@@ -1,0 +1,164 @@
+---
+/**
+ * ReleaseSheet — el último comunicado, como una hoja de papel.
+ *
+ * Formato deliberadamente distinto al del sumario: aquí hay serif, número
+ * oficial condensado y fecha. Es documento, no acceso rápido.
+ */
+import type { Lang } from "@/i18n/ui";
+import { t, pathFor } from "@/i18n/ui";
+import type { Comunicat } from "@/lib/content/comunicats";
+import { formatStamp } from "@/lib/hero-state";
+
+interface Props {
+  lang: Lang;
+  comunicat: Comunicat | undefined;
+  title: string;
+  note: string;
+}
+
+const { lang, comunicat, title, note } = Astro.props;
+const d = t(lang);
+---
+
+<section class="sheet-block" aria-labelledby="sheet-title">
+  <div class="sheet-block__head">
+    <h2 id="sheet-title" class="sheet-block__title">{title}</h2>
+    <p class="meta sheet-block__note">{note}</p>
+  </div>
+
+  {
+    comunicat ? (
+      <article class="sheet">
+        <p class="sheet__num" aria-hidden="true">
+          {String(comunicat.number).padStart(3, "0")}
+        </p>
+        <div class="sheet__body">
+          <p class="sheet__ref">
+            <span class="sheet__ref-label">{d.release.label}</span>
+            <span class="num">{comunicat.reference}</span>
+          </p>
+          <h3 class="sheet__title">
+            <a href={`${pathFor(lang, "comunicats")}${comunicat.number}/`}>{comunicat.title}</a>
+          </h3>
+          <p class="sheet__date meta">
+            {d.release.date}:{" "}
+            <time datetime={comunicat.publishedAt} class="num">
+              {formatStamp(comunicat.publishedAt)}
+            </time>
+          </p>
+          <p class="sheet__actions">
+            <a class="btn btn--outline" href={`${pathFor(lang, "comunicats")}${comunicat.number}/`}>
+              {d.common.readMore}
+            </a>
+          </p>
+        </div>
+      </article>
+    ) : (
+      <p class="meta">{d.comunicats.empty}</p>
+    )
+  }
+</section>
+
+<style>
+  .sheet-block {
+    padding-block: var(--section-m);
+    border-top: var(--rule) solid var(--line-strong);
+  }
+
+  .sheet-block__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .sheet-block__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+  }
+
+  .sheet-block__note {
+    color: var(--ink-mute);
+    margin: 0;
+    max-width: 34ch;
+  }
+
+  /* La hoja: fondo hundido, sin radio, sin sombra, con un filete fino. */
+  .sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    background: var(--paper-sunk);
+    border-top: var(--rule-heavy) solid var(--ink);
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+
+  @media (min-width: 768px) {
+    .sheet {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+      gap: var(--space-8);
+      padding: var(--space-8) var(--space-8) var(--space-12);
+    }
+  }
+
+  .sheet__num {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-4);
+    line-height: var(--lh-poster);
+    letter-spacing: var(--track-poster);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    margin-left: -0.06em;
+  }
+
+  @media (min-width: 768px) {
+    .sheet__num {
+      font-size: var(--step-5);
+    }
+  }
+
+  .sheet__ref {
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: var(--space-2);
+  }
+
+  .sheet__ref-label {
+    margin-right: var(--space-2);
+  }
+
+  .sheet__title {
+    font-family: var(--font-text);
+    font-weight: var(--w-body-strong);
+    font-size: var(--step-2);
+    line-height: 1.15;
+    max-width: 26ch;
+    margin-bottom: var(--space-3);
+  }
+
+  .sheet__title a {
+    text-decoration: none;
+  }
+
+  .sheet__title a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.12em;
+  }
+
+  .sheet__date {
+    margin-bottom: var(--space-4);
+  }
+</style>

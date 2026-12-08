@@ -1,0 +1,716 @@
+---
+/**
+ * SiteHeader — wordmark + navegación + sello de estado + menú móvil.
+ *
+ * Decisiones:
+ * - El wordmark lleva UNA banda de marcador detrás de las letras. Es la banda
+ *   dominante de la vista cuando el hero no tiene cifra; cuando el hero la
+ *   tiene, esta se queda (son la misma idea: marcar un dato verificable).
+ * - La píldora de estado es un SELLO cuadrado, no una píldora redondeada:
+ *   el sistema no tiene radios > 2 px.
+ * - En escritorio (≥1024) la navegación es horizontal y numerada 01–06.
+ * - Por debajo, un <dialog> nativo: foco atrapado y Esc de serie, sin JS
+ *   más allá de abrir/cerrar y devolver el foco.
+ * - Sin sombras: la cabecera se separa con la regla de 2 px.
+ */
+import Container from "@/components/ui/Container.astro";
+import StatusStamp from "@/components/ui/StatusStamp.astro";
+import Icon from "@/components/ui/Icon.astro";
+import type { Lang, RouteKey } from "@/i18n/ui";
+import { t, pathFor, otherLang, NAV_KEYS } from "@/i18n/ui";
+import type { HeroKind } from "@/lib/hero-state";
+
+interface Props {
+  lang: Lang;
+  /** Ruta actual: para aria-current y para el selector de idioma. */
+  route: RouteKey;
+  /** Estado del hero, para el sello compacto. */
+  kind: HeroKind;
+  /** Si hay urgencia (<48 h), el sello y el filete superior se vuelven rojos. */
+  urgent?: boolean;
+  /** Compromiso de altura: el banner global, si existe, va ANTES del header. */
+  example?: boolean;
+}
+
+const { lang, route, kind, urgent = false, example = false } = Astro.props;
+const d = t(lang);
+const other = otherLang(lang);
+
+const stampByKind: Record<
+  HeroKind,
+  { status: "convocada" | "urgent" | "en-curs" | "finalitzada" | "cancelada"; label: string }
+> = {
+  programada: { status: "convocada", label: d.status.convocada },
+  urgent: { status: "urgent", label: d.status.urgent },
+  en_curs: { status: "en-curs", label: d.status.enCurs },
+  finalitzada: { status: "finalitzada", label: d.status.finalitzada },
+  cancellada: { status: "cancelada", label: d.status.cancelada },
+  sense_convocatoria: { status: "finalitzada", label: d.status.sense },
+};
+const stamp = stampByKind[kind];
+
+/** Numeración oficial 01–06: el mismo motivo que en el resto del sitio. */
+const navItems = NAV_KEYS.map((key, i) => ({
+  key,
+  num: String(i + 1).padStart(2, "0"),
+  label: d.nav.items[key],
+  href: pathFor(lang, key),
+}));
+const total = String(navItems.length + 1).padStart(2, "0");
+---
+
+<header class:list={["site-header", urgent && "site-header--urgent"]} data-site-header>
+  <Container>
+    <div class="site-header__bar">
+      <a
+        class="wordmark"
+        href={pathFor(lang, "home")}
+        aria-label={`${d.meta.siteName} — ${d.nav.items.inici}`}
+      >
+        <span class="wordmark__mark"><span class="wordmark__letters">CCV</span></span>
+        <span class="wordmark__full">{d.meta.siteName}</span>
+      </a>
+
+      <nav class="site-nav" aria-label={d.nav.label}>
+        <ul class="site-nav__list">
+          {
+            navItems.map((item) => (
+              <li>
+                <a
+                  class="site-nav__link"
+                  href={item.href}
+                  aria-current={route === item.key ? "page" : undefined}
+                >
+                  <span class="site-nav__num num" aria-hidden="true">
+                    {item.num}
+                  </span>
+                  <span class="site-nav__label">{item.label}</span>
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a
+              class="site-nav__link site-nav__link--sub"
+              href={pathFor(lang, "subscripcio")}
+              aria-current={route === "subscripcio" ? "page" : undefined}
+            >
+              <span class="site-nav__num num" aria-hidden="true">
+                {total}
+              </span>
+              <span class="site-nav__label">{d.nav.subscribe}</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="site-header__end">
+        <a
+          class="header-stamp"
+          href={pathFor(lang, "calendari")}
+          aria-label={`${d.common.status}: ${stamp.label}. ${d.statusBar.open}`}
+        >
+          <StatusStamp status={stamp.status} label={stamp.label} />
+        </a>
+
+        <a class="lang-switch" href={pathFor(other, route)} hreflang={other} lang={other}>
+          {other === "ca" ? "CAT" : "CAST"}
+          <span class="visually-hidden"> — {d.meta.switchTo}</span>
+        </a>
+
+        <button
+          type="button"
+          class="menu-btn"
+          aria-expanded="false"
+          aria-controls="menu-mobil"
+          data-menu-open
+        >
+          <Icon name="menu" size={20} />
+          <span class="menu-btn__label">{d.nav.menuLabel}</span>
+        </button>
+      </div>
+    </div>
+  </Container>
+
+  {
+    example && (
+      <p class="site-header__example" data-example-banner>
+        <Container>
+          <strong>{d.common.example}</strong> — {d.common.exampleBody}
+        </Container>
+      </p>
+    )
+  }
+</header>
+
+<!-- MENÚ MÓVIL: <dialog> nativo. Foco atrapado por el navegador, Esc cierra. -->
+<dialog id="menu-mobil" class="menu-dialog" aria-labelledby="menu-title" data-menu>
+  <div class="menu-dialog__inner">
+    <div class="menu-dialog__top">
+      <h2 id="menu-title" class="menu-dialog__title">{d.nav.menuLabel}</h2>
+      <button type="button" class="menu-dialog__close" aria-label={d.nav.close} data-menu-close>
+        <Icon name="close" size={20} />
+      </button>
+    </div>
+
+    <nav aria-label={d.nav.label}>
+      <ol class="menu-list">
+        <li>
+          <a
+            class="menu-item"
+            href={pathFor(lang, "home")}
+            aria-current={route === "home" ? "page" : undefined}
+          >
+            <span class="menu-item__num num" aria-hidden="true">00</span>
+            <span class="menu-item__label">{d.nav.items.inici}</span>
+          </a>
+        </li>
+        {
+          navItems.map((item) => (
+            <li>
+              <a
+                class="menu-item"
+                href={item.href}
+                aria-current={route === item.key ? "page" : undefined}
+              >
+                <span class="menu-item__num num" aria-hidden="true">
+                  {item.num}
+                </span>
+                <span class="menu-item__label">{item.label}</span>
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a
+            class="menu-item menu-item--sub"
+            href={pathFor(lang, "subscripcio")}
+            aria-current={route === "subscripcio" ? "page" : undefined}
+          >
+            <span class="menu-item__num num" aria-hidden="true">
+              {total}
+            </span>
+            <span class="menu-item__label">{d.nav.subscribe}</span>
+          </a>
+        </li>
+      </ol>
+    </nav>
+
+    <div class="menu-dialog__foot">
+      <a
+        class="lang-switch lang-switch--big"
+        href={pathFor(other, route)}
+        hreflang={other}
+        lang={other}
+      >
+        {other === "ca" ? "Català" : "Castellano"}
+      </a>
+      <a class="menu-dialog__subscribe" href={pathFor(lang, "subscripcio")}>
+        {d.home.subscribeLead}
+      </a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  /**
+   * Menú móvil. Script vanilla mínimo (~0,4 KB) en vez de una isla Preact:
+   * abrir/cerrar un <dialog> no justifica un runtime de framework.
+   *
+   * 1. `showModal()` atrapa el foco y permite Esc sin código.
+   * 2. Esc se intercepta para devolver el foco al botón que abrió (el
+   *    navegador cierra, pero no sabe a dónde volver).
+   * 3. El bloqueo de scroll va en <html>, no en <body>, para no romper el
+   *    scroll de iOS con el modal abierto.
+   */
+  const dialog = document.querySelector<HTMLDialogElement>("[data-menu]");
+  const openBtn = document.querySelector<HTMLButtonElement>("[data-menu-open]");
+  const closeBtn = document.querySelector<HTMLButtonElement>("[data-menu-close]");
+
+  const open = () => {
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    document.documentElement.classList.add("menu-abierto");
+    openBtn?.setAttribute("aria-expanded", "true");
+  };
+
+  const close = () => {
+    if (!dialog || !dialog.open) return;
+    dialog.close();
+    document.documentElement.classList.remove("menu-abierto");
+    openBtn?.setAttribute("aria-expanded", "false");
+    openBtn?.focus();
+  };
+
+  openBtn?.addEventListener("click", open);
+  closeBtn?.addEventListener("click", close);
+
+  dialog?.addEventListener("close", () => {
+    document.documentElement.classList.remove("menu-abierto");
+    openBtn?.setAttribute("aria-expanded", "false");
+  });
+
+  // Clic en el fondo (fuera del contenido) cierra: el <dialog> ocupa la
+  // pantalla, así que el "fondo" es el propio elemento, no ::backdrop.
+  dialog?.addEventListener("click", (e) => {
+    if (e.target === dialog) close();
+  });
+</script>
+
+<style>
+  .site-header {
+    position: relative;
+    z-index: var(--z-nav);
+    background: var(--paper);
+  }
+
+  /* El filete de 2 px es la firma de la cabecera: cierra el bloque. */
+  .site-header__bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "brand end";
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .site-header--urgent .site-header__bar {
+    border-bottom-color: var(--alert);
+  }
+
+  /* --- Wordmark -------------------------------------------------------- */
+  .wordmark {
+    grid-area: brand;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-height: var(--tap);
+    text-decoration: none;
+    min-width: 0;
+  }
+
+  .wordmark__mark {
+    position: relative;
+    display: inline-block;
+    padding-inline: 0.06em;
+  }
+
+  /* Una sola banda de marcador, plana, bajo la línea base de las letras. */
+  .wordmark__mark::after {
+    content: "";
+    position: absolute;
+    inset-inline: -0.04em;
+    bottom: 0.06em;
+    height: 0.2em;
+    background: var(--mark);
+    z-index: -1;
+  }
+
+  .wordmark__letters {
+    position: relative;
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-poster);
+    font-size: var(--step-1);
+    line-height: 1;
+    letter-spacing: var(--track-poster);
+    color: var(--ink);
+  }
+
+  .wordmark__full {
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--2);
+    line-height: 1.15;
+    letter-spacing: var(--track-ui);
+    color: var(--ink-mute);
+    max-width: 16ch;
+    /* En móvil el nombre completo no cabe: queda el wordmark. */
+    display: none;
+  }
+
+  /* --- Navegación de escritorio ---------------------------------------- */
+  .site-nav {
+    grid-area: nav;
+    display: none;
+  }
+
+  /* En móvil el idioma vive dentro del menú: el header solo lleva lo que se
+     necesita para decidir (estado + abrir menú). */
+  @media (max-width: 767px) {
+    .lang-switch {
+      display: none;
+    }
+  }
+
+  .site-nav__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-6);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .site-nav__link {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    padding-block: var(--space-2);
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-ui);
+    text-decoration: none;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* Indicador de página: regla de 2 px pegada a la base de la fila de
+     navegación. Antes era `border-bottom` en cada enlace: al envolver en dos
+     filas, el `border-top` del nav y el subrayado quedaban a 1 px y se leían
+     como una sola regla doble. Ahora el nav tiene su propia línea abajo y el
+     indicador se apoya en ella. */
+  .site-nav__link::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    /* Se apoya ENCIMA del filete de 2 px del nav: donde hay página activa la
+       línea se engorda a 4 px. No son dos líneas paralelas, es la misma regla
+       que gana peso. */
+    bottom: calc(var(--rule) * -1);
+    height: var(--rule);
+    background: transparent;
+  }
+
+  .site-nav__link:hover::after {
+    background: var(--ink-mute);
+  }
+
+  .site-nav__link[aria-current="page"] {
+    font-weight: var(--w-semi);
+  }
+
+  .site-nav__link[aria-current="page"]::after {
+    background: var(--ink);
+  }
+
+  .site-nav__num {
+    font-size: var(--step--2);
+    font-weight: var(--w-semi);
+    color: var(--ink-mute);
+  }
+
+  /* --- Extremo derecho -------------------------------------------------- */
+  .site-header__end {
+    grid-area: end;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .header-stamp {
+    display: none;
+    text-decoration: none;
+  }
+
+  /* Selector de idioma: texto, no bandera. */
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding-inline: var(--space-1);
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--2);
+    letter-spacing: var(--track-stamp);
+    text-decoration: none;
+    color: var(--ink-soft);
+    border: var(--hairline) solid var(--line-soft);
+    border-radius: var(--radius-ui);
+  }
+
+  .lang-switch:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+
+  .lang-switch--big {
+    font-size: var(--step-0);
+    padding-inline: var(--space-3);
+  }
+
+  /* Botón de menú: 44 px reales, palabra + icono, sin píldora. */
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background: transparent;
+    color: var(--ink);
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-display);
+    font-weight: var(--w-semi);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-ui);
+    cursor: pointer;
+  }
+
+  .menu-btn:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+
+  @media (max-width: 479px) {
+    .menu-btn__label {
+      display: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .wordmark__full {
+      display: block;
+    }
+    .header-stamp {
+      display: inline-flex;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    /* Dos filas: marca y estado arriba, navegación numerada debajo a todo lo
+       ancho. En una sola fila, marca + seis apartados + sello + idioma suman
+       ~1350 px en una barra útil de 1264: el sello tapaba «06 Subscripció».
+       Medido, no estimado. */
+    .site-header__bar {
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "brand end"
+        "nav   nav";
+      gap: var(--space-1) var(--space-8);
+      padding-block: var(--space-2) 0;
+      align-items: center;
+      /* El filete de 2 px vive en la fila de navegación: es lo que la cierra. */
+      border-bottom-width: 0;
+    }
+
+    .site-nav {
+      display: block;
+      min-width: 0;
+    }
+
+    .site-nav {
+      border-bottom: var(--rule) solid var(--ink);
+    }
+
+    .site-nav__list {
+      gap: 0 var(--space-4);
+      flex-wrap: wrap;
+    }
+  }
+
+  /* 1024–1199: seis apartados no caben con el nombre completo del sitio.
+     Se oculta el nombre (queda el wordmark) y se aprieta el interletraje:
+     nunca se recorta una palabra de navegación a «Comunicat…». */
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    .wordmark__full {
+      display: none;
+    }
+
+    .site-nav__label {
+      font-size: var(--step--2);
+    }
+
+    .site-nav__list {
+      gap: 0 var(--space-4);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .site-nav__list {
+      gap: 0 var(--space-6);
+    }
+  }
+
+  /* El menú móvil no existe en escritorio; el botón tampoco. */
+  @media (min-width: 1024px) {
+    .menu-btn {
+      display: none;
+    }
+  }
+
+  /* --- Aviso de contenido de ejemplo ----------------------------------- */
+  .site-header__example {
+    background: var(--paper-sunk);
+    border-bottom: var(--hairline) solid var(--line-soft);
+    font-family: var(--font-display);
+    font-size: var(--step--2);
+    line-height: var(--lh-ui);
+    color: var(--ink-soft);
+    padding-block: var(--space-2);
+  }
+
+  .site-header__example strong {
+    letter-spacing: var(--track-stamp);
+  }
+
+  /* --- Menú móvil ------------------------------------------------------- */
+  .menu-dialog {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-y: auto;
+  }
+
+  .menu-dialog::backdrop {
+    background: var(--ink);
+  }
+
+  .menu-dialog__inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-height: 100%;
+    padding: var(--space-4) var(--page-margin) var(--space-8);
+  }
+
+  .menu-dialog__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+
+  .menu-dialog__title {
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-stamp);
+    text-transform: uppercase;
+  }
+
+  .menu-dialog__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    background: transparent;
+    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-ui);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .menu-dialog__close:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-height: 56px;
+    padding-block: var(--space-2);
+    border-bottom: var(--hairline) solid var(--line-soft);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .menu-item__num {
+    font-size: var(--step--1);
+    font-weight: var(--w-semi);
+    color: var(--ink-mute);
+    flex: none;
+  }
+
+  .menu-item__label {
+    font-family: var(--font-display);
+    font-weight: var(--w-black);
+    font-stretch: var(--stretch-title);
+    font-size: var(--step-2);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-title);
+    text-wrap: balance;
+  }
+
+  .menu-item:hover .menu-item__label,
+  .menu-item[aria-current="page"] .menu-item__label {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule);
+    text-underline-offset: 0.12em;
+  }
+
+  .menu-item[aria-current="page"] .menu-item__label {
+    background-image: linear-gradient(var(--mark), var(--mark));
+    background-repeat: no-repeat;
+    background-position: 0 calc(100% - 0.12em);
+    background-size: 100% 0.18em;
+  }
+
+  .menu-dialog__foot {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: var(--rule) solid var(--ink);
+  }
+
+  .menu-dialog__subscribe {
+    /* Es la última acción del menú: mismo alto táctil que los apartados. */
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    color: var(--ink-soft);
+  }
+
+  /* Entrada: solo opacidad, y solo si el usuario no pide menos movimiento. */
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-dialog[open] {
+      animation: menu-in var(--dur-base) var(--ease-out) both;
+    }
+    .menu-dialog[open]::backdrop {
+      animation: menu-in var(--dur-base) var(--ease-out) both;
+    }
+    @keyframes menu-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+  }
+
+  :global(html.menu-abierto) {
+    overflow: hidden;
+  }
+</style>
