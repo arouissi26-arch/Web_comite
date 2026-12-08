@@ -108,9 +108,20 @@
     outline-offset: var(--space-1);
   }
 
-  /* Anclas no se esconden bajo la barra fija */
-  :target {
-    scroll-margin-block-start: var(--space-16);
+  /*
+   * Anclas: no se esconden bajo la cabecera sticky.
+   *
+   * Antes: `:target { scroll-margin-block-start: var(--space-16) }` — 64 px
+   * fijos, mientras la cabecera mide 62 px en móvil y 74 en escritorio. A 1440
+   * el destino quedaba 10 px POR DEBAJO de la cabecera. Además el margen sólo
+   * existía en el elemento con `:target`, así que no cubría los saltos por
+   * `scrollIntoView` (filtro de passades) ni los encabezados de sección.
+   *
+   * Ahora: se descuenta el alto real de la cabecera (`--header-h`, que la
+   * cabecera re-declara en cada breakpoint) y vale para todo destino con id.
+   */
+  :where([id], main, section, h1, h2, h3) {
+    scroll-margin-block-start: calc(var(--header-h) + var(--space-3));
   }
 
   /* Evita que una palabra larguísima rompa la rejilla en móvil */

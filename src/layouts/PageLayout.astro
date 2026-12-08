@@ -90,7 +90,12 @@ const showBanner = urgent !== null && !hideUrgencyBanner;
   ogType={ogType}
 >
   {showBanner && urgent && <UrgencyBanner locale={locale} edict={toEdict(urgent)} />}
-  <SiteHeader locale={locale} routeKey={routeKey} hero={hero} />
+  <SiteHeader
+    locale={locale}
+    routeKey={routeKey}
+    hero={hero}
+    altHref={`/${locale === 'ca' ? 'es' : 'ca'}${altPath}`}
+  />
   <StatusBar locale={locale} hero={hero} />
 
   {

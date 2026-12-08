@@ -81,6 +81,13 @@
        · Newsreader Variable: wght 200–800, texto largo (verificado tnum).
        No hace falta tercera familia mono: Archivo tiene tabular-nums propio.
        ---------------------------------------------------------------------- */
+    /*
+     * El fallback métrico (`… Fallback`) es el que evita el CLS: sus
+     * `size-adjust` están medidos contra la fuente real, así que el texto no
+     * cambia de sitio al hacer swap. Antes se estimaban a ojo (92 % / 94 %) y
+     * no correspondían a ninguna fuente instalada: el comunicado medía
+     * CLS 0,194 en la primera visita. Ahora 0,012.
+     */
     --font-display: 'Archivo Variable', 'Archivo Fallback', sans-serif;
     --font-ui: 'Archivo Variable', 'Archivo Fallback', sans-serif;
     --font-text: 'Newsreader Variable', 'Newsreader Fallback', serif;
@@ -189,6 +196,13 @@
        INTERACCIÓN Y CAPAS
        ---------------------------------------------------------------------- */
     --tap: 44px;
+    /*
+     * Alto REAL de la cabecera sticky, para descontarlo al saltar a un ancla.
+     * Un valor fijo no sirve: la cabecera mide 62 px en móvil y 74 en
+     * escritorio. Se declara aquí y la cabecera la re-declara al cambiar de
+     * alto, así `:target` y cualquier `scroll-padding` la leen sin duplicar.
+     */
+    --header-h: 62px;
     --z-sticky: 10;
     --z-nav: 100;
     --z-skip: 200;

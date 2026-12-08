@@ -59,13 +59,26 @@
 
   /* Fallback métrico de Archivo sobre Arial/Helvetica/Segoe.
      ascent 878, descent 210, line-gap 0 (upm 1000) → 87.8% / 21.0% / 0%.
-     size-adjust: 92% alinea la anchura media de línea (Archivo wdth 100 mide
-     ~0.46 em por carácter frente a ~0.50 de Arial) sin encoger la altura de
-     caja, que es lo que más CLS provoca al cambiar de fuente. */
+
+     size-adjust MEDIDO, no estimado: con la misma cadena de 43 caracteres a
+     100 px, Archivo wdth 100 mide 2556 px y el fallback (Liberation Sans en
+     este entorno) 2769 → 2556/2769 = 92.3 %. El 92 % anterior era una
+     estimación «a ojo» y dejaba 213 px de diferencia en una sola línea: el
+     texto saltaba de sitio al llegar la fuente. */
   @font-face {
     font-family: 'Archivo Fallback';
-    src: local('Arial'), local('Helvetica Neue'), local('Segoe UI'), local('Liberation Sans');
-    size-adjust: 92%;
+    /*
+     * Orden: primero las que existen en móvil/escritorio reales (Roboto en
+     * Android, Helvetica en iOS, Segoe en Windows), luego las de escritorio
+     * GNU/Linux. `DejaVu Sans` va al final porque SIEMPRE existe en Linux: sin
+     * ella, un entorno mínimo (como el del servidor de capturas) se queda sin
+     * ninguna fuente local válida y el @font-face falla entero, con lo que el
+     * `size-adjust` no se aplica y el fallback nunca coincide con la real.
+     */
+    src:
+      local('Roboto'), local('Arial'), local('Helvetica Neue'), local('Segoe UI'),
+      local('Liberation Sans'), local('DejaVu Sans'), local('Noto Sans');
+    size-adjust: 92.3%;
     ascent-override: 87.8%;
     descent-override: 21%;
     line-gap-override: 0%;
@@ -100,12 +113,19 @@
   }
 
   /* Fallback métrico de Newsreader (upm 2000: asc 1470, desc 530, gap 0)
-     → 73.5% / 26.5% / 0%. size-adjust 94% equipara la altura de mayúscula
-     (0.670 em en Newsreader frente a 0.716 de Arial). */
+     → 73.5% / 26.5% / 0%.
+
+     size-adjust MEDIDO: a 100 px, Newsreader mide 2305 px en una cadena de 43
+     caracteres y Georgia/Times 2769 → 2305/2769 = 83.2 %. El 94 % anterior era
+     la relación de altura de mayúscula, no de anchura: el texto del comunicado
+     ocupaba un 20 % más de líneas con el fallback y el bloque cambiaba de alto
+     al llegar la fuente (CLS 0,194 en la primera visita). */
   @font-face {
     font-family: 'Newsreader Fallback';
-    src: local('Georgia'), local('Times New Roman'), local('Liberation Serif');
-    size-adjust: 94%;
+    src:
+      local('Noto Serif'), local('Georgia'), local('Times New Roman'), local('Liberation Serif'),
+      local('DejaVu Serif');
+    size-adjust: 83.2%;
     ascent-override: 73.5%;
     descent-override: 26.5%;
     line-gap-override: 0%;

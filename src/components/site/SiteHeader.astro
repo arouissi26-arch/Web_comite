@@ -29,9 +29,17 @@ interface Props {
   routeKey: keyof typeof ROUTES;
   /** Estado del hero: alimenta el sello compacto. */
   hero: HeroState;
+  /**
+   * URL equivalente en el otro idioma, con prefijo de idioma incluido. Es la
+   * que ya resolvió el layout —con el slug del comunicado, el número o la
+   * página concreta—. Sin esto la cabecera volvía a calcularla desde
+   * `routeKey` y el conmutador de un comunicado llevaba al ÍNDICE en el otro
+   * idioma en vez de al comunicado.
+   */
+  altHref?: string;
 }
 
-const { locale, routeKey, hero } = Astro.props;
+const { locale, routeKey, hero, altHref } = Astro.props;
 const dict = useTranslations(locale);
 
 /* Etiqueta corta del sello. En la cabecera NO cabe «Urgent · menys de 48 h»:
@@ -57,7 +65,9 @@ const stateDate =
       ? formatDateShort(hero.startsAt)
       : null;
 
-const alt = altRoute(locale, routeKey);
+/* El layout ya resolvió la ruta equivalente; si no la hubiera, se cae al mapa
+   de rutas (que sólo acierta en páginas sin slug). */
+const alt = altHref ?? altRoute(locale, routeKey);
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
@@ -302,6 +312,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
     z-index: var(--z-nav);
     background-color: var(--paper);
     border-block-end: var(--rule) solid var(--ink);
+    /* Avisa de su alto real para que los saltos a ancla no queden debajo.
+       Se re-declara en 1200 (68) y 1440 (72), más el borde de 2 px. */
+    --header-h: 62px;
   }
 
   .site-header__inner {
@@ -685,6 +698,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   /* ── Escritorio ≥1024 ────────────────────────────────────────────────────── */
   @media (min-width: 1200px) {
+    .site-header {
+      --header-h: 70px;
+    }
+
     .site-header__inner {
       min-height: 68px;
       gap: var(--space-4);
@@ -753,6 +770,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
   }
 
   @media (min-width: 1440px) {
+    .site-header {
+      --header-h: 74px;
+    }
+
     .site-header__inner {
       min-height: 72px;
     }

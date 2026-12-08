@@ -63,7 +63,13 @@ const rows = [
     href: route(locale, 'chat'),
     label: dict.quick.chat,
     datum: null,
-    meta: null,
+    /*
+     * El acceso al chat dice, ANTES de entrar, que es un xat con etiqueta de
+     * transparencia. El texto ya estaba traducido (`quick.chatHint`) pero no
+     * se pintaba: quien tocaba el acceso desde el móvil abría el chat sin
+     * saber que habla con un sistema de IA (Reglamento UE 2024/1689, art. 50).
+     */
+    meta: dict.quick.chatHint,
   },
   {
     key: 'subscribe' as const,
