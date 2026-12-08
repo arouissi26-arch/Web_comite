@@ -11,3 +11,5 @@ dist/
 
 # capturas de revisión (se regeneran con npm run shots)
 capturas/
+# la galería publicada para revisión sí se versiona
+!docs/capturas/
