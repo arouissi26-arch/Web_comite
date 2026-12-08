@@ -130,6 +130,37 @@
   }
 
   /* ---------------------------------------------------------------------------
+     Superficie táctil de los enlaces de TEXTO — §13 del contrato
+
+     Un enlace dentro de un párrafo mide lo que mide su línea: 26 px en
+     `.log__doc`, `.u-prose`, notas al pie. El contrato pide 44 px de superficie
+     táctil sin excepción. Se agranda el ÁREA DE TOQUE, no la caja visual: el
+     subrayado y el interlineado siguen igual, y el área se solapa con la línea
+     de al lado sin tapar nada (el texto no es un control que reciba clics
+     vecinos distintos: cada enlace es su propio destino).
+
+     Sólo en punteros gruesos o sin puntero fino: en escritorio con ratón no
+     hace falta y desplazaría el hit-test de los enlaces contiguos.
+     ---------------------------------------------------------------------- */
+  @media (pointer: coarse), (pointer: none) {
+    :where(a[href]:not(.skip-link)) {
+      position: relative;
+    }
+
+    :where(a[href]:not(.skip-link))::after {
+      content: '';
+      position: absolute;
+      /* Centrado vertical y 44 px exactos: con `inset-block` + % el porcentaje
+         se resuelve contra el bloque contenedor y el área se hinchaba hasta
+         tapar los enlaces vecinos. Aquí el tamaño es explícito. */
+      inset-inline: 0;
+      block-size: var(--tap);
+      top: 50%;
+      translate: 0 -50%;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
      Ajustes de accesibilidad y modo de contraste
      ---------------------------------------------------------------------- */
   @media (prefers-contrast: more) {

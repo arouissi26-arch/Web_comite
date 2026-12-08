@@ -311,6 +311,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
     gap: var(--space-3);
     min-height: 60px;
     padding-block: var(--space-2);
+    /* El contenedor se mide a sí mismo para el ajuste de 320 px de abajo. */
+    container-type: inline-size;
   }
 
   /* ── Marca ───────────────────────────────────────────────────────────────── */
@@ -320,7 +322,16 @@ const pad = (n: number) => String(n).padStart(2, '0');
     gap: var(--space-2);
     text-decoration: none;
     color: var(--ink);
-    min-width: 0;
+    /*
+     * La marca NO cede: es el nombre del sitio y su banda de marcador es la
+     * única de la cabecera (§8). Antes tenía `min-width: 0`, así que cuando el
+     * sello + conmutador + menú no cabían, la marca se comprimía a 9 px y se
+     * salía por debajo del sello («CO» encima de «CONVOCADA» a 320 px). El
+     * espacio lo cede el botón de menú (ver el `@container` de abajo).
+     */
+    flex: none;
+    min-inline-size: var(--tap);
+    min-block-size: var(--tap);
   }
 
   .brand__mark {
@@ -402,12 +413,38 @@ const pad = (n: number) => String(n).padStart(2, '0');
     flex-shrink: 0;
   }
 
-  /* El sello compacto: cuadrado, minúsculo, sin píldora. */
+  /*
+   * El sello compacto: cuadrado, sin píldora — pero con 44 px de alto, porque
+   * es un ENLACE al calendario y en móvil se toca con el pulgar. Antes medía
+   * 25 px («min-height: 0»): por debajo del mínimo táctil de §11 y del 2.5.5
+   * de WCAG. El texto interior sigue a --step--1; sólo crece la caja.
+   */
   :global(.stamp--compact) {
-    min-height: 0;
+    min-block-size: var(--tap);
     padding-block: var(--space-1);
     gap: var(--space-2);
     text-decoration: none;
+  }
+
+  /*
+   * A 320 px no caben marca + «CONVOCADA 11/03/2027» + ES + Menú con etiqueta.
+   * Se retira la PALABRA del botón, nunca el icono: quedan tres líneas dentro
+   * de un cuadrado de 44 px con `aria-label` («Obre el menú»). El sello y el
+   * conmutador de idioma se quedan enteros porque son datos y navegación.
+   * Se mide el contenedor, no el viewport: la cabecera también vive embebida.
+   */
+  @container (max-width: 340px) {
+    .menu-toggle__text {
+      display: none;
+    }
+
+    /* 16 px de relleno a cada lado + 16 px de icono = 48; con el padding
+       reducido daba 42. Se fija en 44 para no bajar del mínimo táctil. */
+    .menu-toggle {
+      min-inline-size: var(--tap);
+      padding-inline: var(--space-3);
+      justify-content: center;
+    }
   }
 
   :global(.stamp--compact .stamp__date) {
@@ -701,9 +738,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
       display: block;
     }
 
+    /*
+     * La fecha dentro del sello va sobre el RELLENO del sello (--ink en
+     * «convocada», --alert en urgente, --mark en curs). Por eso NO puede ser
+     * --ink-mute: ese par (95,94,87 sobre 17,17,14) mide 2,90:1 y es uno de los
+     * prohibidos del sistema. Se hereda el color del sello, que ya está
+     * resuelto por estado (--on-ink / --on-alert / --on-mark) y pasa AA.
+     */
     :global(.stamp--compact .stamp__date) {
       display: inline;
-      color: var(--ink-mute);
+      color: inherit;
+      opacity: 0.85;
     }
   }
 
