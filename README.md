@@ -131,17 +131,21 @@ Archivo y Newsreader: SIL Open Font License 1.1 (ver `LICENSES.md`).
 
 ## Ver la web publicada (demo en GitHub Pages)
 
-El repositorio incluye `.github/workflows/pages.yml`: al hacer push a `main`
-construye el sitio y lo publica en
+**Está publicada en:**
 
 ```
-https://<usuario>.github.io/Web_comite/
+https://arouissi26-arch.github.io/Web_comite/
 ```
 
-**Hace falta un clic, una sola vez:** `Settings → Pages → Build and deployment →
-Source: GitHub Actions`. El permiso de administración del repositorio no lo tiene
-el token del agente, así que la primera activación la tiene que hacer la persona
-propietaria. A partir de ahí, cada push a `main` republica solo.
+El repositorio incluye `.github/workflows/pages.yml`: cada push a `main`
+construye el sitio y lo republica solo (unos 40 s). GitHub Pages sirve el
+repositorio en un subdirectorio (`/Web_comite/`), no en la raíz: por eso el
+build recibe `BASE_PATH`.
+
+Si alguna vez hay que reactivarlo: `Settings → Pages → Build and deployment →
+Source: GitHub Actions`. Es un clic de administración que el token del agente
+no puede hacer; después, `Actions → Deploy a GitHub Pages → Run workflow`
+fuerza una publicación.
 
 Qué cambia cuando se construye para Pages (y por qué):
 
