@@ -21,6 +21,21 @@ const { lang } = Astro.props;
 const d = t(lang);
 ---
 
+{
+  /* El formulario es un mock: sin JS no valida, no envía y el botón queda
+    muerto. Se retira la caja y se deja el canal real (el correo, al lado). */
+}
+<noscript>
+  <style is:inline>
+    .contact-form {
+      /* `!important`: la regla con ámbito del componente tiene más
+         especificidad y, si no, el formulario se queda visible sin JS. */
+      display: none !important;
+    }
+  </style>
+  <p class="contact-form__noscript">{d.contacte.noJs}</p>
+</noscript>
+
 <form class="contact-form" data-contact novalidate>
   <p class="contact-form__summary" data-contact-summary hidden role="alert"></p>
 
@@ -176,6 +191,15 @@ const d = t(lang);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+  }
+
+  .contact-form__noscript {
+    padding: var(--space-3) var(--space-4);
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
   }
 
   .contact-form__summary {

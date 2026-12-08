@@ -34,6 +34,14 @@ export const CHAT_IS_SIMULATED = true;
 
 const LEGAL =
   /\b(legal|llei|ley|denuncia|denúncia|advocat|abogad|judici|juicio|contracte|multa|sanci|conseqüèn|consecuenc)/i;
+/**
+ * Persuasión / captación. Comprobado: «Has de sumar-te a la vaga, és el teu
+ * deure» caía en el texto genérico de «no ho tinc publicat» y el guardarraíl
+ * no se veía. La comisión no pide a nadie que se sume ni que no se sume, así
+ * que también se rechaza lo que empuja a hacerlo.
+ */
+const PERSUASION =
+  /\b(has de|haz de|has d'|hauries de|deber[íi]as|tens el deure|es tu deber|és el teu deure|heu de|ten[ée]is que|hay que sumarse|suma-te|súmate|no hi vagis|no vayas|no facis|convenç|convence|convéncel)/i;
 const POLITICAL =
   /\b(independent|indepe|esquerra|dreta|derecha|feixis|fascis|podem|vox|psc|pp\b|erc|junts|partit|partido|opinió|opinas|creus que|què en penses|que piensas|millor partit)/i;
 const ABOUT =
@@ -61,6 +69,12 @@ export function simulatedProvider(data: {
         return {
           text: "No puc donar assessorament legal. El procediment i els requisits que publica el centre són al calendari; per a un cas concret, pregunta a la direcció o a una persona adulta de confiança.",
           guardrail: "legal",
+        };
+      }
+      if (PERSUASION.test(m)) {
+        return {
+          text: "No dic a ningú què ha de fer. La comissió informa de les convocatòries d'altres organitzacions i no demana que hi vagis ni que no hi vagis; la decisió és teva.",
+          guardrail: "political",
         };
       }
       if (POLITICAL.test(m)) {

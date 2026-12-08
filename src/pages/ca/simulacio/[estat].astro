@@ -34,15 +34,35 @@ export function getStaticPaths() {
   }));
 }
 
-/** Instante fijo por estado: el que hace que ese estado sea el correcto. */
+/**
+ * Instante fijo por estado: el que hace que ese estado sea el correcto.
+ *
+ * Los estados del pasado (`finalitzada`, `cancellada`) no se pueden conseguir
+ * sólo moviendo el reloj: mientras exista una convocatoria publicada con fecha
+ * futura, `computeHeroState` la elige (paso 2) y el pasado no aparece. Y si se
+ * mueve el reloj más allá de esa convocatoria, la recencia de 30 días ya la ha
+ * dejado atrás y el cartel cae en «sin convocatoria». Por eso estos dos
+ * estados van con un día real del calendario del contenido (26/11 y 3/12) y
+ * con la lista recortada a lo que ya había empezado — ver `PAST_ONLY` abajo.
+ */
 const INSTANTS: Record<string, string> = {
   sense: "2027-06-01T10:00:00+02:00",
   programada: "2026-12-07T12:00:00+01:00",
   urgent: "2026-12-17T23:00:00+01:00",
   "en-curs": "2026-12-19T10:00:00+01:00",
-  finalitzada: "2026-11-26T10:00:00+01:00",
+  /* Un día después de la vaga del 24/11 (finalitzada). */
+  finalitzada: "2026-11-25T18:00:00+01:00",
+  /* Un día después de la desconvocatòria del 2/12. */
   cancellada: "2026-12-03T10:00:00+01:00",
 };
+
+/**
+ * Estados que sólo existen mirando al pasado. Para que el cartel los pinte se
+ * ocultan las convocatorias que en ese instante todavía no habían empezado;
+ * si no, la próxima vaga (19/12) gana siempre. `programada`, `urgent`,
+ * `en-curs` y `sense` usan la lista completa, la misma que verá el visitante.
+ */
+const PAST_ONLY = new Set(["finalitzada", "cancellada"]);
 
 const raw = Astro.params.estat ?? "programada";
 const instant = INSTANTS[raw] ?? INSTANTS.programada;
@@ -50,7 +70,10 @@ const now = new Date(instant ?? "2026-12-07T12:00:00+01:00");
 
 const lang = "ca" as const;
 const vagues = await getVagues(lang);
-const input: VagaInput[] = vagues.map((v) => ({
+const visible = PAST_ONLY.has(raw)
+  ? vagues.filter((v) => Date.parse(v.startsAt) <= now.getTime())
+  : vagues;
+const input: VagaInput[] = visible.map((v) => ({
   id: v.slug,
   status: v.status,
   startsAt: v.startsAt,

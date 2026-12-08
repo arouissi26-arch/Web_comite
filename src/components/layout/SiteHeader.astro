@@ -165,6 +165,90 @@ const total = String(navItems.length + 1).padStart(2, "0");
   }
 </header>
 
+{
+  /*
+  SIN JAVASCRIPT: en móvil el menú es un <dialog> que sólo abre un botón con
+  JS, así que sin JS la navegación desaparecía (sólo quedaban el wordmark y
+  «CAST»). Aquí va una lista plana equivalente, visible únicamente por debajo
+  del punto en que la navegación horizontal ya está en la cabecera. El CSS va
+  en línea y dentro de <noscript> para que no exista en la página normal.
+*/
+}
+<noscript>
+  <style is:inline>
+    .nojs-nav {
+      display: block;
+      border-bottom: var(--rule) solid var(--ink);
+      background: var(--paper);
+    }
+    .nojs-nav__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    /* Una fila por apartado: el número va en su columna, como en el menú y
+       en la navegación de escritorio. En una sola línea los números se
+       pegaban al texto («01CALENDARI»). */
+    .nojs-nav__list a {
+      display: grid;
+      grid-template-columns: 2.5ch 1fr;
+      gap: var(--space-2);
+      align-items: center;
+      min-height: var(--tap);
+      font-family: var(--font-display);
+      font-size: var(--step--1);
+      text-transform: uppercase;
+      letter-spacing: var(--track-stamp);
+      text-decoration: none;
+    }
+    .nojs-nav__list li + li {
+      border-top: var(--hairline) solid var(--line-soft);
+    }
+    /* El botón de menú, sin JS, esconde la navegación: por debajo del punto
+       en que la barra horizontal existe, el botón no se pinta. */
+    @media (max-width: 1023px) {
+      .menu-btn {
+        display: none !important;
+      }
+    }
+    @media (min-width: 1024px) {
+      .nojs-nav {
+        display: none;
+      }
+    }
+  </style>
+  <div class="nojs-nav">
+    <Container>
+      <nav aria-label={d.nav.label}>
+        <ol class="nojs-nav__list">
+          <li>
+            <a
+              class="nojs-nav__home"
+              href={pathFor(lang, "home")}
+              aria-current={route === "home" ? "page" : undefined}
+            >
+              <span class="num" aria-hidden="true"> 00 </span>
+              {d.nav.items.inici}
+            </a>
+          </li>
+          {
+            navItems.map((item) => (
+              <li>
+                <a href={item.href} aria-current={route === item.key ? "page" : undefined}>
+                  <span class="num" aria-hidden="true">
+                    {item.num}
+                  </span>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+    </Container>
+  </div>
+</noscript>
+
 <!-- MENÚ MÓVIL: <dialog> nativo. Foco atrapado por el navegador, Esc cierra. -->
 <dialog id="menu-mobil" class="menu-dialog" aria-labelledby="menu-title" data-menu>
   <div class="menu-dialog__inner">
@@ -435,6 +519,10 @@ const total = String(navItems.length + 1).padStart(2, "0");
   .header-stamp {
     display: none;
     text-decoration: none;
+    /* El sello mide 24 px de alto: el enlace lleva el área táctil, no el
+       sello (que tiene su propio tamaño como elemento gráfico). */
+    align-items: center;
+    min-height: var(--tap);
   }
 
   /* Selector de idioma: texto, no bandera. */
@@ -501,6 +589,8 @@ const total = String(navItems.length + 1).padStart(2, "0");
     }
     .header-stamp {
       display: inline-flex;
+      min-height: var(--tap);
+      align-items: center;
     }
   }
 

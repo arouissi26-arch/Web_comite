@@ -34,6 +34,13 @@ interface Props {
   urgency?: boolean;
   /** Páginas internas de un solo idioma (espécimen): no emitir hreflang. */
   noAlternates?: boolean;
+  /**
+   * Ruta exacta de esta página (p. ej. `/ca/comunicats/3/`) cuando `route`
+   * solo identifica la sección. La usan las fichas de comunicado: sin esto,
+   * `/ca/comunicats/3/` declaraba `canonical` y `og:url` de la LISTA, y Google
+   * indexaba las tres fichas como duplicados de la lista.
+   */
+  routePath?: string | undefined;
 }
 
 const DEFAULT_OG = (l: Lang) => `/og/og-${l}.png`;
@@ -47,12 +54,26 @@ const {
   ogImage = DEFAULT_OG(lang),
   urgency = false,
   noAlternates = false,
+  routePath,
 } = Astro.props;
 
 /* La 404 no tiene equivalente en el otro idioma: se emite canonical de la
    portada del idioma y no se emiten alternados (la página lleva `noindex`). */
-const alts = alternates(route ?? "home");
-const canonical = new URL(alts.find((a) => a.lang === lang)?.href ?? "/", SITE.url).toString();
+/*
+ * `routePath` solo cambia la ruta de ESTE idioma: el alternado del otro idioma
+ * sigue saliendo de `ROUTES`, que es la única tabla que conoce los segmentos
+ * (/ca/comunicats/ ↔ /es/comunicados/). Las fichas numeradas tienen el mismo
+ * número en los dos idiomas, así que basta con reemplazar el prefijo.
+ */
+const baseAlts = alternates(route ?? "home");
+const ownBase = baseAlts.find((a) => a.lang === lang)?.href ?? "/";
+/* La ficha añade un segmento a la ruta de la sección (`/ca/comunicats/3/`):
+   se guarda ese resto y se pega en la ruta de cada idioma. */
+const tail = routePath && routePath.startsWith(ownBase) ? routePath.slice(ownBase.length) : "";
+const alts = routePath
+  ? baseAlts.map((a) => ({ lang: a.lang, href: `${a.href}${tail}` }))
+  : baseAlts;
+const canonical = new URL(routePath ?? ownBase, SITE.url).toString();
 ---
 
 <!doctype html>

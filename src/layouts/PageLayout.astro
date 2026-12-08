@@ -37,6 +37,8 @@ interface Props {
    * aviso global de urgencia no tiene sentido si la página no es del sitio.
    */
   plainChrome?: boolean;
+  /** Ruta exacta para canonical/hreflang (fichas numeradas). Ver BaseLayout. */
+  routePath?: string | undefined;
 }
 
 const {
@@ -51,6 +53,7 @@ const {
   heroState,
   now,
   plainChrome = false,
+  routePath,
 } = Astro.props;
 
 const vagues = await getVagues(lang);
@@ -77,6 +80,7 @@ const example = vagues.some((v) => v.example);
   title={title}
   description={description}
   route={route}
+  routePath={routePath}
   noindex={noindex}
   noAlternates={noAlternates}
   urgency={urgent}

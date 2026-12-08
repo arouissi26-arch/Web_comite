@@ -168,6 +168,7 @@ export const ca = {
     emptyFilter: "Cap convocatòria en aquest filtre.",
     filtersLabel: "Filtra les convocatòries",
     empty: "No hi ha convocatòries en aquest filtre.",
+    noJs: "El filtre necessita JavaScript. Es mostra el registre complet, que és tota la informació de la pàgina.",
     causes: "Causes",
     point: "Punt de concentració",
     release: "Comunicat",
@@ -238,6 +239,7 @@ export const ca = {
     ],
     outOfScope: "No respon sobre política, consell legal ni opinions.",
     simulated: "Mode simulat",
+    noJs: "El xat necessita JavaScript. Sense JavaScript no es pot respondre: les preguntes freqüents i el comunicat segueixen sent la font.",
     simulatedNote: "Les respostes són guions locals de prova. Encara no hi ha cap model connectat.",
     labelYou: "Tu",
     labelIa: "IA",
@@ -276,6 +278,7 @@ export const ca = {
     formTitle: "Formulari",
     formNote:
       "En aquesta versió el formulari no envia res: serveix per validar el disseny i l'accessibilitat.",
+    noJs: "El formulari necessita JavaScript per validar i preparar el missatge. Sense JavaScript, escriu a la bústia de contacte que tens al costat.",
     name: "Nom",
     nameHint: "Nom i inicial del cognom n'hi ha prou.",
     email: "Correu electrònic",
@@ -335,6 +338,7 @@ export const ca = {
     stateUnsubscribedBody: "No rebràs més avisos. La baixa és immediata i no cal donar cap motiu.",
     serviceNote:
       "Aquesta versió usa un servei simulat: no s'envia cap correu ni es desa cap adreça.",
+    noJs: "La subscripció necessita JavaScript per confirmar el correu. Sense JavaScript no es pot completar el doble opt-in.",
   },
   quiSom: {
     title: "Qui som",
@@ -565,6 +569,7 @@ export const es: Dict = {
     emptyFilter: "Ninguna convocatoria en este filtro.",
     filtersLabel: "Filtra las convocatorias",
     empty: "No hay convocatorias en este filtro.",
+    noJs: "El filtro necesita JavaScript. Se muestra el registro completo, que es toda la información de la página.",
     causes: "Causas",
     point: "Punto de concentración",
     release: "Comunicado",
@@ -637,6 +642,7 @@ export const es: Dict = {
     ],
     outOfScope: "No responde sobre política, consejo legal ni opiniones.",
     simulated: "Modo simulado",
+    noJs: "El chat necesita JavaScript. Sin JavaScript no puede responder: las preguntas frecuentes y el comunicado siguen siendo la fuente.",
     simulatedNote:
       "Las respuestas son guiones locales de prueba. Todavía no hay ningún modelo conectado.",
     labelYou: "Tú",
@@ -675,6 +681,7 @@ export const es: Dict = {
     formTitle: "Formulario",
     formNote:
       "En esta versión el formulario no envía nada: sirve para validar el diseño y la accesibilidad.",
+    noJs: "El formulario necesita JavaScript para validar y preparar el mensaje. Sin JavaScript, escribe al buzón de contacto que tienes al lado.",
     name: "Nombre",
     nameHint: "Con el nombre y la inicial del apellido basta.",
     email: "Correo electrónico",
@@ -737,6 +744,7 @@ export const es: Dict = {
       "No recibirás más avisos. La baja es inmediata y no hace falta dar ningún motivo.",
     serviceNote:
       "Esta versión usa un servicio simulado: no se envía ningún correo ni se guarda ninguna dirección.",
+    noJs: "La suscripción necesita JavaScript para confirmar el correo. Sin JavaScript no se puede completar el doble opt-in.",
   },
   quiSom: {
     title: "Quiénes somos",

@@ -61,6 +61,19 @@ const d = t(lang);
       </ul>
     </div>
 
+    {
+      /* Sin JavaScript el formulario es una entrada que no lleva a ninguna
+        parte y un botón que no hace nada: se retiran y se explica. */
+    }
+    <noscript>
+      <style is:inline>
+        .chat__form {
+          display: none;
+        }
+      </style>
+      <p class="chat__noscript">{d.xat.noJs}</p>
+    </noscript>
+
     <form class="chat__form" data-chat-form>
       <label class="chat__label" for="chat-input">
         {d.xat.inputLabel}
@@ -196,6 +209,16 @@ const d = t(lang);
     font-stretch: var(--stretch-title);
     font-size: var(--step-1);
     line-height: var(--lh-title);
+  }
+
+  .chat__noscript {
+    margin-top: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
   }
 
   .chat__notice-body {

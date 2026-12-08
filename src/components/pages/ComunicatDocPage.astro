@@ -43,6 +43,7 @@ const href = `${pathFor(lang, "comunicats")}${number}/`;
   title={`${meta?.reference ?? ""} · ${meta?.title ?? ""} — CCV`}
   description={meta?.title ?? d.comunicats.description}
   route="comunicats"
+  routePath={href}
 >
   <Container>
     <nav class="doc-back" aria-label={d.comunicats.back}>

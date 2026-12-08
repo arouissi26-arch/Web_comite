@@ -56,9 +56,16 @@ const hero = computeHeroState(now, input, { recentWindowDays: RECENT_WINDOW_DAYS
 const FILTERS = ["properes", "passades", "totes"] as const;
 type FilterKey = (typeof FILTERS)[number];
 const filterParam = Astro.url.searchParams.get("filtre");
+/**
+ * El filtro que el servidor marca como activo. Sin `?filtre=` el script aplica
+ * «properes», así que el HTML tiene que decir lo MISMO: si marcara «totes»,
+ * durante el primer fotograma el enlace activo y las filas visibles se
+ * contradirían (y sin JS la contradicción se queda). La lista completa sigue
+ * en el HTML: es la vista indexable.
+ */
 const filter: FilterKey = FILTERS.includes(filterParam as FilterKey)
   ? (filterParam as FilterKey)
-  : "totes";
+  : "properes";
 
 /**
  * Una vaga está «passada» cuando ya ha terminado (o empezó hace más de medio
@@ -156,6 +163,22 @@ const filters: { key: FilterKey; label: string }[] = [
       }
     </div>
 
+    {
+      /* Sin JavaScript el filtro no puede aplicarse: los enlaces recargan la
+        misma página estática y las filas no cambian. Antes de dejar tres
+        enlaces que no hacen nada (y un `aria-current` que miente), se retira
+        el filtro y se dice por qué: el registro completo, que sí está en el
+        HTML, se lee igual. */
+    }
+    <noscript>
+      <style is:inline>
+        /* Sin JS los enlaces del filtro no pueden filtrar: se retiran. */
+        .cal-filters {
+          display: none;
+        }
+      </style>
+      <p class="cal-noscript">{d.calendari.noJs}</p>
+    </noscript>
     <nav class="cal-filters" aria-label={d.calendari.filtersLabel}>
       <ul>
         {
@@ -180,91 +203,98 @@ const filters: { key: FilterKey; label: string }[] = [
       list.length === 0 ? (
         <p class="cal-empty">{d.calendari.empty}</p>
       ) : (
-        <ol class="cal-list" data-cal-list data-cal-default="properes">
-          <li class="cal-empty" data-cal-empty hidden>
-            {d.calendari.emptyFilter}
-          </li>
-          {list.map((v) => {
-            const p = madridParts(v.startsAt);
-            const point = pointById(v.pointId);
-            return (
-              <li class="cal-row" id={v.slug} data-when={isPast(v) ? "passades" : "properes"}>
-                <div class="cal-row__date">
-                  <span class="cal-row__day num" aria-hidden="true">
-                    {String(p.day).padStart(2, "0")}
-                  </span>
-                  <span class="cal-row__month">
-                    {monthName(v.startsAt)} <span class="cal-row__year num">{p.year}</span>
-                  </span>
-                </div>
-
-                <div class="cal-row__body">
-                  <div class="cal-row__top">
-                    <StatusStamp
-                      status={stampFor[v.status] ?? "pendent"}
-                      label={stampLabel[v.status]}
-                    />
-                    <h2 class="cal-row__title" data-inline-link>
-                      <a href={`#${v.slug}`} class="cal-row__anchor">
-                        {v.title}
-                      </a>
-                    </h2>
+        <>
+          {/* Anuncia el recuento al cambiar de filtro: sin esto, filtrar
+              «cambia la pantalla» sin decir nada a quien no la ve. Va fuera
+              de la lista oculta para que exista siempre. */}
+          <p class="visually-hidden" role="status" data-cal-status />
+          <ol class="cal-list" data-cal-list data-cal-default="properes">
+            <li class="cal-empty" data-cal-empty hidden>
+              {d.calendari.emptyFilter}
+            </li>
+            {list.map((v) => {
+              const p = madridParts(v.startsAt);
+              const point = pointById(v.pointId);
+              return (
+                <li class="cal-row" id={v.slug} data-when={isPast(v) ? "passades" : "properes"}>
+                  <div class="cal-row__date">
+                    <span class="cal-row__day num" aria-hidden="true">
+                      {String(p.day).padStart(2, "0")}
+                    </span>
+                    <span class="cal-row__month">
+                      {monthName(v.startsAt)} <span class="cal-row__year num">{p.year}</span>
+                    </span>
                   </div>
 
-                  <p class="cal-row__date-full">
-                    <time datetime={v.startsAt} class="num">
-                      {formatDateLabel(lang, v.startsAt)}
-                    </time>
-                  </p>
-
-                  <dl class="cal-row__data">
-                    <dt>{d.common.source}</dt>
-                    <dd>{v.organiser}</dd>
-                    <dt>{d.calendari.causes}</dt>
-                    <dd>{v.causes}</dd>
-                    {point && (
-                      <>
-                        <dt>{d.calendari.point}</dt>
-                        <dd>
-                          {point.name}
-                          {!point.confirmed && (
-                            <span class="cal-row__pending"> · {d.mapa.pendingCoords}</span>
-                          )}
-                        </dd>
-                      </>
-                    )}
-                    <dt>{d.calendari.release}</dt>
-                    <dd data-inline-link>
-                      {v.releaseNumber ? (
-                        <a href={`${pathFor(lang, "comunicats")}${v.releaseNumber}/`}>
-                          {d.release.label} {String(v.releaseNumber).padStart(3, "0")}
+                  <div class="cal-row__body">
+                    <div class="cal-row__top">
+                      <StatusStamp
+                        status={stampFor[v.status] ?? "pendent"}
+                        label={stampLabel[v.status]}
+                      />
+                      <h2 class="cal-row__title" data-inline-link>
+                        <a href={`#${v.slug}`} class="cal-row__anchor">
+                          {v.title}
                         </a>
-                      ) : (
-                        <span class="cal-row__none">{d.calendari.noRelease}</span>
-                      )}
-                    </dd>
-                  </dl>
+                      </h2>
+                    </div>
 
-                  <p class="cal-row__meta">
-                    <span>
-                      {d.common.lastVerified}: <span class="num">{formatStamp(v.verifiedAt)}</span>
-                    </span>
-                    {v.untranslated && (
-                      <span class="cal-row__untranslated">{d.common.notTranslated}</span>
-                    )}
-                    <a
-                      class="cal-row__link"
-                      href={`#${v.slug}`}
-                      aria-label={`${d.calendari.anchorHint}: ${v.title}`}
-                    >
-                      <span aria-hidden="true">#</span>
-                    </a>
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                    <p class="cal-row__date-full">
+                      <time datetime={v.startsAt} class="num">
+                        {formatDateLabel(lang, v.startsAt)}
+                      </time>
+                    </p>
+
+                    <dl class="cal-row__data">
+                      <dt>{d.common.source}</dt>
+                      <dd>{v.organiser}</dd>
+                      <dt>{d.calendari.causes}</dt>
+                      <dd>{v.causes}</dd>
+                      {point && (
+                        <>
+                          <dt>{d.calendari.point}</dt>
+                          <dd>
+                            {point.name}
+                            {!point.confirmed && (
+                              <span class="cal-row__pending"> · {d.mapa.pendingCoords}</span>
+                            )}
+                          </dd>
+                        </>
+                      )}
+                      <dt>{d.calendari.release}</dt>
+                      <dd data-inline-link>
+                        {v.releaseNumber ? (
+                          <a href={`${pathFor(lang, "comunicats")}${v.releaseNumber}/`}>
+                            {d.release.label} {String(v.releaseNumber).padStart(3, "0")}
+                          </a>
+                        ) : (
+                          <span class="cal-row__none">{d.calendari.noRelease}</span>
+                        )}
+                      </dd>
+                    </dl>
+
+                    <p class="cal-row__meta">
+                      <span>
+                        {d.common.lastVerified}:{" "}
+                        <span class="num">{formatStamp(v.verifiedAt)}</span>
+                      </span>
+                      {v.untranslated && (
+                        <span class="cal-row__untranslated">{d.common.notTranslated}</span>
+                      )}
+                      <a
+                        class="cal-row__link"
+                        href={`#${v.slug}`}
+                        aria-label={`${d.calendari.anchorHint}: ${v.title}`}
+                      >
+                        <span aria-hidden="true">#</span>
+                      </a>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )
     }
 
@@ -292,6 +322,8 @@ const filters: { key: FilterKey; label: string }[] = [
     const rows = [...list.querySelectorAll<HTMLElement>("[data-when]")];
     const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-filter]")];
     const empty = list.querySelector<HTMLElement>("[data-cal-empty]");
+    const status = document.querySelector<HTMLElement>("[data-cal-status]");
+    const lang = document.documentElement.lang === "es" ? "es" : "ca";
 
     const apply = (key: FilterKey) => {
       let shown = 0;
@@ -307,6 +339,20 @@ const filters: { key: FilterKey; label: string }[] = [
         else link.removeAttribute("aria-current");
       }
       if (empty) empty.hidden = shown > 0;
+
+      /* 1 fila / N files: el mensaje se escribe a mano para no meter una
+         dependencia de plurales en un script de 0,5 KB. */
+      const total = rows.length;
+      const noun = shown === 1 ? "convocatòria" : "convocatòries";
+      const scope = key === "totes" ? ` de ${total}` : "";
+      if (status) {
+        status.textContent =
+          lang === "es"
+            ? `Se muestran ${shown} ${shown === 1 ? "convocatoria" : "convocatorias"}${
+                key === "totes" ? ` de ${total}` : ""
+              }.`
+            : `Es mostren ${shown} ${noun}${scope}.`;
+      }
     };
 
     /* Sin `?filtre=` el servidor pinta TODAS las filas (vista indexable), así
@@ -334,12 +380,25 @@ const filters: { key: FilterKey; label: string }[] = [
       });
     }
 
-    addEventListener("popstate", () => apply(fromUrl() ?? "totes"));
+    /* Al volver atrás se aplica la MISMA regla que al cargar. Si aquí se
+       pusiera «totes», la URL sin `?filtre=` daría dos vistas distintas según
+       se llegue recargando (properes) o con el botón atrás (totes). */
+    addEventListener("popstate", () => apply(fromUrl() ?? initial));
     apply(initial);
   }
 </script>
 
 <style>
+  .cal-noscript {
+    margin-top: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
+  }
+
   .cal-next {
     display: flex;
     flex-wrap: wrap;

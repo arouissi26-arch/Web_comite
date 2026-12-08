@@ -28,6 +28,16 @@ const d = t(lang);
 const id = variant === "compact" ? "sub-home" : "sub-page";
 ---
 
+{/* Servicio simulado: sin JS no hay alta posible y el botón no haría nada. */}
+<noscript>
+  <style is:inline>
+    .subscribe {
+      display: none !important;
+    }
+  </style>
+  <p class="subscribe__noscript">{d.subscripcio.noJs}</p>
+</noscript>
+
 <form class="subscribe" data-subscribe novalidate>
   <div class="subscribe__field">
     <Field
@@ -155,6 +165,15 @@ const id = variant === "compact" ? "sub-home" : "sub-page";
     gap: var(--space-3);
   }
 
+  .subscribe__noscript {
+    padding: var(--space-3) var(--space-4);
+    border: var(--hairline) dashed var(--ink-mute);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    max-width: var(--measure-tight);
+  }
+
   .subscribe__check {
     display: flex;
     align-items: flex-start;
@@ -176,6 +195,14 @@ const id = variant === "compact" ? "sub-home" : "sub-page";
     font-size: var(--step--1);
     line-height: var(--lh-ui);
     color: var(--ink-soft);
+    /* La casilla mide 20×20 por diseño; el objetivo táctil lo pone la
+       etiqueta, que en móvil ocupa dos líneas. Con `flex: 1` y el padding
+       vertical del bloque, el área real supera los 44 px. */
+    display: block;
+    flex: 1;
+    padding-block: var(--space-2);
+    margin-block: calc(var(--space-2) * -1);
+    cursor: pointer;
   }
 
   .subscribe__hint,

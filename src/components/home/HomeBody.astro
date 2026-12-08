@@ -31,7 +31,16 @@ interface Props {
   state?: HeroState;
 }
 
-const { lang, now = new Date(), state: forced } = Astro.props;
+const { lang, now: pinnedNow, state: forced } = Astro.props;
+
+/**
+ * En producción la página se prerenderiza una vez y la cuenta atrás tiene que
+ * seguir el reloj del visitante, no la hora del build (si no, un sitio
+ * desplegado el lunes seguiría diciendo «10 dies» el viernes). Solo la
+ * simulación fija un instante, y solo entonces se le pasa a la isla.
+ */
+const pinned = pinnedNow !== undefined;
+const now = pinnedNow ?? new Date();
 const d = t(lang);
 
 const vagues = await getVagues(lang);
@@ -96,7 +105,11 @@ const rows = [
 
 <!-- Datos para la isla: el estado se recalcula cada minuto en cliente con la
      misma función pura. Solo se serializa lo imprescindible. -->
-<script type="application/json" data-hero-data set:html={JSON.stringify({ vagues: input })} />
+<script
+  type="application/json"
+  data-hero-data
+  set:html={JSON.stringify({ vagues: input, now: pinned ? now.toISOString() : null })}
+/>
 
 <Container>
   <QuickIndex lang={lang} rows={rows} title={d.home.indexTitle} note={d.home.indexNote} />

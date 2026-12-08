@@ -42,5 +42,12 @@ const state = computeHeroState(now, input, { recentWindowDays: RECENT_WINDOW_DAY
   heroState={state}
   footerInverted={false}
 >
-  <HomeBody lang={lang} now={now} state={state} />
+  {
+    /* `now` fija el instante SOLO en la simulación. La home real no lo pasa:
+      el HTML se prerenderiza en el build y, si se fijara esa fecha, un sitio
+      desplegado el lunes seguiría diciendo «10 dies» el viernes. Los datos
+      del hero (`data-hero-data`) llevan `now: null` y la isla cuenta desde el
+      reloj del navegador. */
+  }
+  <HomeBody lang={lang} state={state} />
 </PageLayout>

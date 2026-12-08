@@ -24,6 +24,13 @@ import {
 
 interface Data {
   vagues: VagaInput[];
+  /**
+   * Instante con el que la página calculó el estado, en ISO. `null`/ausente
+   * = usar el reloj real. La home lo emite siempre; las páginas de simulación
+   * emiten su instante fijo, y así la isla sigue contando desde ahí en vez de
+   * saltar a la fecha real en el primer tick.
+   */
+  now?: string | null;
 }
 
 function read(): Data | null {
@@ -65,8 +72,20 @@ function startCountdown(data: Data) {
   const poster = document.querySelector<HTMLElement>(".poster[data-live]");
   if (!poster) return;
 
+  /* Origen de la cuenta.
+     - `data.now` con valor (páginas de simulación): se cuenta desde ESE
+       instante más el tiempo que la pestaña lleva abierta; si no, el primer
+       tick sustituiría el estado fijo por el real y la simulación mentiría.
+     - `data.now` nulo (home real): se cuenta desde el reloj del navegador.
+       El HTML se prerenderizó el día del build; un sitio estático publicado
+       hace días tiene que corregir esa cifra en cuanto corre este script. */
+  const startedAt = performance.now();
+  const originMs = data.now ? Date.parse(data.now) : NaN;
+  const referenceNow = () =>
+    Number.isFinite(originMs) ? new Date(originMs + (performance.now() - startedAt)) : new Date();
+
   const tick = () => {
-    const state = computeHeroState(new Date(), data.vagues, { recentWindowDays: 30 });
+    const state = computeHeroState(referenceNow(), data.vagues, { recentWindowDays: 30 });
     paint(state);
     updateBar(state);
   };
@@ -74,7 +93,7 @@ function startCountdown(data: Data) {
   tick();
   // 60 s: la resolución que se muestra. Se alinea al minuto para que el
   // primer cambio ocurra cuando toca y no 59 s después de cargar.
-  const delay = 60_000 - (Date.now() % 60_000);
+  const delay = 60_000 - (referenceNow().getTime() % 60_000);
   window.setTimeout(() => {
     tick();
     window.setInterval(tick, 60_000);

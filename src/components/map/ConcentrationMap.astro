@@ -367,17 +367,26 @@ const mapped = PUNTS.filter((p) => p.confirmed || p.example);
     }
   }
 
-  .map-canvas .leaflet-control-zoom a {
+  /* Leaflet pone 4 px de radio al contenedor del control: el sistema es de
+     esquinas rectas (0 px) en toda la interfaz, incluidos los botones. */
+  .map-canvas .leaflet-bar,
+  .map-canvas.leaflet-container .leaflet-bar {
+    border-radius: 0;
+  }
+
+  .map-canvas .leaflet-control-zoom a,
+  .map-canvas.leaflet-container .leaflet-control-zoom a {
     background: var(--paper);
     color: var(--ink);
     border: var(--rule) solid var(--ink);
     border-radius: 0;
     font-weight: var(--w-semi);
-    /* Leaflet los fija en 30 px; a 44 la columna de zoom se come el mapa en
-       móvil. Se compensa con un área táctil ampliada alrededor. */
-    width: 44px;
-    height: 44px;
-    line-height: 42px;
+    /* Leaflet fija .leaflet-bar a en 26/30 px con más especificidad, así que
+       esta regla necesita el prefijo .leaflet-container para ganar. A 44 px
+       la columna ocupa 44×88 en una esquina: cabe en 320 px. */
+    width: var(--tap);
+    height: var(--tap);
+    line-height: calc(var(--tap) - 2px);
   }
 
   .map-canvas .leaflet-control-zoom a:hover {

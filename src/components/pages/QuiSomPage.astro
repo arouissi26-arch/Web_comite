@@ -213,4 +213,13 @@ const hero = computeHeroState(new Date(), input, { recentWindowDays: RECENT_WIND
     font-family: var(--font-display);
     font-size: var(--step--1);
   }
+
+  /* El enlace es el único de la página y mide 20 px de alto: en móvil se
+     queda por debajo de los 44 px. Se le da el área como botón de texto,
+     sin caja visible (el sistema no tiene enlaces con caja). */
+  .qs-contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
 </style>

@@ -150,6 +150,16 @@ const hero = computeHeroState(new Date(), input, { recentWindowDays: RECENT_WIND
     font-size: var(--step--1);
   }
 
+  /* El enlace mide 14 px de alto por sí solo: el área táctil se da al
+     enlace, no a la fila entera, para que el texto de la nota siga siendo
+     seleccionable y no se convierta en un botón. */
+  .reg-row__ref a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    margin-block: calc((var(--tap) - 1lh) / -2);
+  }
+
   .reg-row__note {
     margin-top: var(--space-1);
     font-family: var(--font-text);
