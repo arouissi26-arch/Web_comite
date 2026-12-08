@@ -287,6 +287,18 @@ Correcciones de la tanda 2 (revisar las capturas a 320/390/768/1024/1440):
     (js gzip por página, LCP, CLS) y `_flow.mjs` (menú abierto, xat,
     errores de formulario, mapa) forman el bucle; si una medición no se
     puede hacer en el entorno, se declara pendiente en vez de suponerla.
+15. **Un icono dibujado con CSS no es un nombre accesible.** `display:
+    none` sobre la etiqueta del botón de menú dejaba, en móvil, un botón
+    con solo dos barras: axe lo marcaba `button-name` en todas las
+    páginas. La etiqueta se oculta *visualmente* (1 px, `clip-path`), no
+    se borra del árbol, y su texto cambia con `aria-expanded` («Obre» /
+    «Tanca»). Regla: todo control con icono tiene texto, oculto o visible.
+16. **Un control dentro de otro control no es más accesible, es menos.**
+    Leaflet ya hace cada marcador `role="button"` + `tabindex="0"`; un
+    `<button>` dentro daba `nested-interactive` y duplicaba la parada de
+    tabulación. Regla: el nombre accesible va como texto del marcador
+    (número visible + etiqueta de 1 px), no como control anidado. Con
+    `_a11y.mjs` como gate: cero incidencias graves en las diez vistas.
 
 <!-- Ejemplo de formato:
 - **Defecto:** el CTA desaparecía sobre la sección invertida.

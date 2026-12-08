@@ -9,8 +9,10 @@
    comprueba que ambos coinciden.
 4. **Tras corregir un fallo visual, añade la regla a `DESIGN.md`**
    (sección «Correcciones aprendidas»), para que no se repita.
-5. Antes de dar nada por terminado: `npm run lint && npm run check &&
-   npm run check:tokens && npm run build`.
+5. Antes de dar nada por terminado: `npm run verify` (lint, check, tests,
+   tokens, contenido y build). Con el build servido: `npm run a11y`
+   (cero incidencias graves) y `npm run print` (el comunicado cabe en una
+   A4 y el papel no arrastra navegación).
 
 ## Mapa rápido
 
