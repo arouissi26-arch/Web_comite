@@ -37,7 +37,9 @@ for (const path of PATHS) {
     if ((r.headers()['content-type'] || '').includes('javascript')) {
       try {
         jsBytes += (await r.body()).length;
-      } catch {}
+      } catch {
+        /* cuerpo no disponible (caché): el JS del resto se sigue contando */
+      }
     }
   });
   await p.addInitScript(() => {
@@ -50,7 +52,6 @@ for (const path of PATHS) {
       for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
     }).observe({ type: 'layout-shift', buffered: true });
   });
-  const t0 = Date.now();
   await p.goto(BASE + path, { waitUntil: 'load' });
   await p.waitForTimeout(2500); /* deja estabilizar LCP y CLS */
   const m = await p.evaluate(() => {

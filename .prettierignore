@@ -4,3 +4,5 @@ node_modules
 public/fonts
 public/og
 package-lock.json
+auditoria/index.html
+capturas/index.html

@@ -28,10 +28,25 @@ export default tseslint.config(
     },
   },
   {
-    // Scripts de build: viven en Node, no en el navegador.
-    files: ['scripts/**/*.mjs', '*.config.js'],
+    /* Scripts de build y configuración: viven en Node, no en el navegador.
+       `*.config.mjs` incluye astro.config.mjs, que lee `process.env` para el
+       destino del build (GitHub Pages) y fallaba el lint por `no-undef`. */
+    files: ['scripts/**/*.mjs', '*.config.js', '*.config.mjs'],
     languageOptions: { globals: { ...globals.node } },
     rules: { 'no-console': 'off' },
+  },
+  {
+    /* Herramientas de auditoría: son scripts de Node, pero los cuerpos que se
+       pasan a page.evaluate()/addInitScript() se ejecutan DENTRO del navegador
+       y usan document, window y los observers de Performance. Se les dan los
+       dos juegos de globals, igual que a render-og.mjs. */
+    files: ['scripts/auditoria-*.{mjs,cjs}'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    rules: {
+      'no-console': 'off',
+      /* Los .cjs son CommonJS a propósito: se ejecutan con `node` sin build. */
+      '@typescript-eslint/no-require-imports': 'off',
+    },
   },
   {
     // render-og.mjs es Node, pero los callbacks que pasa a Playwright se
