@@ -43,16 +43,20 @@ function existe(ruta: string): boolean {
   return existsSync(base) || existsSync(`${base}.html`) || existsSync(join(base, 'index.html'));
 }
 
+/*
+ * OJO: `describe.skipIf` evalúa igualmente el cuerpo; sólo marca los tests como
+ * saltados. Por eso `paginas(DIST)` NO va aquí arriba: sin build (el CI ejecuta
+ * `npm test` antes de `npm run build`) lanzaría ENOENT. Se calcula dentro de
+ * cada test, que sí se salta.
+ */
 describe.skipIf(!existsSync(DIST))('enlaces internos del build', () => {
-  const ficheros = paginas(DIST);
-
   it('hay páginas que revisar', () => {
-    expect(ficheros.length).toBeGreaterThan(10);
+    expect(paginas(DIST).length).toBeGreaterThan(10);
   });
 
   it('ningún href interno apunta a una ruta inexistente', () => {
     const rotos: string[] = [];
-    for (const fichero of ficheros) {
+    for (const fichero of paginas(DIST)) {
       const html = readFileSync(fichero, 'utf8');
       for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
         if (!href?.startsWith('/') || href.startsWith('//')) continue;
@@ -64,7 +68,7 @@ describe.skipIf(!existsSync(DIST))('enlaces internos del build', () => {
 
   it('un enlace a otra página no cambia de idioma', () => {
     const cruces: string[] = [];
-    for (const fichero of ficheros) {
+    for (const fichero of paginas(DIST)) {
       const desde = fichero.replace(DIST, '').replace(/index\.html$/, '');
       const idioma = desde.match(/^\/(ca|es)\//)?.[1];
       if (!idioma) continue; // 404.html y la redirección de / no cuentan
