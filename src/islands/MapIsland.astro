@@ -95,7 +95,20 @@ const { lang, points, height, loadingLabel } = Astro.props;
     font-variant-numeric: tabular-nums;
     border-radius: 0;
   }
-  .map-island :global(.pin:focus-visible) {
+  /* Etiqueta del marcador para lectores de pantalla: ocupa 1 px, no se ve. */
+  .map-island :global(.map-pin__label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* El foco lo recibe el contenedor del marcador (Leaflet lo hace
+     focusable), no el cuadrado dibujado dentro. */
+  .map-island :global(.leaflet-marker-icon:focus-visible) {
     outline: var(--rule) solid var(--ink);
     outline-offset: 2px;
   }
@@ -175,7 +188,14 @@ const { lang, points, height, loadingLabel } = Astro.props;
       for (const p of points) {
         const icon = L.divIcon({
           className: "",
-          html: `<button type="button" class="pin" aria-label="${p.n}. ${p.name}">${p.n}</button>`,
+          // Sin <button> dentro: Leaflet ya envuelve el icono en un
+          // contenedor con role="button" y tabindex. Un botón anidado es un
+          // control dentro de otro (axe: nested-interactive) y duplica la
+          // parada de tabulación. El nombre accesible sale del texto del
+          // contenedor: el número que se ve (marcado aria-hidden porque se
+          // repite) + la etiqueta visualmente oculta. Ni `alt` (solo vale
+          // para iconos <img>) ni aria-label frágil a posteriori.
+          html: `<span class="pin" aria-hidden="true">${p.n}</span><span class="map-pin__label">${p.n}. ${p.name}</span>`,
           iconSize: [32, 32],
           iconAnchor: [16, 16],
         });
@@ -183,8 +203,8 @@ const { lang, points, height, loadingLabel } = Astro.props;
           icon,
           title: p.name,
           keyboard: true,
-          alt: p.name,
-        }).addTo(map);
+        })
+          .addTo(map);
         marker.bindPopup(
           `<strong>${p.n}. ${p.name}</strong>${p.time ? `<br>${p.time} h` : ""}${
             p.address ? `<br>${p.address}` : ""

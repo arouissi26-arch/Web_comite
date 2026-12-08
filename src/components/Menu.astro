@@ -192,8 +192,12 @@ const alt = otherLang(lang);
     background: var(--mark);
     color: var(--ink);
   }
-  .menu__link[aria-current="page"] {
-    color: var(--mark);
+  /* Página actual: se marca con un bloque de marcador detrás del número
+     del apartado (dato/posición), no pintando el texto de amarillo. */
+  .menu__link[aria-current="page"] .menu__num {
+    background: var(--mark);
+    color: var(--ink);
+    padding-inline: var(--space-1);
   }
   .menu__num {
     font-size: var(--step--1);

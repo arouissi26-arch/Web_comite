@@ -287,9 +287,11 @@
     color: var(--ink);
     border-color: var(--ink);
   }
+  /* Hover: fondo invertido, texto en papel. Amarillo como color de TEXTO
+     está prohibido (§7); el botón marcado no puede volverse texto amarillo. */
   .btn--mark:hover {
     background: var(--ink);
-    color: var(--mark);
+    color: var(--paper);
   }
   .btn--alert {
     background: var(--alert);

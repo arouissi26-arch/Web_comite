@@ -65,7 +65,18 @@ const d = t(lang);
         aria-controls="menu-principal"
         data-menu-toggle
       >
-        <span class="menu-toggle__label">{d.common.openMenu}</span>
+        <!-- Nombre accesible SIEMPRE: en móvil la etiqueta se oculta
+             visualmente (solo queda el icono), y un botón con solo un
+             icono dibujado con CSS no tiene nombre para el lector de
+             pantalla. axe lo marcaba como critical en todas las páginas. -->
+        <span
+          class="menu-toggle__label"
+          data-menu-label
+          data-open={d.common.openMenu}
+          data-close={d.common.closeMenu}
+        >
+          {d.common.openMenu}
+        </span>
         <span class="menu-toggle__bars" aria-hidden="true"></span>
       </button>
     </div>
@@ -203,8 +214,20 @@ const d = t(lang);
     background: var(--ink);
     color: var(--paper);
   }
+  /* La etiqueta está SIEMPRE en el árbol de accesibilidad (oculta a la
+     vista, no `display: none`, que la borraría también para el lector de
+     pantalla); a partir de 480 px se muestra además en pantalla. Los
+     valores van aquí y no con `.sr-only` para no pelearse por la
+     especificidad con el reset del media query. */
   .menu-toggle__label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .menu-toggle__bars,
   .menu-toggle__bars::before {
@@ -229,7 +252,13 @@ const d = t(lang);
   }
   @media (min-width: 480px) {
     .menu-toggle__label {
-      display: inline;
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip-path: none;
+      white-space: nowrap;
     }
   }
 </style>

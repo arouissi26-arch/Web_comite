@@ -1,8 +1,14 @@
 ---
 /**
  * 404 — una sola página, en catalán y castellano a la vez.
- * No hay dos porque el usuario que llega aquí no quiere elegir idioma:
- * quiere volver. Se muestran los dos textos en paralelo.
+ *
+ * No hay dos porque quien llega aquí no quiere elegir idioma: quiere
+ * volver. El documento declara `lang="ca"` (idioma por defecto) y el bloque
+ * castellano lleva su propio `lang="es"` para que el lector de pantalla
+ * cambie de voz; sin eso, el texto castellano se leería con fonética
+ * catalana.
+ *
+ * `noindex`: una 404 no debe indexarse jamás.
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
@@ -27,10 +33,10 @@ const es = t("es");
       <p class="nf__code num" aria-hidden="true">404</p>
       <h1 class="page-title">{ca.notFound.title}</h1>
       <p class="page-lead">{ca.notFound.lead}</p>
-      <p class="nf__alt">{es.notFound.lead}</p>
+      <p class="nf__alt" lang="es">{es.notFound.lead}</p>
       <ul class="nf__links">
         <li><a class="btn btn--primary" href="/ca/">{ca.notFound.home}</a></li>
-        <li><a class="btn btn--primary" href="/es/">{es.notFound.home}</a></li>
+        <li><a class="btn btn--primary" href="/es/" lang="es" hreflang="es">{es.notFound.home}</a></li>
         <li><a class="btn btn--secondary" href="/ca/calendari/">{ca.notFound.calendar}</a></li>
       </ul>
     </div>

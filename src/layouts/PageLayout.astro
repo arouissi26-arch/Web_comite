@@ -113,20 +113,30 @@ const statusStart = "vaga" in heroState ? heroState.vaga.startsAt : "";
     const closeBtn = document.querySelector<HTMLButtonElement>("[data-menu-close]");
 
     if (dialog && toggle) {
+      // La etiqueta del botón cambia con el estado («Obre el menú» /
+      // «Tanca el menú»): un botón que solo dice «Obre» cuando ya está
+      // abierto es una trampa para quien navega con lector de pantalla.
+      const label = toggle.querySelector<HTMLElement>("[data-menu-label]");
+      const openText = label?.dataset.open ?? label?.textContent ?? "";
+      const closeText = label?.dataset.close ?? "Tanca";
+
       const open = () => {
         dialog.showModal();
         toggle.setAttribute("aria-expanded", "true");
+        if (label) label.textContent = closeText;
       };
       const close = () => {
         dialog.close();
         toggle.setAttribute("aria-expanded", "false");
+        if (label) label.textContent = openText;
       };
       toggle.addEventListener("click", open);
       closeBtn?.addEventListener("click", close);
       // El navegador cierra con Esc y devuelve el foco al botón.
-      dialog.addEventListener("close", () =>
-        toggle.setAttribute("aria-expanded", "false"),
-      );
+      dialog.addEventListener("close", () => {
+        toggle.setAttribute("aria-expanded", "false");
+        if (label) label.textContent = openText;
+      });
     }
 
     // ── Banner de urgencia ──────────────────────────────────────────
