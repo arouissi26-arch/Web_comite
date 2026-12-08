@@ -10,6 +10,16 @@ import { defineConfig } from 'astro/config';
  * (src/styles/tokens.css declara `@layer tokens, reset, base, components, utilities;`).
  * Aquí no es toca el CSS: lightningcss no ha de reescriure res del disseny.
  */
+/**
+ * Guardia de contenido: NO vive aquí.
+ *
+ * Se probó a engancharlo con una integración en `astro:build:start`, pero una
+ * integración corre fuera del bundle de Astro y no puede importar el módulo
+ * virtual `astro:content` (Node falla con «Received protocol 'astro:'»). El
+ * guardia vive en `src/lib/server/build-guard.ts` y se ejecuta desde
+ * `PageLayout`, que sí está dentro del bundle y sí ve las colecciones.
+ * Resultado equivalente: si el contenido no cumple, el build no genera HTML.
+ */
 export default defineConfig({
   site: 'https://ccv.example.org',
   output: 'static',

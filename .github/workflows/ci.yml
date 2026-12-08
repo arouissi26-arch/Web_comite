@@ -34,8 +34,19 @@ jobs:
       - name: lint
         run: npm run lint
 
-      # 4. Build estático (incluye sitemap sin _sistema).
+      # 4. La máquina de estados y el contador, con tests: si un cambio de hora
+      #    o un umbral de 48 h se rompe, se ve aquí y no en la web publicada.
+      - name: test
+        run: npm test
+
+      # 5. Build estático (incluye sitemap sin _sistema y el guardia de
+      #    contenido). ALLOW_EXAMPLES=1 sólo porque el corpus actual es de
+      #    demostración: sin el permiso, el guardia para el build — que es
+      #    exactamente lo que debe hacer el día que haya datos reales
+      #    mezclados con ejemplos.
       - name: build
         run: npm run build
+        env:
+          ALLOW_EXAMPLES: '1'
 
       # El presupuesto de JS/CSS ya corre dentro de `npm run build`.

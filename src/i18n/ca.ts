@@ -1,13 +1,14 @@
 /**
  * i18n/ca.ts — Catalán (idioma por defecto).
  *
- * TONO (contrato en DESIGN.md): informativo, neutro, segunda persona del plural
- * o impersonal. PROHIBIDOS los imperativos de captación: «uneix-te», «lluita»,
- * «suma't», «no hi faltis», «defensa els teus drets». La web informa de un dret
- * que ya existe; no convoca ni persuade.
+ * TONO (contrato en DESIGN.md §3): informativo, neutro, impersonal.
+ * PROHIBIDOS los imperativos de captación: «uneix-te», «lluita», «suma't»,
+ * «no hi faltis», «defensa els teus drets». La web informa de un dret que ja
+ * existeix; no convoca ni persuadeix.
  *
- * REGLA: las cadenas con {lloc} se interpolan en tiempo de render (nunca con JS
- * en cliente, para no gastar presupuesto de INP).
+ * Este archivo es la FUENTE DEL TIPO: `Dict` se deriva de aquí, así que si una
+ * clave no existe en catalán, el castellano tampoco puede tenerla, y si falta
+ * en castellano el build falla. No hay traducciones huérfanas.
  */
 export const ca = {
   meta: {
@@ -25,25 +26,24 @@ export const ca = {
     menu: 'Menú',
     open: 'Obre el menú',
     close: 'Tanca el menú',
-    home: 'Inici',
-    calendar: 'Calendari',
-    statements: 'Comunicats',
-    map: 'Punts de concentració',
-    chat: 'Xat',
-    contact: 'Contacte',
-    subscribe: 'Subscripció',
     skip: 'Salta al contingut',
     langSwitch: 'Llegeix aquesta pàgina en castellà',
+    subscribeShort: 'Subscripció',
   },
 
   sections: {
     home: 'Inici',
     calendar: 'Calendari de vagues',
     statements: 'Comunicats de premsa',
-    map: 'Mapa de punts de concentració',
+    map: 'Punts de concentració',
     chat: 'Xat informatiu',
     contact: 'Contacte',
     subscribe: 'Subscripció per correu',
+    about: 'Qui som',
+    privacy: 'Privacitat',
+    legal: 'Avís legal',
+    changelog: 'Registre de canvis',
+    notFound: 'Pàgina no trobada',
     system: 'Sistema de disseny',
   },
 
@@ -61,26 +61,37 @@ export const ca = {
     label: 'Estat actual de la convocatòria',
     countdownLabel: 'Temps fins a l’inici de la vaga',
     countdownLabelShort: 'Falten',
+    dateLabel: 'Data',
     cancelledDate: 'Data anul·lada',
     pendingNote:
-      'Data anunciada per l’organització convocant però encara no ratificada per escrit. La comissió no la publica com a convocatòria firme.',
-    countdownOngoing: 'La vaga és en curs',
-    countdownFinished: 'La convocatòria ha finalitzat',
-    noEdict: 'En aquest moment no hi ha cap convocatòria de vaga estudiantil anunciada.',
+      'Data anunciada per l’organització convocant però encara no ratificada per escrit. La comissió no la publica com a convocatòria ferma.',
+    noEdictTitle: 'Cap vaga convocada',
+    noEdictBody:
+      'En aquest moment no hi ha cap convocatòria de vaga estudiantil anunciada al centre. Quan n’hi hagi, es publicarà aquí amb la data verificada.',
+    noEdictVerified: 'Darrera actualització del calendari',
+    noEdictCta: 'Rep un avís quan n’hi hagi',
     convenedBy: 'Convoca',
     dates: 'Dates',
-    scope: 'Abast',
     verified: 'Darrera verificació',
     ctaCalendar: 'Veure el calendari complet',
     ctaStatement: 'Llegir el comunicat',
     days: 'dies',
     hours: 'h',
     minutes: 'min',
-    seconds: 's',
     unitDay: 'dies',
     unitHour: 'hores',
     unitMinute: 'minuts',
-    unitSecond: 'segons',
+    unitToday: 'Avui',
+    ongoingTitle: 'La vaga és avui',
+    finishedNote: 'Aquesta convocatòria ja ha finalitzat.',
+    cancelledNote: 'L’organització convocant ha anul·lat aquesta convocatòria.',
+    cancelledSource: 'Font de l’anul·lació',
+  },
+
+  clock: {
+    accessibleLabel: 'Temps restant',
+    /** Se actualiza cada minuto: nunca anuncia cada tick a lectores de pantalla. */
+    updatesEveryMinute: 'Actualitzat cada minut',
   },
 
   purpose: {
@@ -89,50 +100,51 @@ export const ca = {
     processTitle: 'Procés',
     processText:
       "Quan organitzacions com el Sindicat d'Estudiants convoquen una vaga, la comissió s'encarrega d'informar i comunicar a tot l'alumnat sobre la vaga i els objectius i causes que té.",
-  },
-
-  about: {
-    title: 'Qui forma la comissió',
-    intro: 'Sis estudiants del centre. No som un sindicat ni una organització política.',
-    disclaimer:
-      'La CCV no convoca vagues: informa de les que convoquen les organitzacions amb capacitat legal per fer-ho i fa de mitjancer amb la direcció del centre perquè els procediments siguin clars.',
-    membersLabel: 'Membres',
-    /* Formato obligatorio: Nombre + inicial del apellido — curso */
-    members: [
-      { name: 'Daniel M.', course: 'B1' },
-      { name: 'Aina P.', course: 'B2' },
-      { name: 'Ivan R.', course: '4t ESO' },
-      { name: 'Laia S.', course: '1r Batx.' },
-      { name: 'Nicolás T.', course: '2n Batx.' },
-      { name: 'Ona V.', course: '3r ESO' },
-    ],
+    neutralityTitle: 'Què som i què no som',
+    neutrality:
+      'No som un sindicat ni una organització política i no convoquem vagues. Informem de les que convoquen les organitzacions que poden fer-ho legalment i fa de mitjancer amb la direcció del centre perquè els procediments siguin clars.',
   },
 
   quick: {
-    title: 'Accesos ràpids',
+    title: 'Accés ràpid',
     calendar: 'Quins dies hi ha vaga?',
     calendarHint: 'Calendari cronològic amb tots els estats.',
     statements: 'Comunicats oficials',
     statementsHint: 'Numerats, amb registre de canvis i PDF.',
     map: 'On hi ha concentracions?',
-    mapHint: 'Punts i horaris al mapa del centre i la ciutat.',
+    mapHint: 'Punts i horaris al mapa de la ciutat.',
     chat: 'Preguntes sobre el procediment',
     chatHint: 'Xat informatiu amb etiqueta de transparència.',
+    subscribe: 'Avisos per correu',
+    subscribeHint: 'Un correu quan hi hagi convocatòria. Res més.',
+    next: 'Propera',
+    lastStatement: 'Últim comunicat',
+    pointsCount: 'punts',
   },
 
   calendar: {
     title: 'Calendari de vagues',
+    noPast: 'Encara no hi ha convocatòries passades.',
     intro:
       "Cada convocatòria apareix amb el seu estat, la data de verificació i l'enllaç al comunicat corresponent.",
-    legend: 'Llegenda d’estats',
+    upcoming: 'Properes',
+    past: 'Passades',
+    all: 'Totes',
     empty: 'No hi ha cap convocatòria registrada en aquest període.',
+    nextLabel: 'Propera convocatòria',
+    noNext: 'Sense convocatòria propera',
+    dayLabel: 'Dia',
+    monthLabel: 'Mes',
     convenedBy: 'Convoca',
     verified: 'Verificat',
     statement: 'Comunicat',
-    orderLabel: 'Ordre',
-    filterAll: 'Totes',
-    filterUpcoming: 'Properes',
-    filterPast: 'Passades',
+    points: 'Punts de concentració',
+    causesLabel: 'Causes i objectius',
+    cancelledBy: 'Anul·lada per l’organització',
+    viewStatement: 'Veure el comunicat',
+    filterLabel: 'Filtra les convocatòries',
+    countLabel: 'convocatòries',
+    anchorHint: 'Enllaç directe a aquesta convocatòria',
   },
 
   statements: {
@@ -140,33 +152,48 @@ export const ca = {
     intro:
       "Documents numerats correlativament. Un comunicat no s'edita mai en silenci: si hi ha correccions, consten al registre de canvis.",
     numberLabel: 'Comunicat',
+    numberFormat: 'núm. {number}/{year}',
+    index: 'Índex de comunicats',
     downloadPdf: 'Descarrega en PDF',
     printHint: 'El PDF es genera des del navegador (Imprimeix → Desa com a PDF).',
     changelog: 'Registre de canvis',
     changelogEmpty: 'Sense correccions.',
+    neverSilent: 'Si aquest document canvia, el canvi apareixerà aquí amb data i motiu.',
+    version: 'Versió',
     published: 'Publicat',
     updated: 'Actualitzat',
-    supersedes: 'Substitueix',
+    printTitle: 'Comunicat de la Comissió de Comunicació de Vagues',
+    backToIndex: 'Torna a l’índex de comunicats',
+    noStatements: 'Encara no s’ha publicat cap comunicat.',
+    relatedStrike: 'Convocatòria associada',
+    translatedNotice: 'Aquest comunicat només està disponible en {lang}.',
   },
 
   map: {
     title: 'Punts de concentració',
     intro:
-      "Punts confirmats per a la propera convocatòria. El mapa s'obre només si el necessites: no carrega cap servei extern fins que el demanes.",
+      'Punts de la propera convocatòria. El mapa no carrega cap servei extern fins que el demanes.',
     loadMap: 'Carrega el mapa',
-    loadMapHint: 'Fem servir OpenStreetMap. En carregar-lo es fan peticions a servidors externs.',
+    mapLoading: 'Carregant el mapa…',
+    mapLoaded: 'El mapa està carregat',
+    loadMapHint:
+      'Fem servir OpenStreetMap. En carregar-lo es fan peticions a servidors externs i s’aplica la seva política d’ús.',
+    alternative: 'Llista de punts (no necessita mapa)',
     legend: 'Punts',
     address: 'Adreça',
     time: 'Hora',
     accessible: 'Accessible',
     noPoints: 'Encara no hi ha punts confirmats per a aquesta convocatòria.',
+    staticMapAlt: 'Mapa de punts de concentració',
   },
 
   chat: {
     title: 'Xat informatiu',
+    transparencyTitle: 'Assistent automàtic (IA), no és una persona',
     transparency:
-      'Aquest xat respon amb intel·ligència artificial. Pot contenir errors: contrasta sempre la informació amb el comunicat oficial.',
+      'Respon un sistema de intel·ligència artificial. Només pot usar la informació publicada en aquesta web i pot contenir errors: contrasta sempre amb el comunicat oficial.',
     transparencyLink: 'Per què t’ho diem',
+    transparencySource: 'Reglament (UE) 2024/1689, article 50.1',
     greeting:
       'Hola. Puc ajudar-te a entendre el procediment de vaga, els requisits del centre i com funcionen els comunicats.',
     placeholder: 'Escriu la teva pregunta…',
@@ -174,6 +201,25 @@ export const ca = {
     disclaimer:
       'No recollim el contingut d’aquest xat. Si necessites parlar amb una persona, escriu-nos.',
     suggestionsLabel: 'Preguntes habituals',
+    suggested: [
+      'Què he de fer si el centre no m’accepta la justificació?',
+      'Quins requisits demana el centre per exercir el dret?',
+      'Quin és l’últim comunicat publicat?',
+    ],
+    labelAI: 'IA',
+    labelYou: 'Tu',
+    modeSimulated: 'Mode simulat',
+    modeSimulatedHint: 'Les respostes són una simulació; encara no hi ha cap model connectat.',
+    guardPersuasion:
+      'Aquesta web no fa propaganda ni dona instruccions per convèncer ningú. Puc explicar-te què diu la convocatòria o el procediment del centre.',
+    guardLegal:
+      'No puc donar assessorament jurídic. Puc indicar-te què diu el comunicat oficial; per a un cas concret, consulta la direcció del centre o una persona especialista.',
+    guardScope:
+      'Només puc respondre sobre la informació publicada en aquesta web. Per a qualsevol altra cosa, el formulari de contacte.',
+    emptyInput: 'Escriu una pregunta abans d’enviar.',
+    aboutTitle: 'Com funciona',
+    aboutBody:
+      'Quan estigui connectat, el model rebrà només el text publicat en aquesta web. La clau de l’API viu al servidor i mai arriba al navegador.',
   },
 
   contact: {
@@ -181,34 +227,124 @@ export const ca = {
     intro:
       'Per a dubtes sobre el procediment, correccions en la informació o sol·licituds de premsa.',
     emailLabel: 'Correu de la comissió',
+    emailPending:
+      'Pendent de configurar. La comissió ha de definir l’adreça genèrica abans de publicar el lloc.',
     formTitle: 'Escriu-nos',
     name: 'Nom',
     email: 'Correu electrònic',
     subject: 'Assumpte',
     message: 'Missatge',
+    subjectOptions: {
+      procedure: 'Dubte sobre el procediment',
+      correction: 'Correcció d’informació',
+      press: 'Premsa',
+      other: 'Altres',
+    },
     consent: 'Accepto que la comissió tracti les meves dades per respondre aquest missatge.',
+    consentDetail:
+      'Les dades s’usen només per respondre i s’esborren després. No es cedeixen a tercers.',
     submit: 'Envia el missatge',
-    note: 'Resposta habitualment en 48 h lectives.',
+    sending: 'Enviant…',
+    sent: 'Missatge enviat. La comissió el respondrà al correu indicat.',
+    sendError:
+      'No s’ha pogut enviar. Torna-ho a provar o escriu directament al correu de la comissió.',
+    mockNote:
+      'Aquest formulari és una demostració: no envia res ni desa cap dada. La connexió real queda pendent.',
+    errorRequired: 'Aquest camp és obligatori.',
+    errorEmail: 'Escriu una adreça de correu vàlida.',
+    errorConsent: 'Cal acceptar el tractament de dades per enviar el missatge.',
+    optional: 'opcional',
+    centre: 'Centre',
+    centrePending: 'Adreça pendent de configurar',
   },
 
   subscribe: {
     title: 'Rep els comunicats',
-    /* Sección deliberadamente corta: una línea y un campo. */
     intro: 'Un correu quan hi hagi convocatòria o comunicat nou. Res més.',
+    whatYouGet: 'Què rebràs',
+    whatYouGetBody:
+      'Un correu quan es publiqui una convocatòria o un comunicat nou. No hi ha periodicitat fixa: si no passa res, no reps res.',
     email: 'Correu electrònic',
     submit: 'Vull rebre els avisos',
     consent: 'Accepto rebre correus de la CCV. Puc donar-me de baixa en qualsevol moment.',
-    doubleOptIn: 'T’enviarem un correu de confirmació: fins que no el responguis, no rebràs res.',
+    doubleOptIn:
+      'T’enviarem un correu de confirmació: fins que no el responguis, no rebràs cap avís.',
+    ageNoticeTitle: 'Si tens menys de 14 anys',
+    ageNotice:
+      'Cal l’autorització d’un pare, mare o tutor legal. Pendent de revisió legal abans de publicar.',
+    ageNoticePending: 'Text pendent de validació jurídica',
+    states: {
+      pending: 'Pendent de confirmació',
+      pendingBody:
+        'T’hem enviat un correu. Fes clic a l’enllaç per confirmar la subscripció; fins llavors no rebràs res.',
+      confirmed: 'Subscripció confirmada',
+      confirmedBody: 'Ja ets a la llista. Cada correu inclou un enllaç per donar-te de baixa.',
+      error: 'No s’ha pogut completar',
+      errorBody:
+        'L’enllaç pot haver caducat o ja estar usat. Torna a subscriure’t si vols rebre els avisos.',
+      unsubscribed: 'Baixa completada',
+      unsubscribedBody: 'No rebràs més correus. No cal fer res més.',
+    },
+    mockNote:
+      'Aquesta pàgina és una demostració: no envia cap correu ni desa cap adreça. El servei real queda pendent de connectar.',
+  },
+
+  about: {
+    title: 'Qui som',
+    intro:
+      'La Comissió de Comunicació de Vagues és un grup de sis estudiants del centre que fa d’enllaç informatiu entre les organitzacions que convoquen vagues i la resta de l’alumnat.',
+    membersLabel: 'Membres',
+    membersHidden:
+      'La llista de membres no es publica mentre no hi hagi autorització de les famílies. És una decisió deliberada: són menors.',
+    membersHiddenConfig:
+      'Per activar-la, posa PUBLIC_SHOW_MEMBERS=true quan les autoritzacions estiguin recollides.',
+    noPhotos: 'No publiquem fotos ni xarxes socials personals dels membres.',
+    howWeWork: 'Com treballem',
+    howWeWorkBody:
+      'Quan una organització convoca una vaga, verifiquem la font, publiquem un comunicat amb el registre de canvis i actualitzem el calendari. Si una dada no es pot verificar, es publica com a pendent.',
+  },
+
+  legal: {
+    privacyTitle: 'Privacitat',
+    legalTitle: 'Avís legal',
+    changelogTitle: 'Registre de canvis',
+    pending: 'Pendent de revisió jurídica',
+    pendingBody:
+      'Aquest text és un esborrany i no pot considerar-se definitiu fins que una persona especialista en protecció de dades el revisi. El contingut real dependent del centre i del correu encara no està configurat.',
+    changelogIntro:
+      'Tots els canvis de contingut del lloc, amb data i motiu. Si una dada canvia, el canvi apareix aquí.',
+    changelogEmpty: 'Encara no hi ha canvis registrats.',
+    scope: 'Abast',
+    scopeBody:
+      'Aquest lloc només recull dades si les envies tu mateix (formulari o subscripció). No hi ha analytics, ni cookies de seguiment, ni píxels publicitaris.',
+    rights: 'Els teus drets',
+    rightsBody:
+      'Pots demanar accés, rectificació o supressió de les teves dades escrivint al correu de la comissió.',
   },
 
   footer: {
     disclaimer:
       "La CCV és una comissió informativa d'estudiants. No és un sindicat ni una organització política i no convoca vagues.",
-    legal: 'Avís legal i privacitat',
+    legal: 'Avís legal',
+    privacy: 'Privacitat',
     accessibility: 'Accessibilitat',
     designSystem: 'Sistema de disseny',
+    changelog: 'Registre de canvis',
     updated: 'Actualitzat el',
     source: 'Codi font',
+    contactLabel: 'Contacte',
+    siteTitle: 'Seccions',
+    legalTitle: 'Informació legal',
+    langTitle: 'Idioma',
+  },
+
+  notFound: {
+    code: 'Error 404',
+    title: 'Aquesta pàgina no existeix',
+    body: 'L’adreça és incorrecta o el contingut s’ha mogut. Des d’aquí pots anar al calendari, als comunicats o a l’inici.',
+    toHome: 'Torna a l’inici',
+    toCalendar: 'Veure el calendari',
+    toStatements: 'Veure els comunicats',
   },
 
   common: {
@@ -219,6 +355,17 @@ export const ca = {
     loading: 'Carregant',
     readMore: 'Llegeix',
     backTo: 'Torna a',
+    exampleData: 'DADES D’EXEMPLE',
+    exampleDataBody:
+      'Aquesta pàgina conté dades de demostració marcades com a exemple. No corresponen a cap convocatòria real.',
+    pendingData: 'Pendent',
+    pendingConfig: 'Pendent de configurar',
+    skipToContent: 'Salta al contingut principal',
+    currentPage: 'Pàgina actual',
+    mainLandmark: 'Contingut principal',
+    urgencyBanner: 'Avís d’urgència',
+    seeCalendar: 'Veure el calendari',
+    openInNewTab: 'S’obre en una pestanya nova',
   },
 
   a11y: {
@@ -226,6 +373,7 @@ export const ca = {
     currentPage: 'Pàgina actual',
     mainLandmark: 'Contingut principal',
     urgencyBanner: 'Avís d’urgència',
+    statusBar: 'Barra d’estat de la convocatòria',
   },
 };
 

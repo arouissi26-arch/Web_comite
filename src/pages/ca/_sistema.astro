@@ -23,6 +23,8 @@ import StatusStamp from '../../components/ui/StatusStamp.astro';
 import Field from '../../components/ui/Field.astro';
 import { SIX_STATES } from '../../lib/states';
 import { tokenHex } from '../../lib/server/palette';
+import { PLACEHOLDER_EDICTS, PLACEHOLDER_NOW } from '../../lib/fixtures';
+import { computeHeroState } from '../../lib/strike';
 import { useTranslations } from '../../i18n';
 // La paleta y los ratios se LEEN del JSON generado en el prebuild desde
 // tokens.css. La página no repite ni un hex: si cambia un token, cambia aquí.
@@ -44,15 +46,23 @@ const palette = [
 
 /* Sólo los pares que un lector de la tabla necesita ver, en orden didáctico */
 const contrast = contrastData.pairs;
+
+/* Estado para el sello de la cabecera: el espécimen usa la convocatoria de
+   ejemplo programada para que la cabecera se vea en su estado por defecto. */
+const specimenHero = computeHeroState(
+  PLACEHOLDER_EDICTS['scheduled'] ?? null,
+  new Date(PLACEHOLDER_NOW['scheduled'] ?? Date.now()),
+);
 ---
 
 <BaseLayout
   locale={locale}
   path="/_sistema/"
+  altPath="/_sistema/"
   title={`Espècimen · Sistema de disseny — ${dict.meta.shortName}`}
   noindex
 >
-  <SiteHeader locale={locale} path="/_sistema/" />
+  <SiteHeader locale={locale} routeKey="statements" hero={specimenHero} />
 
   <main id="contingut" class="specimen">
     <!-- =====================================================================

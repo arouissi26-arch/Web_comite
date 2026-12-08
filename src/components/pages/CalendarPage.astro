@@ -1,0 +1,371 @@
+---
+/**
+ * /ca/calendari/ y /es/calendario/ — CALENDARIO.
+ *
+ * ABRE DISTINTO QUE LAS DEMÁS PÁGINAS: no hay hero de imagen ni titular de
+ * cartel. Abre con la PRÓXIMA FECHA en placa de marcador (el dato que la gente
+ * viene a buscar) y debajo el registro cronológico.
+ *
+ * FILTRO por enlaces (?f=properes|passades|totes), no por JS: funciona sin
+ * JavaScript, es compartible y no gasta presupuesto. El estado activo se marca
+ * con aria-current.
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import CalendarEntry from '../../components/calendar/CalendarEntry.astro';
+import { useTranslations, formatDate } from '../../i18n';
+import { loadVagues, loadComunicats, nextVaga, toEdict, nowFrom } from '../../lib/content';
+import { getStrikeState } from '../../lib/strike';
+import { SIMULATE_STATE } from '../../lib/site';
+
+interface Props {
+  locale: 'ca' | 'es';
+}
+
+const { locale } = Astro.props;
+const dict = useTranslations(locale);
+const now = nowFrom(SIMULATE_STATE);
+
+const [vagues, comunicats] = await Promise.all([loadVagues(), loadComunicats()]);
+
+/* Filtro por querystring: ausente = «properes». */
+
+/* Comunicado asociado por `strikeRef`. */
+const statementFor = (ref: string) => comunicats.find((c) => c.data.strikeRef === ref) ?? null;
+
+const enriched = vagues.map((v) => ({
+  entry: v,
+  state: getStrikeState(toEdict(v), now),
+}));
+
+const nowMs = now.getTime();
+const byStart = (a: (typeof enriched)[number], b: (typeof enriched)[number]) =>
+  Date.parse(a.entry.data.startsAt) - Date.parse(b.entry.data.startsAt);
+
+/* Una convocatoria está viva si aún no ha terminado (o si su estado lo dice,
+   que cubre la cancelación y la falta de confirmación). */
+const isUpcoming = ({ entry, state }: (typeof enriched)[number]) =>
+  Date.parse(entry.data.endsAt) >= nowMs || state === 'urgent' || state === 'ongoing';
+
+const upcoming = enriched.filter(isUpcoming).sort(byStart);
+const past = enriched.filter((e) => !isUpcoming(e)).sort((a, b) => byStart(b, a));
+
+const next = nextVaga(vagues, now);
+
+const filters = [
+  { key: 'properes', label: dict.calendar.upcoming, href: '#properes' },
+  { key: 'passades', label: dict.calendar.past, href: '#passades' },
+  { key: 'totes', label: dict.calendar.all, href: '#totes' },
+] as const;
+
+const hasExamples = vagues.some((v) => v.data.example);
+---
+
+<PageLayout
+  locale={locale}
+  routeKey="calendar"
+  title={`${dict.calendar.title} — ${dict.meta.shortName}`}
+  description={dict.calendar.intro}
+>
+  <section class="cal-open" aria-labelledby="cal-title">
+    <div class="container">
+      <h1 class="cal-open__title" id="cal-title">{dict.calendar.title}</h1>
+
+      {
+        /* El dato que la gente viene a buscar, en placa: UNA sola banda
+          dominante en toda la página. */
+      }
+      {
+        next ? (
+          <p class="cal-open__next">
+            <span class="cal-open__next-k">{dict.calendar.nextLabel}</span>
+            <span class="mark-plate cal-open__plate">
+              {formatDate(next.data.startsAt, locale, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+            </span>
+          </p>
+        ) : (
+          <p class="cal-open__none">{dict.calendar.noNext}</p>
+        )
+      }
+
+      <p class="cal-open__intro">{dict.calendar.intro}</p>
+    </div>
+  </section>
+
+  <div class="container">
+    {
+      hasExamples && (
+        <p class="example-note">
+          <strong>{dict.common.exampleData}</strong> — {dict.common.exampleDataBody}
+        </p>
+      )
+    }
+
+    <nav class="cal-filter" aria-label={dict.calendar.filterLabel}>
+      {
+        filters.map((f) => (
+          <a class="cal-filter__link" href={f.href} data-cal-filter={f.key}>
+            {f.label}
+          </a>
+        ))
+      }
+      <span class="cal-filter__count u-tabular">
+        {enriched.length}
+        {dict.calendar.countLabel}
+      </span>
+    </nav>
+
+    {/* ── Properes ─────────────────────────────────────────────────────── */}
+    <section
+      class="cal-group"
+      id="properes"
+      aria-labelledby="properes-title"
+      data-cal-group="properes"
+    >
+      <h2 class="cal-group__title" id="properes-title">
+        {dict.calendar.upcoming}
+        <span class="cal-group__n u-tabular">{upcoming.length}</span>
+      </h2>
+      {
+        upcoming.length === 0 ? (
+          <p class="cal-empty">{dict.calendar.empty}</p>
+        ) : (
+          <ol class="cal-list">
+            {upcoming.map(({ entry }) => {
+              const st = statementFor(entry.data.ref);
+              return (
+                <CalendarEntry
+                  locale={locale}
+                  entry={entry}
+                  now={now}
+                  statement={st ? { year: st.data.year, number: st.data.number } : null}
+                />
+              );
+            })}
+          </ol>
+        )
+      }
+    </section>
+
+    {/* ── Passades ─────────────────────────────────────────────────────── */}
+    <section
+      class="cal-group"
+      id="passades"
+      aria-labelledby="passades-title"
+      data-cal-group="passades"
+    >
+      <h2 class="cal-group__title" id="passades-title">
+        {dict.calendar.past}
+        <span class="cal-group__n u-tabular">{past.length}</span>
+      </h2>
+      {
+        past.length === 0 ? (
+          <p class="cal-empty">{dict.calendar.noPast}</p>
+        ) : (
+          <ol class="cal-list">
+            {past.map(({ entry }) => {
+              const st = statementFor(entry.data.ref);
+              return (
+                <CalendarEntry
+                  locale={locale}
+                  entry={entry}
+                  now={now}
+                  statement={st ? { year: st.data.year, number: st.data.number } : null}
+                />
+              );
+            })}
+          </ol>
+        )
+      }
+    </section>
+  </div>
+</PageLayout>
+
+<script>
+  /**
+   * Realce del filtro, no su implementación.
+   * Sin JS: las dos listas están visibles y los anclas saltan a cada una.
+   * Con JS: #properes / #passades ocultan la otra lista; #totes las muestra.
+   * El estado se marca con aria-current, que es lo que lee el lector de
+   * pantalla, y no con una clase cosmética.
+   */
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-cal-filter]'));
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-cal-group]'));
+
+  function apply(hash: string): void {
+    const key = hash.replace('#', '') || 'totes';
+    const valid = links.some((l) => l.dataset.calFilter === key);
+    const active = valid ? key : 'totes';
+
+    for (const link of links) {
+      if (link.dataset.calFilter === active) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+    for (const group of groups) {
+      const k = group.dataset.calGroup;
+      group.hidden = active !== 'totes' && k !== active;
+    }
+  }
+
+  apply(location.hash);
+  addEventListener('hashchange', () => apply(location.hash));
+</script>
+
+<style>
+  /* La apertura no repite el cartel del hero: es un encabezado de registro. */
+  .cal-open {
+    padding-block: var(--space-8) var(--space-6);
+    border-block-end: var(--rule) solid var(--ink);
+  }
+
+  .cal-open__title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-display);
+  }
+
+  .cal-open__next {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-1);
+    margin-block-start: var(--space-4);
+  }
+
+  .cal-open__next-k {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  .cal-open__plate {
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    line-height: 1.4;
+  }
+
+  .cal-open__none {
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    color: var(--ink-mute);
+    margin-block-start: var(--space-3);
+  }
+
+  .cal-open__intro {
+    font-size: var(--step-0);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+    margin-block-start: var(--space-4);
+  }
+
+  .example-note {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    background-color: var(--paper-sunk);
+    border-inline-start: var(--rule-heavy) solid var(--alert);
+    padding: var(--space-2) var(--space-3);
+    margin-block-start: var(--space-4);
+  }
+
+  .cal-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    padding-block: var(--space-4);
+    border-block-end: var(--rule) solid var(--ink);
+  }
+
+  .cal-filter__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding-inline: var(--space-3);
+    border: var(--hairline) solid var(--ink-mute);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-semi);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .cal-filter__link:hover {
+    background-color: var(--paper-sunk);
+  }
+
+  .cal-filter__link[aria-current='true'] {
+    background-color: var(--ink);
+    border-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .cal-filter__count {
+    margin-inline-start: auto;
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+
+  .cal-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cal-empty {
+    font-size: var(--step-0);
+    color: var(--ink-mute);
+    padding-block: var(--space-6) var(--space-8);
+  }
+
+  /* Cada grupo abre con su regla: dos listas, no una tabla filtrada. */
+  .cal-group {
+    padding-block-start: var(--space-6);
+  }
+
+  .cal-group + .cal-group {
+    margin-block-start: var(--space-8);
+    border-block-start: var(--rule) solid var(--ink);
+  }
+
+  .cal-group__title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-soft);
+    padding-block-end: var(--space-2);
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .cal-group__n {
+    font-size: var(--step-0);
+    color: var(--ink);
+    letter-spacing: 0;
+  }
+
+  .cal-group[hidden] {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .cal-open {
+      padding-block: var(--section-l) var(--section-m);
+    }
+  }
+</style>

@@ -1,0 +1,66 @@
+---
+/**
+ * SubscribeStrip.astro — sección deliberadamente CORTA (48 px de aire, no 112).
+ *
+ * Es el contrapunto de ritmo: después de la banda invertida (grande) y antes
+ * del pie, una sección de dos líneas y un campo. Si midiera lo mismo que las
+ * demás, el ritmo vertical se aplanaría (DESIGN.md §6: dos secciones
+ * consecutivas con --section-m = una está mal).
+ */
+import type { Locale } from '../../i18n';
+import { useTranslations } from '../../i18n';
+import { route } from '../../lib/routes';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = useTranslations(locale);
+---
+
+<section class="strip" aria-labelledby="strip-title">
+  <div class="container strip__inner">
+    <div class="strip__text">
+      <h2 class="strip__title" id="strip-title">{dict.subscribe.title}</h2>
+      <p class="strip__body">{dict.subscribe.intro}</p>
+    </div>
+    <a class="btn btn--solid strip__cta" href={route(locale, 'subscribe')}>
+      {dict.subscribe.submit}
+    </a>
+  </div>
+</section>
+
+<style>
+  .strip {
+    border-block-start: var(--rule) solid var(--ink);
+    padding-block: var(--space-12);
+  }
+
+  .strip__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .strip__title {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: 1.05;
+  }
+
+  .strip__body {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    margin-block-start: var(--space-1);
+  }
+
+  .strip__cta {
+    flex-shrink: 0;
+  }
+</style>

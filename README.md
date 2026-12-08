@@ -27,7 +27,13 @@ La página-espécimen de diseño está en **`/ca/_sistema/`** (noindex, fuera de
 | `npm run check:tokens` | **Guardian del diseño**: hex fuera de tokens, contraste AA, tokens muertos |
 | `npm run check`        | Tipos y plantillas (`astro check`)                                         |
 | `npm run lint`         | ESLint + Prettier                                                          |
+| `npm test`             | Tests de la máquina de estados y del contador (vitest)                     |
 | `npm run verify`       | Tokens + tipos + lint + build (lo que corre el CI)                         |
+
+El build **falla** si el contenido no cumple el contrato: numeración de
+comunicados con hueco o duplicado, registro de cambios que no empieza en la
+versión 1, o datos `example: true` en producción. Es deliberado: antes un
+despliegue roto que una web con una fecha falsa.
 
 ## Antes de cambiar nada visual
 
@@ -51,6 +57,73 @@ src/
 public/fonts/    Archivo y Newsreader variable (OFL), subsets latin + latin-ext
 scripts/         check-tokens.mjs, gen-og.mjs, sitemap.mjs
 ```
+
+## Añadir contenido (menos de 10 minutos)
+
+Plantillas listas para copiar en **`src/content/_plantillas/`** (con su README).
+Una vaga es `src/content/vagues/AAAA-MM-DD.md`; un comunicado,
+`src/content/comunicats/ccv-AAAA-NNN.md`. El esquema de ambos vive en
+`src/content.config.ts` y se valida en el build.
+
+Reglas que el build no deja saltar:
+
+- Fechas **con desfase horario** (`+01:00` en invierno, `+02:00` en verano).
+- `changes` contiguo desde la versión 1, con fecha y motivo en cada entrada.
+- Numeración correlativa de comunicados por año.
+- Mientras haya datos de demostración: `example: true`. En producción el build
+  se para (o `ALLOW_EXAMPLES=1` para una demo deliberada).
+
+## Variables de entorno
+
+Todas opcionales; el sitio funciona sin ninguna y **no inventa** lo que falta.
+
+| Variable                | Qué hace                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_CCV_EMAIL`      | Correo de la comisión. Sin ella, se muestra «pendent de configurar» en lugar de una dirección inventada |
+| `PUBLIC_SHOW_MEMBERS`   | `true` publica la lista de miembros. Por defecto **no**: son menores                                    |
+| `ALLOW_EXAMPLES`        | `1` permite publicar datos `example: true` (sólo demos)                                                 |
+| `PUBLIC_SIMULATE_STATE` | ISO del «ahora» simulado. **Sólo dev/preview**: en producción se ignora                                 |
+
+## Contrato del backend (pendiente)
+
+El formulario de contacto y la suscripción son **mocks honestos**: no envían
+nada, y lo dicen en pantalla. Para conectarlos, el cliente ya espera estas dos
+interfaces (`src/lib/forms/services.ts`) y no hay que tocar la UI:
+
+```ts
+interface ContactService {
+  send(payload: {
+    name;
+    email;
+    subject;
+    message;
+  }): Promise<{ ok: true } | { ok: false; errors?: Record<string, string> }>;
+}
+
+interface SubscriptionService {
+  request(email: string): Promise<'pending' | 'confirmed' | 'error' | 'unsubscribed'>;
+  confirm(token: string): Promise<SubscriptionState>;
+  unsubscribe(token: string): Promise<SubscriptionState>;
+}
+```
+
+Requisitos del servidor real, para que no se olviden:
+
+- **Doble opt-in obligatorio**: `request()` responde `pending` y envía un correo;
+  la confirmación llega por `confirm(token)`. El mock se niega a confirmar solo.
+- **La clave del servicio de correo vive en el servidor.** Nunca en el cliente;
+  esta web es estática y no tiene ninguna.
+- Datos en la UE. Sin analytics ni cookies de seguimiento (es parte del trato,
+  no una preferencia).
+- `< 14 años`: el alta necesita consentimiento de tutor legal; el texto está
+  pendiente de revisión jurídica y así se muestra.
+
+## Mapa
+
+Las teselas son de **OpenStreetMap** (uso educativo de bajo tráfico; su política
+prohíbe el uso comercial intensivo). El mapa sólo se carga si se pide con el
+botón, y sin JS la lista de puntos es completa. Si el tráfico crece, hay que
+cambiar de proveedor: **no se asume** que OSM aguante.
 
 ## Licencia de las fuentes
 

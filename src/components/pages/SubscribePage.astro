@@ -1,0 +1,410 @@
+---
+/**
+ * /ca/subscripcio/ — SUBSCRIPCIÓN.
+ *
+ * ABRE DISTINTO: la página existe para explicar DOS COSAS antes de pedir un
+ * correo: qué se recibe exactamente y con qué consentimiento. Por eso el
+ * formulario va después de esas dos respuestas, no antes.
+ *
+ * DOUBLE OPT-IN representado de verdad: el alta NO confirma; deja el estado en
+ * «pendiente». Los cuatro estados (pendiente/confirmada/error/baja) se pueden
+ * ver con ?estat=… para revisar el diseño sin backend.
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import { useTranslations } from '../../i18n';
+
+interface Props {
+  locale: 'ca' | 'es';
+}
+
+const { locale } = Astro.props;
+const dict = useTranslations(locale);
+
+type StateKey = 'pendiente' | 'confirmada' | 'error' | 'baja';
+const stateParam = Astro.url.searchParams.get('estat') as StateKey | null;
+
+const stateMap: Record<StateKey, { title: string; body: string; tone: 'ok' | 'wait' | 'bad' }> = {
+  pendiente: {
+    title: dict.subscribe.states.pending,
+    body: dict.subscribe.states.pendingBody,
+    tone: 'wait',
+  },
+  confirmada: {
+    title: dict.subscribe.states.confirmed,
+    body: dict.subscribe.states.confirmedBody,
+    tone: 'ok',
+  },
+  error: {
+    title: dict.subscribe.states.error,
+    body: dict.subscribe.states.errorBody,
+    tone: 'bad',
+  },
+  baja: {
+    title: dict.subscribe.states.unsubscribed,
+    body: dict.subscribe.states.unsubscribedBody,
+    tone: 'ok',
+  },
+};
+
+const current = stateParam && stateMap[stateParam] ? stateMap[stateParam] : null;
+const labels = {
+  sending: dict.contact.sending,
+  sent: dict.subscribe.states.pending,
+  sendError: dict.subscribe.states.errorBody,
+  required: dict.contact.errorRequired,
+  email: dict.contact.errorEmail,
+  consent: dict.contact.errorConsent,
+};
+---
+
+<PageLayout
+  locale={locale}
+  routeKey="subscribe"
+  title={`${dict.subscribe.title} — ${dict.meta.shortName}`}
+  description={dict.subscribe.intro}
+>
+  <section class="sub" aria-labelledby="sub-title">
+    <div class="container sub__inner">
+      <h1 class="sub__title" id="sub-title">{dict.subscribe.title}</h1>
+      <p class="sub__lead">{dict.subscribe.intro}</p>
+
+      {/* ── Las dos respuestas ANTES del formulario ─────────────────────── */}
+      <div class="sub__two">
+        <div class="sub__block">
+          <h2 class="sub__k">{dict.subscribe.whatYouGet}</h2>
+          <p class="sub__p">{dict.subscribe.whatYouGetBody}</p>
+          <p class="sub__p">{dict.subscribe.doubleOptIn}</p>
+        </div>
+
+        <div class="sub__block sub__block--age">
+          <h2 class="sub__k">{dict.subscribe.ageNoticeTitle}</h2>
+          <p class="sub__p">{dict.subscribe.ageNotice}</p>
+          <p class="sub__pending">
+            <span class="sub__pending-tag">{dict.subscribe.ageNoticePending}</span>
+          </p>
+        </div>
+      </div>
+
+      {/* ── Estado de double opt-in (visible en la demo con ?estat=…) ────── */}
+      {
+        current && (
+          <div class:list={['sub__state', `sub__state--${current.tone}`]} role="status">
+            <p class="sub__state-title">{current.title}</p>
+            <p class="sub__state-body">{current.body}</p>
+          </div>
+        )
+      }
+
+      {/* ── Formulario ─────────────────────────────────────────────────── */}
+      <div class="sub__form-wrap">
+        <p class="mock-note">{dict.subscribe.mockNote}</p>
+
+        <form class="sub__form" data-sub-form novalidate>
+          <div class="sub__field">
+            <label class="sub__label" for="sub-email">
+              {dict.subscribe.email}
+              <span class="sub__req">{dict.common.required}</span>
+            </label>
+            <div class="sub__row">
+              <input
+                class="sub__input"
+                id="sub-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                inputmode="email"
+                required
+                aria-describedby="sub-email-err"
+              />
+              <button class="btn btn--solid sub__btn" type="submit" data-sub-submit>
+                {dict.subscribe.submit}
+              </button>
+            </div>
+            <p class="sub__err" id="sub-email-err" data-err hidden></p>
+          </div>
+
+          <div class="sub__check-row">
+            <input
+              class="sub__check"
+              id="sub-consent"
+              name="consent"
+              type="checkbox"
+              required
+              aria-describedby="sub-consent-err"
+            />
+            <label class="sub__check-label" for="sub-consent">{dict.subscribe.consent}</label>
+          </div>
+          <p class="sub__err" data-err-consent hidden></p>
+
+          <p class="sub__status" role="status" data-sub-status></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</PageLayout>
+
+<script type="application/json" id="sub-labels" set:html={JSON.stringify(labels)} />
+
+<script>
+  import { createMockSubscriptionService } from '../../lib/forms/services';
+  import type { SubscriptionState } from '../../lib/forms/services';
+
+  interface SubLabels {
+    sending: string;
+    sent: string;
+    sendError: string;
+    required: string;
+    email: string;
+    consent: string;
+  }
+  const labels = JSON.parse(
+    document.getElementById('sub-labels')?.textContent ?? '{}',
+  ) as SubLabels;
+  const service = createMockSubscriptionService();
+  const form = document.querySelector<HTMLFormElement>('[data-sub-form]');
+  const status = document.querySelector<HTMLElement>('[data-sub-status]');
+  const emailErr = document.querySelector<HTMLElement>('[data-err]');
+  const consentErr = document.querySelector<HTMLElement>('[data-err-consent]');
+  const submit = document.querySelector<HTMLButtonElement>('[data-sub-submit]');
+
+  const SUCCESS: Partial<Record<SubscriptionState, string>> = {
+    pending: labels.sent,
+    confirmed: labels.sent,
+    unsubscribed: labels.sent,
+  };
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const email = String(data.get('email') ?? '');
+    const consent = data.get('consent') !== null;
+
+    if (emailErr) emailErr.hidden = true;
+    if (consentErr) consentErr.hidden = true;
+
+    let valid = true;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      if (emailErr) {
+        emailErr.textContent = labels.email;
+        emailErr.hidden = false;
+      }
+      valid = false;
+    }
+    if (!consent) {
+      if (consentErr) {
+        consentErr.textContent = labels.consent;
+        consentErr.hidden = false;
+      }
+      valid = false;
+    }
+    if (!valid) return;
+
+    if (status) status.textContent = labels.sending;
+    if (submit) submit.disabled = true;
+
+    const result = await service.request(email);
+
+    if (submit) submit.disabled = false;
+
+    if (status) status.textContent = SUCCESS[result] ?? labels.sendError;
+    if (result === 'pending') form.reset();
+  });
+</script>
+
+<style>
+  .sub {
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  .sub__inner {
+    max-width: 46rem;
+  }
+
+  .sub__title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-display);
+  }
+
+  .sub__lead {
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+    line-height: 1.4;
+    color: var(--ink-soft);
+    max-width: 34ch;
+    margin-block-start: var(--space-3);
+  }
+
+  .sub__two {
+    display: grid;
+    gap: var(--space-6);
+    margin-block: var(--space-8);
+    border-block-start: var(--rule) solid var(--ink);
+    padding-block-start: var(--space-4);
+  }
+
+  .sub__k {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  .sub__p {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-long);
+    margin-block-start: var(--space-2);
+    max-width: var(--measure);
+  }
+
+  .sub__block--age {
+    border-inline-start: var(--rule-heavy) solid var(--alert);
+    padding-inline-start: var(--space-4);
+  }
+
+  .sub__pending-tag {
+    display: inline-block;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    border: var(--hairline) solid var(--alert);
+    color: var(--alert);
+    padding: 1px var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  /* ── Estados de double opt-in ─────────────────────────────────────────── */
+  .sub__state {
+    border: var(--rule) solid var(--ink);
+    padding: var(--space-4);
+    margin-block-end: var(--space-6);
+  }
+
+  .sub__state--ok {
+    border-color: var(--ink);
+  }
+
+  .sub__state--wait {
+    border-style: dashed;
+  }
+
+  .sub__state--bad {
+    border-color: var(--alert);
+  }
+
+  .sub__state-title {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+  }
+
+  .sub__state-body {
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    margin-block-start: var(--space-1);
+  }
+
+  .mock-note {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    background-color: var(--paper-sunk);
+    border-inline-start: var(--rule) solid var(--ink-mute);
+    padding: var(--space-2) var(--space-3);
+    margin-block-end: var(--space-4);
+  }
+
+  .sub__form {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .sub__label {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+  }
+
+  .sub__req {
+    font-weight: 400;
+    color: var(--ink-mute);
+    letter-spacing: 0;
+  }
+
+  .sub__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1);
+  }
+
+  .sub__input {
+    flex: 1;
+    min-width: 12rem;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--paper);
+    border: var(--hairline) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    color: var(--ink);
+  }
+
+  .sub__check-row {
+    display: flex;
+    gap: var(--space-2);
+    align-items: start;
+    max-width: 40rem;
+  }
+
+  .sub__check {
+    width: 20px;
+    height: 20px;
+    margin-block-start: 2px;
+    accent-color: var(--ink);
+  }
+
+  .sub__check-label {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+  }
+
+  .sub__err {
+    font-size: var(--step--1);
+    color: var(--alert);
+    font-weight: var(--wght-semi);
+  }
+
+  .sub__err[hidden] {
+    display: none;
+  }
+
+  .sub__status {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    min-height: 1.5em;
+  }
+
+  @media (min-width: 768px) {
+    .sub__two {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-8);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .sub {
+      padding-block: var(--section-m) var(--section-l);
+    }
+  }
+</style>

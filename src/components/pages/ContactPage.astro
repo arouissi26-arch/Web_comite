@@ -1,0 +1,494 @@
+---
+/**
+ * /ca/contacte/ — CONTACTO.
+ *
+ * ABRE DISTINTO: dos columnas en escritorio (formulario / correo directo). El
+ * correo genérico se lee ANTES que el formulario, porque para muchas consultas
+ * es más rápido y no deja datos en ningún sitio.
+ *
+ * ACCESIBILIDAD DEL FORMULARIO (no negociable):
+ *  · Cada error se asocia al campo con aria-describedby y aria-invalid.
+ *  · El resumen de errores lleva role="alert" y recibe el foco.
+ *  · El estado de envío se anuncia con role="status".
+ *  · Los campos obligatorios se marcan con texto, no solo con un asterisco.
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import { useTranslations } from '../../i18n';
+import { CONTACT_EMAIL } from '../../lib/site';
+
+interface Props {
+  locale: 'ca' | 'es';
+}
+
+const { locale } = Astro.props;
+const dict = useTranslations(locale);
+
+const subjects = [
+  { value: 'procedure', label: dict.contact.subjectOptions.procedure },
+  { value: 'correction', label: dict.contact.subjectOptions.correction },
+  { value: 'press', label: dict.contact.subjectOptions.press },
+  { value: 'other', label: dict.contact.subjectOptions.other },
+];
+
+const labels = {
+  required: dict.contact.errorRequired,
+  email: dict.contact.errorEmail,
+  consent: dict.contact.errorConsent,
+  sending: dict.contact.sending,
+  sent: dict.contact.sent,
+  sendError: dict.contact.sendError,
+  errorsTitle: dict.contact.formTitle,
+};
+---
+
+<PageLayout
+  locale={locale}
+  routeKey="contact"
+  title={`${dict.contact.title} — ${dict.meta.shortName}`}
+  description={dict.contact.intro}
+>
+  <section class="ct" aria-labelledby="ct-title">
+    <div class="container ct__grid">
+      {/* ── Columna izquierda: correo directo ─────────────────────────────── */}
+      <div class="ct__direct">
+        <h1 class="ct__title" id="ct-title">{dict.contact.title}</h1>
+        <p class="ct__intro">{dict.contact.intro}</p>
+
+        <div class="ct__email-block">
+          <p class="ct__k">{dict.contact.emailLabel}</p>
+          {
+            CONTACT_EMAIL ? (
+              <p class="ct__email">
+                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+              </p>
+            ) : (
+              <p class="ct__pending">
+                <span class="ct__pending-tag">{dict.common.pendingConfig}</span>
+                {dict.contact.emailPending}
+              </p>
+            )
+          }
+        </div>
+      </div>
+
+      {/* ── Columna derecha: formulario ───────────────────────────────────── */}
+      <div class="ct__form-wrap">
+        <h2 class="ct__form-title">{dict.contact.formTitle}</h2>
+
+        <p class="mock-note">{dict.contact.mockNote}</p>
+
+        <form class="form" data-contact-form novalidate>
+          {/* Resumen de errores: recibe el foco y se anuncia. */}
+          <div class="form__errors" data-errors role="alert" tabindex="-1" hidden></div>
+
+          <div class="form__field">
+            <label class="form__label" for="f-name">
+              {dict.contact.name}
+              <span class="form__req">{dict.common.required}</span>
+            </label>
+            <input
+              class="form__input"
+              id="f-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              required
+              aria-describedby="f-name-err"
+            />
+            <p class="form__err" id="f-name-err" data-err-for="name" hidden></p>
+          </div>
+
+          <div class="form__field">
+            <label class="form__label" for="f-email">
+              {dict.contact.email}
+              <span class="form__req">{dict.common.required}</span>
+            </label>
+            <input
+              class="form__input"
+              id="f-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              required
+              aria-describedby="f-email-err"
+            />
+            <p class="form__err" id="f-email-err" data-err-for="email" hidden></p>
+          </div>
+
+          <div class="form__field">
+            <label class="form__label" for="f-subject">{dict.contact.subject}</label>
+            <select class="form__input form__select" id="f-subject" name="subject">
+              {subjects.map((s) => <option value={s.value}>{s.label}</option>)}
+            </select>
+          </div>
+
+          <div class="form__field">
+            <label class="form__label" for="f-message">
+              {dict.contact.message}
+              <span class="form__req">{dict.common.required}</span>
+            </label>
+            <textarea
+              class="form__input form__textarea"
+              id="f-message"
+              name="message"
+              rows="6"
+              required
+              aria-describedby="f-message-err"></textarea>
+            <p class="form__err" id="f-message-err" data-err-for="message" hidden></p>
+          </div>
+
+          <div class="form__field form__field--check">
+            <input
+              class="form__check"
+              id="f-consent"
+              name="consent"
+              type="checkbox"
+              required
+              aria-describedby="f-consent-err f-consent-detail"
+            />
+            <label class="form__check-label" for="f-consent">
+              {dict.contact.consent}
+              <span class="form__req">{dict.common.required}</span>
+            </label>
+            <p class="form__hint" id="f-consent-detail">{dict.contact.consentDetail}</p>
+            <p class="form__err" id="f-consent-err" data-err-for="consent" hidden></p>
+          </div>
+
+          <button class="btn btn--solid form__submit" type="submit" data-submit>
+            {dict.contact.submit}
+          </button>
+
+          <p class="form__status" role="status" data-status></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</PageLayout>
+
+<script type="application/json" id="contact-labels" set:html={JSON.stringify(labels)} />
+
+<script>
+  /**
+   * Formulario de contacto — validación accesible + servicio mock.
+   *
+   * Nada se envía fuera del navegador. El servicio mock devuelve los mismos
+   * errores que devolvería el backend, para que los estados sean reales.
+   */
+  import { createMockContactService } from '../../lib/forms/services';
+
+  interface Labels {
+    required: string;
+    email: string;
+    consent: string;
+    sending: string;
+    sent: string;
+    sendError: string;
+    errorsTitle: string;
+  }
+
+  const labels: Labels = JSON.parse(document.getElementById('contact-labels')?.textContent ?? '{}');
+  const service = createMockContactService();
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+  const errorBox = document.querySelector<HTMLElement>('[data-errors]');
+  const status = document.querySelector<HTMLElement>('[data-status]');
+  const submit = document.querySelector<HTMLButtonElement>('[data-submit]');
+
+  function showFieldError(field: string, code: string | null): void {
+    const err = document.querySelector<HTMLElement>(`[data-err-for="${field}"]`);
+    const input = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      `[name="${field}"]`,
+    );
+    if (!err || !input) return;
+    if (code) {
+      err.textContent =
+        code === 'email' ? labels.email : code === 'consent' ? labels.consent : labels.required;
+      err.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      err.textContent = '';
+      err.hidden = true;
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    /* Limpiar errores anteriores. */
+    ['name', 'email', 'message', 'consent'].forEach((f) => showFieldError(f, null));
+
+    const data = new FormData(form);
+    const payload = {
+      name: String(data.get('name') ?? ''),
+      email: String(data.get('email') ?? ''),
+      subject: String(data.get('subject') ?? ''),
+      message: String(data.get('message') ?? ''),
+    };
+    const consent = data.get('consent') !== null;
+
+    /* Validación en cliente: sólo para dar feedback rápido. El servicio
+       vuelve a validar (nunca se confía en el cliente). */
+    const localErrors: Record<string, string> = {};
+    if (payload.name.trim().length < 2) localErrors.name = 'required';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(payload.email)) localErrors.email = 'email';
+    if (payload.message.trim().length < 10) localErrors.message = 'required';
+    if (!consent) localErrors.consent = 'consent';
+
+    if (Object.keys(localErrors).length > 0) {
+      let first: HTMLElement | null = null;
+      for (const [field, code] of Object.entries(localErrors)) {
+        showFieldError(field, code);
+        first ??= document.querySelector<HTMLElement>(`[name="${field}"]`);
+      }
+      if (errorBox) {
+        errorBox.textContent = labels.errorsTitle;
+        errorBox.hidden = false;
+        errorBox.focus();
+      }
+      first?.focus();
+      return;
+    }
+
+    if (status) status.textContent = labels.sending;
+    if (submit) submit.disabled = true;
+
+    const result = await service.send(payload);
+
+    if (submit) submit.disabled = false;
+
+    if (result.ok) {
+      if (status) status.textContent = labels.sent;
+      form.reset();
+      if (errorBox) errorBox.hidden = true;
+    } else {
+      if (result.errors) {
+        for (const [field, code] of Object.entries(result.errors)) showFieldError(field, code);
+      }
+      if (status) status.textContent = labels.sendError;
+    }
+  });
+</script>
+
+<style>
+  .ct {
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  .ct__grid {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .ct__title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-display);
+  }
+
+  .ct__intro {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-long);
+    color: var(--ink-soft);
+    max-width: var(--measure);
+    margin-block-start: var(--space-3);
+  }
+
+  .ct__email-block {
+    margin-block-start: var(--space-6);
+    border-block-start: var(--rule) solid var(--ink);
+    padding-block-start: var(--space-3);
+  }
+
+  .ct__k {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  .ct__email {
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    font-weight: var(--wght-semi);
+    overflow-wrap: anywhere;
+    margin-block-start: var(--space-1);
+  }
+
+  .ct__email a {
+    color: var(--ink);
+  }
+
+  .ct__pending {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    line-height: var(--lh-body);
+    margin-block-start: var(--space-2);
+    max-width: 40ch;
+  }
+
+  .ct__pending-tag {
+    display: inline-block;
+    font-family: var(--font-ui);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    border: var(--hairline) solid var(--alert);
+    color: var(--alert);
+    padding: 1px var(--space-2);
+    margin-inline-end: var(--space-2);
+  }
+
+  .ct__form-title {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: 1.05;
+  }
+
+  .mock-note {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    background-color: var(--paper-sunk);
+    border-inline-start: var(--rule) solid var(--ink-mute);
+    padding: var(--space-2) var(--space-3);
+    margin-block: var(--space-3) var(--space-6);
+    max-width: 48ch;
+  }
+
+  .form {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 34rem;
+  }
+
+  .form__errors {
+    border: var(--rule) solid var(--alert);
+    color: var(--alert);
+    padding: var(--space-2) var(--space-3);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+  }
+
+  .form__errors[hidden] {
+    display: none;
+  }
+
+  .form__field {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .form__label {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+  }
+
+  .form__req {
+    font-weight: 400;
+    color: var(--ink-mute);
+    letter-spacing: 0;
+  }
+
+  .form__input {
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--paper);
+    border: var(--hairline) solid var(--ink);
+    border-radius: var(--radius-ui);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    color: var(--ink);
+    width: 100%;
+  }
+
+  .form__textarea {
+    resize: vertical;
+    line-height: var(--lh-body);
+  }
+
+  .form__select {
+    appearance: none;
+    background-image: none;
+  }
+
+  .form__input[aria-invalid='true'] {
+    border-color: var(--alert);
+    border-width: var(--rule);
+  }
+
+  .form__err {
+    font-size: var(--step--1);
+    color: var(--alert);
+    font-weight: var(--wght-semi);
+  }
+
+  .form__err[hidden] {
+    display: none;
+  }
+
+  .form__field--check {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    align-items: start;
+  }
+
+  .form__check {
+    width: 20px;
+    height: 20px;
+    margin-block-start: 2px;
+    accent-color: var(--ink);
+  }
+
+  .form__check-label {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+  }
+
+  .form__hint {
+    grid-column: 2;
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+
+  .form__field--check .form__err {
+    grid-column: 2;
+  }
+
+  .form__submit {
+    justify-self: start;
+  }
+
+  .form__status {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    min-height: 1.5em;
+  }
+
+  @media (min-width: 1024px) {
+    .ct {
+      padding-block: var(--section-m) var(--section-l);
+    }
+
+    .ct__grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--space-12);
+    }
+
+    .ct__direct {
+      position: sticky;
+      top: 110px;
+      align-self: start;
+    }
+  }
+</style>

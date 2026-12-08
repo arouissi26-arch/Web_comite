@@ -467,6 +467,28 @@
     color: var(--ink);
   }
 
+  /*
+   * EN PAPEL, EL SELLO ES TINTA Y CONTORNO.
+   * Los rellenos (tinta, alerta, marcador) son manchas oscuras en una impresora
+   * doméstica: el texto blanco sobre negro sale ilegible o emborrona el papel.
+   * Se conservan la FORMA y el TEXTO, que es lo que comunica el estado.
+   */
+  @media print {
+    .stamp,
+    .stamp--scheduled,
+    .stamp--urgent,
+    .stamp--ongoing {
+      background-color: transparent !important;
+      border: 0.5pt solid currentColor !important;
+      color: var(--print-ink) !important;
+    }
+
+    .stamp::before {
+      background-color: var(--print-ink) !important;
+      border: 0 !important;
+    }
+  }
+
   /* La "marca" cuadrada de 8 px a la izquierda: forma + relleno, no color */
   .stamp::before {
     content: '';

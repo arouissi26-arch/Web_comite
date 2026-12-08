@@ -1,0 +1,272 @@
+---
+/**
+ * /ca/quisom/ — QUI ÉS QUI.
+ *
+ * ABRE DISTINTO: no hay titular de cartel ni cifras. Abre con la DECLARACIÓN de
+ * qué es y qué no es esta comisión, porque es el dato que evita el malentendido
+ * («¿esto es un sindicato?»). La lista de miembros va después y sólo si está
+ * autorizada.
+ *
+ * SIN FOTOS, SIN REDES: son menores. Formato «Nom I. — curs».
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import { useTranslations } from '../../i18n';
+import { SITE, SHOW_MEMBERS, MEMBERS } from '../../lib/site';
+
+interface Props {
+  locale: 'ca' | 'es';
+}
+
+const { locale } = Astro.props;
+const dict = useTranslations(locale);
+---
+
+<PageLayout
+  locale={locale}
+  routeKey="about"
+  title={`${dict.about.title} — ${SITE.shortName}`}
+  description={dict.about.intro}
+>
+  <section class="about" aria-labelledby="about-title">
+    <div class="container about__inner">
+      <p class="about__kicker">{dict.about.title}</p>
+      <h1 class="about__lead" id="about-title">{dict.about.intro}</h1>
+
+      <div class="about__body">
+        <p class="about__p">{dict.purpose.text}</p>
+        <p class="about__p about__p--neutral">{dict.purpose.neutrality}</p>
+      </div>
+
+      {/* ── Cómo trabajamos ───────────────────────────────────────────────── */}
+      <div class="about__block">
+        <h2 class="about__h2">{dict.about.howWeWork}</h2>
+        <p class="about__p">{dict.about.howWeWorkBody}</p>
+      </div>
+
+      {/* ── Membres ───────────────────────────────────────────────────────── */}
+      <div class="about__block">
+        <h2 class="about__h2" id="members-title">{dict.about.membersLabel}</h2>
+
+        {
+          SHOW_MEMBERS ? (
+            <>
+              <ul class="members">
+                {MEMBERS.map((m) => (
+                  <li class="members__item">
+                    <span class="members__name">{m.name}</span>
+                    <span class="members__course">— {m.course}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="about__note">{dict.about.noPhotos}</p>
+            </>
+          ) : (
+            <div class="pending" aria-labelledby="members-title">
+              <p class="pending__tag">{dict.common.pendingConfig}</p>
+              <p class="pending__body">{dict.about.membersHidden}</p>
+              <p class="pending__how">{dict.about.membersHiddenConfig}</p>
+            </div>
+          )
+        }
+      </div>
+
+      {/* ── Dónde estamos ─────────────────────────────────────────────────── */}
+      <dl class="facts">
+        <div class="facts__row">
+          <dt class="facts__k">{dict.contact.centre}</dt>
+          <dd class="facts__v">
+            {SITE.institute}
+            <span class="facts__pending">{dict.contact.centrePending}</span>
+          </dd>
+        </div>
+        <div class="facts__row">
+          <dt class="facts__k">{dict.footer.contactLabel}</dt>
+          <dd class="facts__v">
+            <a href={`/${locale}${'/contacte/'}`}>{dict.contact.title}</a>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</PageLayout>
+
+<style>
+  .about {
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  .about__inner {
+    max-width: 52rem;
+  }
+
+  .about__kicker {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  .about__lead {
+    font-family: var(--font-text);
+    font-size: var(--step-3);
+    font-weight: var(--wght-body);
+    line-height: var(--lh-title);
+    letter-spacing: -0.01em;
+    margin-block-start: var(--space-3);
+    text-wrap: balance;
+  }
+
+  .about__body {
+    margin-block-start: var(--space-8);
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--measure);
+  }
+
+  .about__p {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    line-height: var(--lh-long);
+  }
+
+  .about__p--neutral {
+    color: var(--ink-soft);
+  }
+
+  .about__block {
+    margin-block-start: var(--space-12);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--rule) solid var(--ink);
+  }
+
+  .about__h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+  }
+
+  .about__block > .about__p {
+    margin-block-start: var(--space-3);
+    max-width: var(--measure);
+  }
+
+  .members {
+    margin-block-start: var(--space-4);
+    display: grid;
+    gap: var(--space-2);
+    list-style: none;
+    padding: 0;
+    max-width: 30rem;
+  }
+
+  .members__item {
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+    padding-block-end: var(--space-2);
+    border-block-end: var(--hairline) solid var(--paper-sunk);
+    font-family: var(--font-ui);
+  }
+
+  .members__name {
+    font-weight: var(--wght-semi);
+    font-size: var(--step-0);
+  }
+
+  .members__course {
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+
+  .about__note {
+    margin-block-start: var(--space-3);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+
+  .pending {
+    margin-block-start: var(--space-4);
+    border: var(--rule) dashed var(--ink-mute);
+    padding: var(--space-4);
+    max-width: 44rem;
+  }
+
+  .pending__tag {
+    display: inline-block;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--alert);
+    border: var(--hairline) solid var(--alert);
+    padding: 1px var(--space-2);
+  }
+
+  .pending__body {
+    margin-block-start: var(--space-3);
+    font-size: var(--step-0);
+    line-height: var(--lh-long);
+  }
+
+  .pending__how {
+    margin-block-start: var(--space-2);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+  }
+
+  .facts {
+    margin-block-start: var(--space-12);
+    border-block-start: var(--rule-heavy) solid var(--ink);
+    padding-block-start: var(--space-4);
+    display: grid;
+    gap: var(--space-3);
+    max-width: 44rem;
+  }
+
+  .facts__row {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .facts__k {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  .facts__v {
+    font-family: var(--font-text);
+    font-size: var(--step-0);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: baseline;
+  }
+
+  .facts__pending {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    border: var(--hairline) solid var(--ink-mute);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-ui);
+  }
+
+  @media (min-width: 1024px) {
+    .about {
+      padding-block: var(--section-m) var(--section-l);
+    }
+
+    .facts__row {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--space-4);
+    }
+  }
+</style>
