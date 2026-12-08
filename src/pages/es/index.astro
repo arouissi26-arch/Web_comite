@@ -67,6 +67,8 @@ const sumari = [
 <SiteLayout lang={lang} page="home">
   <!-- 1 · HERO-CARTEL -->
   <section class="hero" aria-label="Estado de la huelga">
+    <!-- Un solo h1 por página; el cartel es gráfico, lo titulamos para lectores -->
+    <h1 class="u-sr-only">Comisión de Comunicación de Huelgas — estado de la huelga</h1>
     <Container>
       <HeroPoster
         state={hero.state}
@@ -290,14 +292,14 @@ const sumari = [
   }
 
   .sumari__row:hover {
-    background: var(--paper-mute);
+    background: var(--paper-sunk);
   }
 
   .sumari__num {
     font-family: var(--font-display);
     font-weight: 800;
     font-size: 1rem;
-    color: var(--mark);
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
 
@@ -309,9 +311,12 @@ const sumari = [
 
   .sumari__dato {
     font-size: 0.9375rem;
-    color: var(--ink-soft);
+    color: var(--ink);
     text-align: right;
     font-variant-numeric: tabular-nums;
+    /* mark = rellineu darrere la dada viua (rol aprovat; ink sobre mark = 13,4:1) */
+    background: var(--mark);
+    padding-inline: var(--space-2);
   }
 
   @media (max-width: 30em) {
@@ -495,6 +500,7 @@ const sumari = [
   }
 
   .subs__check {
+    min-height: 44px; /* àrea de toc ≥44 px */
     display: flex;
     gap: var(--space-2);
     align-items: flex-start;

@@ -54,6 +54,12 @@ const body = (entry.body ?? '').trim();
       </header>
 
       <h1 class="doc__title">{data.titol}</h1>
+      {data.idioma !== 'ca' && (
+        <p class="doc__avis-idioma">
+          Aquest comunicat està en {data.idioma === 'es' ? 'castellà' : 'català'} —
+          es mostra l'original, traducció pendent.
+        </p>
+      )}
 
       <div class="doc__body">
         {
@@ -235,5 +241,20 @@ const body = (entry.body ?? '').trim();
     margin: var(--space-4) 0 0;
     font-size: 0.75rem;
     color: var(--ink);
+  }
+
+  /* Avis de traducció absent: mai contingut en un altre idioma en silenci. */
+  .cal__avis-idioma,
+  .doc__avis-idioma,
+  .idx__avis-idioma {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+    color: var(--ink-mute);
+    border-left: var(--rule) solid var(--ink-mute);
+    padding-left: var(--space-2);
+    margin-bottom: var(--space-2);
   }
 </style>

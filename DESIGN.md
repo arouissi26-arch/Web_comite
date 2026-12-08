@@ -352,6 +352,22 @@ català, **sense valors solts**, `CLAUDE.md` explica les regles d'or. CI:
   inexistentes i tot el ritme vertical queia a 0) → **Regla: l'escala és
   completa de `--space-1` a `--space-36` en passes de base 4 px
   (1·0,25rem): s'han afegit 5/7/9/10 = 20/28/36/40 px.**
+- `2026-12-08` — Auditoria: `color: var(--mark)` en5 llocs (sumari, índex de
+  comunicats, registre, mapa, 404) → text groc sobre paper = **1,27:1** i
+  incompliment de §4 (mark = farcit, mai text) → **Regla: el mark només
+  pot aparèixer com a `background`/`border`/`outline` darrere una dada;
+  `check:tokens` ara FALLA si troba `color|fill: var(--mark)` al codi.**
+- `2026-12-08` — Auditoria: la barra d'estat usava `--paper-mute` de fons amb
+  text `--ink-soft` = **3,26:1** (paper-mute és el rol «metadades sobre
+  superfícies ink», no una superfície) → **Regla: les superfícies clares
+  són `--paper`/`--paper-sunk`; barra d'estat → `--paper-sunk`.**
+- `2026-12-08` — Auditoria: els ancoratges del calendari quedaven darrere la
+  capçalera sticky (destí a 54 px amb capçalera de 58 px) → **Regla: tot
+  `[id]` té `scroll-margin-top` ≥ capçalera + aire (80 px); als files del
+  calendari, `calc(var(--space-16) + var(--space-4))`.**
+- `2026-12-08` — Auditoria: la home no tenia cap `<h1>` (el cartell és
+  gràfic) → **Regla: cada pàgina té exactament un h1; si el protagonistes
+  visual és gràfic, h1 `u-sr-only` amb el nom de la secció.**
 
 ---
 

@@ -34,6 +34,8 @@ export default defineConfig(
         // Usats dins callbacks de page.evaluate() (screenshot / verify-facts).
         setTimeout: 'readonly',
         getComputedStyle: 'readonly',
+        URL: 'readonly',
+        Event: 'readonly',
       },
     },
   },

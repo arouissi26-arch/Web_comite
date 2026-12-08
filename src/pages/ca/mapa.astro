@@ -227,7 +227,10 @@ const punts: { nom: string; direccio: string; lat: number; lng: number }[] = [];
   .mapa-list__num {
     font-family: var(--font-display);
     font-weight: 800;
-    color: var(--mark);
+    color: var(--ink);
+    /* eco del quadrat del mapa: mark com a fons, ink com a text */
+    background: var(--mark);
+    padding-inline: 0.25em;
     font-variant-numeric: tabular-nums;
   }
 

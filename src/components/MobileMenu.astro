@@ -61,11 +61,40 @@ const other: Locale = lang === 'ca' ? 'es' : 'ca';
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) dialog.close();
     });
+
+    // Focus trap explícit (Tab mai surt del diàleg mentre és modal).
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const focusables = [
+        ...dialog.querySelectorAll<HTMLElement>(
+          'a[href], button, [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter(
+        (el) =>
+          !(el as HTMLButtonElement).disabled &&
+          el.getBoundingClientRect().height > 0,
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0]!;
+      const last = focusables[focusables.length - 1]!;
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !dialog.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
   }
 </script>
 
 <style>
   .menu-toggle {
+    min-height: 44px; /* àrea de toc ≥44 px */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font: inherit;
     font-size: 0.9375rem;
     color: var(--ink);

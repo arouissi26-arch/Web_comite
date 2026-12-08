@@ -72,6 +72,20 @@ for (const file of files) {
   }
 }
 
+/* 1c) --mark mai com a color de text/farcit de text (DESIGN §4: el mark és
+      un FARCI darrere la dada clau, mai text — com a text dona 1,27:1).
+      Detectat a l'auditoria del 2026-12-08 en5 llocs. */
+const MARK_TEXT_RE = /(?:^|[;{])\s*(?:color|fill)\s*:\s*var\(\s*--mark\s*\)/gm;
+for (const file of files) {
+  if (file === TOKENS_FILE) continue;
+  const src = readFileSync(file, 'utf8');
+  for (const _ of src.matchAll(MARK_TEXT_RE)) {
+    violations.push(
+      `${relative(ROOT, file)}: --mark com a color de text (1,27:1) — usa'l com a background darrere la dada`,
+    );
+  }
+}
+
 /* ── 2. Tokens obligatoris i contrastos ──────────────────────────────── */
 
 const REQUIRED = [

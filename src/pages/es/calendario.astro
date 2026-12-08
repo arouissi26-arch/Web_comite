@@ -31,6 +31,7 @@ interface Row {
   titol: string;
   convocant: string;
   causes: string;
+  causaIdioma: 'ca' | 'es';
   lloc: string | null;
   cancelada: boolean;
   pendent: boolean;
@@ -49,6 +50,7 @@ const rows: Row[] = vagues
       titol: v.data.titol,
       convocant: v.data.convocant,
       causes: v.data.causes.trim(),
+      causaIdioma: v.data.idioma,
       lloc: v.data.punt_concentracio ?? null,
       cancelada: v.data.cancelada,
       pendent: v.data.pendent,
@@ -149,7 +151,15 @@ function stampOf(r: Row): 'convocada' | 'finalitzada' | 'cancelada' | 'pendent' 
                     <dt>Convoca</dt>
                     <dd>{r.convocant}</dd>
                     <dt>Causas</dt>
-                    <dd>{r.causes}</dd>
+                    <dd>
+                      {r.causaIdioma !== 'es' && (
+                        <span class="cal__avis-idioma">
+                          Texto en {r.causaIdioma === 'ca' ? 'catalán' : 'castellano'} —
+                          traducción pendiente.
+                        </span>
+                      )}
+                      {r.causes}
+                    </dd>
                     {r.lloc && (
                       <>
                         <dt>Lugar</dt>
@@ -275,7 +285,8 @@ function stampOf(r: Row): 'convocada' | 'finalitzada' | 'cancelada' | 'pendent' 
     gap: var(--space-4);
     padding-block: var(--space-5);
     border-bottom: var(--rule) solid var(--ink);
-    scroll-margin-top: var(--space-8);
+    /* ha de superar la capçalera sticky (58 px) + aire */
+    scroll-margin-top: calc(var(--space-16) + var(--space-4)); /* 80 px */
   }
 
   .cal__day {
@@ -379,5 +390,20 @@ function stampOf(r: Row): 'convocada' | 'finalitzada' | 'cancelada' | 'pendent' 
       grid-template-columns: 8.5rem 1fr;
       gap: var(--space-6);
     }
+  }
+
+  /* Avis de traducció absent: mai contingut en un altre idioma en silenci. */
+  .cal__avis-idioma,
+  .doc__avis-idioma,
+  .idx__avis-idioma {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+    color: var(--ink-mute);
+    border-left: var(--rule) solid var(--ink-mute);
+    padding-left: var(--space-2);
+    margin-bottom: var(--space-2);
   }
 </style>

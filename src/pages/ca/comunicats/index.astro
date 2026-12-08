@@ -15,6 +15,11 @@ const comunicats = await getComunicats();
 ---
 
 <SiteLayout lang={lang} page="comunicats" title="Comunicats">
+  {comunicats.some((c) => c.data.idioma !== 'ca') && (
+    <p class="idx__avis-idioma">
+      Alguns comunicats estan en castellà — es mostra l'original, traducció pendent.
+    </p>
+  )}
   <PageHeader
     title="Comunicats"
     lead="Registre oficial: cada comunicat té número correlatiu i el seu historial de canvis. Res s'edita en silenci."
@@ -74,7 +79,7 @@ const comunicats = await getComunicats();
   }
 
   .idx__link:hover {
-    background: var(--paper-mute);
+    background: var(--paper-sunk);
   }
 
   .idx__num {
@@ -83,7 +88,10 @@ const comunicats = await getComunicats();
     font-stretch: 87%;
     font-size: var(--step-3);
     line-height: 1;
-    color: var(--mark);
+    color: var(--ink);
+    /* el núm. del comunicat = dada clau: mark com a rrellineu, mai com a text */
+    background: var(--mark);
+    padding-inline: 0.1em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -122,5 +130,20 @@ const comunicats = await getComunicats();
     .idx__go {
       display: none;
     }
+  }
+
+  /* Avis de traducció absent: mai contingut en un altre idioma en silenci. */
+  .cal__avis-idioma,
+  .doc__avis-idioma,
+  .idx__avis-idioma {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--w-ui);
+    font-size: var(--step--1);
+    line-height: var(--leading-ui);
+    color: var(--ink-mute);
+    border-left: var(--rule) solid var(--ink-mute);
+    padding-left: var(--space-2);
+    margin-bottom: var(--space-2);
   }
 </style>

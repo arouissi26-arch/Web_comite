@@ -69,6 +69,10 @@ const switchLabel = STRINGS[other].langName;
 
   /* Wordmark: pla, pes alt, sense banda (banda = només darrere de dates). */
   .header__mark {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px; /* àrea de toc ≥44 px */
+    min-width: 44px;
     font-family: var(--font-display);
     font-weight: 800;
     font-size: 1.25rem;
@@ -109,6 +113,9 @@ const switchLabel = STRINGS[other].langName;
   }
 
   .header__lang {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px; /* àrea de toc ≥44 px */
     color: var(--ink);
     font-size: 0.875rem;
     text-decoration: underline;

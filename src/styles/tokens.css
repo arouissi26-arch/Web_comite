@@ -184,3 +184,11 @@
     }
   }
 }
+
+/* Mòbil molt estret (≤360 px): guanyem amplada de mesura del text
+   (de ~41 a ~45 caràcters per línia) sense reduir el cos. */
+@media (max-width: 22.5em) {
+  :root {
+    --margin: 0.75rem;
+  }
+}
