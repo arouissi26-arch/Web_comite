@@ -9,6 +9,27 @@ resta de l'alumnat, i mitjança amb la direcció del centre.
 - Català (per defecte) i castellà: `/ca/` i `/es/`, `hreflang` recíproc.
 - Mobile-first. Sin frameworks de UI, sin Tailwind: CSS pla amb capes i tokens.
 
+## Web publicada
+
+**https://arouissi26-arch.github.io/Web_comite/ca/** (castellano:
+`/Web_comite/es/`). Se publica desde `main` con
+`.github/workflows/pages.yml`: build con `BASE_PATH=/Web_comite`, `.nojekyll`
+y despliegue a GitHub Pages.
+
+El sitio vive en un subdirectorio, no en la raíz del dominio. El prefijo se
+aplica en un solo sitio (`pathFor()` lee `import.meta.env.BASE_URL`), así que
+un enlace nuevo no puede olvidarse de él; `astro.config.mjs` prefija además
+los activos `/_astro/` y el redirect de la raíz. `robots.txt` y el sitemap se
+generan en el build con el origen real.
+
+Para reproducir el build de Pages en local:
+
+```bash
+PUBLIC_SITE_URL=https://arouissi26-arch.github.io BASE_PATH=/Web_comite \
+  npx astro build
+# y servir dist/ dentro de una carpeta llamada Web_comite/
+```
+
 ## Estat: tanda 2 (web construïda, pendent d'aprovació)
 
 Hecho: las siete secciones en catalán **y** castellano, las páginas legales, la
