@@ -59,14 +59,24 @@ export const NAV_KEYS = [
   'contact',
 ] as const satisfies readonly RouteKey[];
 
+/*
+ * PREFIJO DE SUBDIRECTORIO.
+ *
+ * Cuando el sitio se publica en un subdirectorio (GitHub Pages sirve en
+ * `/<repo>/`), todas las rutas internas tienen que llevarlo. `BASE_URL` lo da
+ * Astro y vale «/» cuando el sitio va en la raíz, así que en producción real
+ * esto es una cadena vacía y no cambia nada.
+ */
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+
 /** Ruta localizada completa: route('ca', 'calendar') → '/ca/calendari/' */
 export function route(locale: Locale, key: RouteKey): string {
-  return `/${locale}${ROUTES[key][locale]}`;
+  return `${BASE}/${locale}${ROUTES[key][locale]}`;
 }
 
 /** La misma página en el otro idioma (para el conmutador y el hreflang). */
 export function altRoute(locale: Locale, key: RouteKey): string {
-  return `/${locale === 'ca' ? 'es' : 'ca'}${ROUTES[key][locale === 'ca' ? 'es' : 'ca']}`;
+  return `${BASE}/${locale === 'ca' ? 'es' : 'ca'}${ROUTES[key][locale === 'ca' ? 'es' : 'ca']}`;
 }
 
 /**

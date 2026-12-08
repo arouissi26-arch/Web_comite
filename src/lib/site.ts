@@ -23,11 +23,27 @@ function envFlag(value: string | undefined, fallback: boolean): boolean {
 
 export const IS_PROD = import.meta.env.PROD;
 
+/*
+ * ORIGEN PÚBLICO DEL SITIO.
+ *
+ * Por defecto es el dominio de ejemplo del contrato (el sitio no está
+ * publicado todavía en un dominio propio). Con `PUBLIC_SITE_URL` se puede
+ * construir para cualquier destino —una demo en GitHub Pages, por ejemplo—
+ * sin tocar el código y sin que el dominio de ejemplo se cuele en canonical,
+ * hreflang, OG ni sitemap.
+ *
+ * Se normaliza sin barra final para poder concatenar rutas siempre igual.
+ */
+export const SITE_URL = (import.meta.env.PUBLIC_SITE_URL as string | undefined)?.replace(
+  /\/+$/,
+  '',
+);
+
 export const SITE = {
   name: 'Comissió de Comunicació de Vagues',
   shortName: 'CCV',
   institute: 'Institut de Secundària de Barcelona',
-  url: 'https://ccv.example.org',
+  url: SITE_URL ?? 'https://ccv.example.org',
   repo: 'https://github.com/arouissi26-arch/Web_comite',
 } as const;
 

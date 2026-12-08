@@ -20,7 +20,13 @@ import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from '
 import { join, relative } from 'node:path';
 
 const DIST = join(process.cwd(), 'dist');
-const ORIGIN = 'https://ccv.example.org';
+/*
+ * Origen del sitemap. Por defecto el dominio del contrato; `PUBLIC_SITE_URL`
+ * permite generar el sitemap de una demo en otro dominio (GitHub Pages) sin
+ * escribir a mano URLs que no existen. El <loc> sale de la canonical real del
+ * HTML, así que si esa cambia, esta comprobación falla en vez de mentir.
+ */
+const ORIGIN = (process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org').replace(/\/+$/, '');
 const EXCLUDE = ['_sistema'];
 
 function walk(dir, out = []) {
@@ -91,11 +97,21 @@ for (const e of entries) {
   blocks.push(`  <url>\n    <loc>${e.canonical}</loc>\n${lines.join('\n')}\n  </url>`);
 }
 
-/* Cada alternate debe existir como archivo real en dist/ (guarda contra
-   declarar URLs que no se han generado nunca). */
+/*
+ * Cada alternate debe existir como archivo real en dist/ (guarda contra
+ * declarar URLs que no se han generado nunca).
+ *
+ * El prefijo de subdirectorio (`BASE_PATH`, GitHub Pages) NO está en el disco
+ * —dist/ empieza en la raíz del sitio— pero sí en la URL absoluta, así que se
+ * descuenta antes de comprobar. Sin esto, publicar en un subdirectorio hacía
+ * fallar el sitemap con todas las URLs «inexistentes».
+ */
+const BASE = (process.env.BASE_PATH ?? '/').replace(/\/+$/, '');
 const exists = (href) => {
   if (!href.startsWith(ORIGIN)) return false;
-  const rel = href.slice(ORIGIN.length).replace(/\/$/, '/index.html');
+  let rel = href.slice(ORIGIN.length);
+  if (BASE && rel.startsWith(BASE)) rel = rel.slice(BASE.length);
+  rel = rel.replace(/\/$/, '/index.html');
   return existsSync(join(DIST, rel.replace(/^\//, '')));
 };
 for (const e of entries) {

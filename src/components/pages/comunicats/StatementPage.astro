@@ -17,6 +17,7 @@ import { loadVagues } from '../../../lib/content';
 import { getStrikeState } from '../../../lib/strike';
 import { nowFrom } from '../../../lib/content';
 import { SIMULATE_STATE, SITE } from '../../../lib/site';
+import { route } from '../../../lib/routes';
 import StatusStamp from '../../../components/ui/StatusStamp.astro';
 
 import type { ComunicatEntry } from '../../../lib/content';
@@ -133,7 +134,7 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
       <button class="btn btn--solid" type="button" data-print>
         {dict.statements.downloadPdf}
       </button>
-      <a class="btn btn--text" href={`/${locale}/comunicats/`}>
+      <a class="btn btn--text" href={route(locale, 'statements')}>
         {dict.statements.backToIndex}
       </a>
       <p class="doc__hint">{dict.statements.printHint}</p>

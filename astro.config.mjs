@@ -20,8 +20,25 @@ import { defineConfig } from 'astro/config';
  * `PageLayout`, que sí está dentro del bundle y sí ve las colecciones.
  * Resultado equivalente: si el contenido no cumple, el build no genera HTML.
  */
+/**
+ * Destino del build.
+ *
+ * `PUBLIC_SITE_URL` permite construir para un dominio real (o para una demo en
+ * GitHub Pages) sin editar el archivo. Sin variable, todo queda como el
+ * contrato: ccv.example.org y raíz `/`.
+ *
+ * `BASE_PATH` existe por un motivo concreto: GitHub Pages sirve un repositorio
+ * en `https://usuario.github.io/<repo>/`, no en la raíz. Sin esta base, todas
+ * las rutas absolutas (/fonts, /ca/…) darían 404. En producción real se deja
+ * vacía y no cambia nada.
+ */
+const SITE_URL = process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org';
+/* Astro espera `base` con barra final («/» o «/Web_comite/»). */
+const BASE_PATH = `${(process.env.BASE_PATH ?? '').replace(/\/+$/, '')}/`;
+
 export default defineConfig({
-  site: 'https://ccv.example.org',
+  site: SITE_URL,
+  base: BASE_PATH,
   output: 'static',
   trailingSlash: 'ignore',
   build: { inlineStylesheets: 'always' },

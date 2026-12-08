@@ -54,19 +54,27 @@ const {
 } = Astro.props;
 const dict = useTranslations(locale);
 /*
+ * URL ABSOLUTA, CON O SIN SUBDIRECTORIO.
+ *
+ * `new URL('/ca/', site)` DESCARTA el path del `site`: si el sitio se publica
+ * en `https://usuario.github.io/Web_comite/`, la canonical salía sin
+ * `/Web_comite/` y apuntaba a una página inexistente. Por eso el prefijo se
+ * toma de `BASE_URL` de Astro (vacío cuando el sitio va en la raíz).
+ *
  * `Astro.site` YA acaba en «/» (es una URL). Concatenar otra barra generaba
- * «https://…//ca/calendari/»: la canonical declaraba una URL con doble barra
- * —distinta de la real para un rastreador—. `new URL` normaliza y no deja
- * pasar el caso nunca más.
+ * «https://…//ca/calendari/»: `new URL` normaliza y no deja pasar el caso.
  */
-const canonical = new URL(`/${locale}${path}`, Astro.site ?? 'https://ccv.example.org').href;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canonical = new URL(`${base}/${locale}${path}`, Astro.site ?? 'https://ccv.example.org').href;
 /* Sin `altPath`, el otro idioma usa la misma ruta (correcto sólo cuando las
    rutas coinciden, p. ej. /mapa/). Las páginas reales siempre lo pasan. */
 const otherPath = altPath ?? path;
 const siteUrl = Astro.site ?? new URL('https://ccv.example.org');
-/* siteUrl es una URL con barra final: se usa como base, no como prefijo. */
-const abs = (p: string) => new URL(p, siteUrl).href;
-const ogImage = new URL(ogImageProp ?? `/og/ccv-og-${locale}.png`, siteUrl).href;
+/* siteUrl es una URL con barra final: se usa como base, no como prefijo.
+   Las rutas que llegan aquí ya empiezan por «/», así que hay que reponer el
+   prefijo de subdirectorio (`base`) a mano. */
+const abs = (p: string) => new URL(`${base}${p}`, siteUrl).href;
+const ogImage = new URL(`${base}${ogImageProp ?? `/og/ccv-og-${locale}.png`}`, siteUrl).href;
 const metaDescription = description ?? dict.meta.description;
 // theme-color no admite var(): se lee del bloque @palette de tokens.css.
 const themeColor = tokenHex('--paper');
@@ -97,14 +105,14 @@ const themeColor = tokenHex('--paper');
         <>
           <link
             rel="preload"
-            href="/fonts/archivo-variable-wdth-latin.woff2"
+            href={`${base}/fonts/archivo-variable-wdth-latin.woff2`}
             as="font"
             type="font/woff2"
             crossorigin="anonymous"
           />
           <link
             rel="preload"
-            href="/fonts/newsreader-variable-latin.woff2"
+            href={`${base}/fonts/newsreader-variable-latin.woff2`}
             as="font"
             type="font/woff2"
             crossorigin="anonymous"
@@ -136,8 +144,8 @@ const themeColor = tokenHex('--paper');
 
     {noindex && <meta name="robots" content="noindex, nofollow" />}
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="sitemap" href={`${base}/sitemap.xml`} />
   </head>
   <body>
     <a class="skip-link" href="#contingut">{dict.a11y.skipToContent}</a>

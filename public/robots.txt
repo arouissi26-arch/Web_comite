@@ -1,8 +1,0 @@
-# CCV · Comissió de Comunicació de Vagues
-User-agent: *
-Allow: /
-# El espécimen de diseño no se indexa (además lleva noindex en el HTML)
-Disallow: /ca/_sistema/
-Disallow: /es/_sistema/
-
-Sitemap: https://ccv.example.org/sitemap.xml

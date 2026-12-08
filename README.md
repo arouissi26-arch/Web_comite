@@ -128,3 +128,32 @@ cambiar de proveedor: **no se asume** que OSM aguante.
 ## Licencia de las fuentes
 
 Archivo y Newsreader: SIL Open Font License 1.1 (ver `LICENSES.md`).
+
+## Ver la web publicada (demo en GitHub Pages)
+
+El repositorio incluye `.github/workflows/pages.yml`: al hacer push a `main`
+construye el sitio y lo publica en
+
+```
+https://<usuario>.github.io/Web_comite/
+```
+
+**Hace falta un clic, una sola vez:** `Settings → Pages → Build and deployment →
+Source: GitHub Actions`. El permiso de administración del repositorio no lo tiene
+el token del agente, así que la primera activación la tiene que hacer la persona
+propietaria. A partir de ahí, cada push a `main` republica solo.
+
+Qué cambia cuando se construye para Pages (y por qué):
+
+| Variable          | Valor en la demo              | Para qué                                                                  |
+| ----------------- | ----------------------------- | ------------------------------------------------------------------------- |
+| `PUBLIC_SITE_URL` | `https://<usuario>.github.io` | canonical, hreflang, OG y sitemap con el dominio real                     |
+| `BASE_PATH`       | `/Web_comite`                 | Pages sirve el repo en un subdirectorio, no en la raíz                    |
+| `ALLOW_EXAMPLES`  | `1`                           | publica los datos ficticios; cada página avisa de que es una demostración |
+
+Sin esas variables el build es idéntico al del contrato (`ccv.example.org`, base
+`/`). En un dominio propio: `PUBLIC_SITE_URL=https://tudominio.cat npm run build`
+y `BASE_PATH` se deja vacío.
+
+El despliegue se verificó en local sirviendo `dist/` bajo `/Web_comite/`: 13
+rutas sin fallos, 0 enlaces fuera del subdirectorio, fuentes y estilos cargando.

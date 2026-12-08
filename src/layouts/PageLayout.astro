@@ -75,6 +75,8 @@ const urgent = urgentVaga(vagues, now);
 await assertContentOnce(import.meta.env.PROD, ALLOW_EXAMPLES);
 
 const path = pathProp ?? ROUTES[routeKey][locale];
+/* Prefijo de subdirectorio; vacío cuando el sitio va en la raíz del dominio. */
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const altPath = altPathProp ?? ROUTES[routeKey][locale === 'ca' ? 'es' : 'ca'];
 const showBanner = urgent !== null && !hideUrgencyBanner;
 ---
@@ -90,11 +92,18 @@ const showBanner = urgent !== null && !hideUrgencyBanner;
   ogType={ogType}
 >
   {showBanner && urgent && <UrgencyBanner locale={locale} edict={toEdict(urgent)} />}
+  {
+    /*
+     * El conmutador de idioma lleva el prefijo de subdirectorio: el sitio
+     * puede publicarse en `/<repo>/` (GitHub Pages) y `/es/` a secas
+     * apuntaría a la raíz del dominio, que no es del sitio.
+     */
+  }
   <SiteHeader
     locale={locale}
     routeKey={routeKey}
     hero={hero}
-    altHref={`/${locale === 'ca' ? 'es' : 'ca'}${altPath}`}
+    altHref={`${base}/${locale === 'ca' ? 'es' : 'ca'}${altPath}`}
   />
   <StatusBar locale={locale} hero={hero} />
 
@@ -107,16 +116,16 @@ const showBanner = urgent !== null && !hideUrgencyBanner;
   </main>
 
   <SiteFooter locale={locale} routeKey={routeKey} />
-</BaseLayout>
 
-<style>
-  /* El skip link mueve el foco a <main>: sin esto el foco no se ve y el
+  <style>
+    /* El skip link mueve el foco a <main>: sin esto el foco no se ve y el
      usuario de teclado no sabe dónde está. */
-  main:focus {
-    outline: none;
-  }
-  main:focus-visible {
-    outline: var(--rule) solid var(--focus);
-    outline-offset: calc(var(--rule) * -1);
-  }
-</style>
+    main:focus {
+      outline: none;
+    }
+    main:focus-visible {
+      outline: var(--rule) solid var(--focus);
+      outline-offset: calc(var(--rule) * -1);
+    }
+  </style>
+</BaseLayout>

@@ -4,7 +4,10 @@
  * En Astro estático esto se emite como HTML con meta refresh + canónico, así
  * que funciona en cualquier hosting gratuito sin reglas de servidor.
  */
-Astro.response.headers.set('Location', '/ca/');
+/* Con `base` distinto de «/» (GitHub Pages), la redirección debe llevar el
+   prefijo o el navegador se iría a la raíz del dominio. */
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+Astro.response.headers.set('Location', `${base}/ca/`);
 ---
 
 <!doctype html>
@@ -12,11 +15,11 @@ Astro.response.headers.set('Location', '/ca/');
   <head>
     <meta charset="utf-8" />
     <title>CCV</title>
-    <link rel="canonical" href="/ca/" />
-    <meta http-equiv="refresh" content="0; url=/ca/" />
+    <link rel="canonical" href={`${base}/ca/`} />
+    <meta http-equiv="refresh" content={`0; url=${base}/ca/`} />
     <meta name="robots" content="noindex" />
   </head>
   <body>
-    <a href="/ca/">Continua a la versió en català</a>
+    <a href={`${base}/ca/`}>Continua a la versió en català</a>
   </body>
 </html>

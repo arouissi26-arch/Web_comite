@@ -132,8 +132,11 @@ export function statementRef(year: number, number: number): string {
 }
 
 /** Enlace interno al detalle de un comunicado. */
+/* Prefijo de subdirectorio (GitHub Pages); vacío cuando el sitio va en la raíz. */
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+
 export function statementHref(locale: 'ca' | 'es', year: number, number: number): string {
-  return `/${locale}/${locale === 'ca' ? 'comunicats' : 'comunicados'}/${year}-${String(
+  return `${BASE}/${locale}/${locale === 'ca' ? 'comunicats' : 'comunicados'}/${year}-${String(
     number,
   ).padStart(3, '0')}/`;
 }

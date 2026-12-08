@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev --host 0.0.0.0",
     "prebuild": "node scripts/prepare-contrast.mjs && node scripts/check-og.mjs",
-    "build": "astro build && node scripts/sitemap.mjs && node scripts/check-budget.mjs",
+    "build": "astro build && node scripts/robots.mjs && node scripts/sitemap.mjs && node scripts/check-budget.mjs",
     "preview": "astro preview --host 0.0.0.0",
     "check:tokens": "node scripts/check-tokens.mjs",
     "check": "astro check",

@@ -66,10 +66,16 @@ export function t(template: string, values: Record<string, Primitive> = {}): str
 /**
  * Ruta localizada con barra final: localePath('ca', '/calendari/') → /ca/calendari/
  * Evita cadenas montadas a mano en cada componente (una fuente de error).
+ *
+ * Lleva el prefijo de subdirectorio (`BASE_URL`): si el sitio se publica en
+ * `/<repo>/` (GitHub Pages), estos enlaces no pueden apuntar a la raíz del
+ * dominio. En producción con base «/» la cadena del prefijo es vacía.
  */
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+
 export function localePath(locale: Locale, path: string): string {
   const clean = path.startsWith('/') ? path : `/${path}`;
-  return `/${locale}${clean}`;
+  return `${BASE}/${locale}${clean}`;
 }
 
 /** Fecha larga localizada. Estable entre servidor y cliente (no depende del navegador). */
