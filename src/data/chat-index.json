@@ -1,0 +1,82 @@
+{
+ "version": 1,
+ "sourceIds": [
+  "comunicats/ccv-2027-001",
+  "comunicats/ccv-2027-002",
+  "comunicats/ccv-2027-003",
+  "vagues/2026-11-12-exemple",
+  "vagues/2027-03-11-exemple"
+ ],
+ "entries": [
+  {
+   "sourceId": "comunicats/ccv-2027-001",
+   "kind": "comunicat",
+   "lang": "ca",
+   "title": "CCV--001 · Primera nota sobre la convocatòria de l'11 de març del 2027",
+   "text": "Primera nota sobre la convocatòria de l'11 de març del 2027. La comissió ha tingut coneixement d'una aturada anunciada per a l'11 de març del 2027. En el moment de publicar aquesta nota, la font original encara no havia detallat l'hora del punt de concentració, i així es va fer constar. Dada d'exemple. No correspon a cap convocatòria real. Aquest comunicat existeix perquè la numeració tingui la versió 1 i per comprovar que el registre de canvis mostra l'evolució d'una nota en el temps."
+  },
+  {
+   "sourceId": "comunicats/ccv-2027-001",
+   "kind": "comunicat",
+   "lang": "es",
+   "title": "CCV--001 · Primera nota sobre la convocatoria del 11 de marzo de 2027",
+   "text": "Primera nota sobre la convocatoria del 11 de marzo de 2027. La comissió ha tingut coneixement d'una aturada anunciada per a l'11 de març del 2027. En el moment de publicar aquesta nota, la font original encara no havia detallat l'hora del punt de concentració, i així es va fer constar. Dada d'exemple. No correspon a cap convocatòria real. Aquest comunicat existeix perquè la numeració tingui la versió 1 i per comprovar que el registre de canvis mostra l'evolució d'una nota en el temps."
+  },
+  {
+   "sourceId": "comunicats/ccv-2027-002",
+   "kind": "comunicat",
+   "lang": "ca",
+   "title": "CCV--002 · Sobre la convocatòria del 12 de novembre del 2026",
+   "text": "Sobre la convocatòria del 12 de novembre del 2026. La comissió comunica que l'organització convocant ha registrat una aturada d'un dia el 12 de novembre del 2026. Aquest comunicat recull la informació publicada per la convocant i la fa accessible a tot l'alumnat del centre. Dada d'exemple. El text no correspon a cap convocatòria real."
+  },
+  {
+   "sourceId": "comunicats/ccv-2027-002",
+   "kind": "comunicat",
+   "lang": "es",
+   "title": "CCV--002 · Sobre la convocatoria del 12 de noviembre de 2026",
+   "text": "Sobre la convocatoria del 12 de noviembre de 2026. La comissió comunica que l'organització convocant ha registrat una aturada d'un dia el 12 de novembre del 2026. Aquest comunicat recull la informació publicada per la convocant i la fa accessible a tot l'alumnat del centre. Dada d'exemple. El text no correspon a cap convocatòria real."
+  },
+  {
+   "sourceId": "comunicats/ccv-2027-003",
+   "kind": "comunicat",
+   "lang": "ca",
+   "title": "CCV--003 · Sobre la convocatòria de l'11 de març del 2027",
+   "text": "Sobre la convocatòria de l'11 de març del 2027. L'organització convocant ha anunciat una aturada d'un dia l'11 de març del 2027. Aquest comunicat en recull els objectius i les causes segons la font original, i els punts de concentració previstos. Dada d'exemple. No correspon a cap convocatòria real."
+  },
+  {
+   "sourceId": "comunicats/ccv-2027-003",
+   "kind": "comunicat",
+   "lang": "es",
+   "title": "CCV--003 · Sobre la convocatoria del 11 de marzo de 2027",
+   "text": "Sobre la convocatoria del 11 de marzo de 2027. L'organització convocant ha anunciat una aturada d'un dia l'11 de març del 2027. Aquest comunicat en recull els objectius i les causes segons la font original, i els punts de concentració previstos. Dada d'exemple. No correspon a cap convocatòria real."
+  },
+  {
+   "sourceId": "vagues/2026-11-12-exemple",
+   "kind": "vaga",
+   "lang": "ca",
+   "title": "Aturada 2026-11-12",
+   "text": "Aturada del 2026-11-12 → 2026-11-12. Confirmada. Convocada per: Sindicat d'Estudiants dels Països Catalans. Causes: Aturada d'un dia convocada per l'organització per reclamar la reducció de ràtios a batxillerat, tal com consta al comunicat de la convocant. Verificada el 2026-11-13."
+  },
+  {
+   "sourceId": "vagues/2026-11-12-exemple",
+   "kind": "vaga",
+   "lang": "es",
+   "title": "Paro 2026-11-12",
+   "text": "Paro del 2026-11-12 → 2026-11-12. Confirmada. Convocada por: Sindicat d'Estudiants dels Països Catalans. Causas: Paro de un día convocado por la organización para reclamar la reducción de ratios en bachillerato, tal como consta en el comunicado de la convocante. Verificada el 2026-11-13."
+  },
+  {
+   "sourceId": "vagues/2027-03-11-exemple",
+   "kind": "vaga",
+   "lang": "ca",
+   "title": "Aturada 2027-03-11",
+   "text": "Aturada del 2027-03-11 → 2027-03-11. Confirmada. Convocada per: Sindicat d'Estudiants dels Països Catalans. Causes: Convocatòria d'un dia per reclamar recursos per a la pública, segons el comunicat de l'organització convocant. Punts de concentració: Plaça de la Universitat (10:00, Pl. de la Universitat, 08007 Barcelona); Portal de l'Àngel (10:30, Av. del Portal de l'Àngel, 08002 Barcelona). Verificada el 2026-12-01."
+  },
+  {
+   "sourceId": "vagues/2027-03-11-exemple",
+   "kind": "vaga",
+   "lang": "es",
+   "title": "Paro 2027-03-11",
+   "text": "Paro del 2027-03-11 → 2027-03-11. Confirmada. Convocada por: Sindicat d'Estudiants dels Països Catalans. Causas: Convocatoria de un día para reclamar recursos para la pública, según el comunicado de la organización convocante. Puntos de concentración: Plaça de la Universitat (10:00, Pl. de la Universitat, 08007 Barcelona); Portal de l'Àngel (10:30, Av. del Portal de l'Àngel, 08002 Barcelona). Verificada el 2026-12-01."
+  }
+ ]
+}

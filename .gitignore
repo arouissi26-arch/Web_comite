@@ -7,3 +7,6 @@ dist/
 
 # Backups locales de main (no van al repo)
 backups/
+
+# Salida del adaptador de Vercel
+.vercel/

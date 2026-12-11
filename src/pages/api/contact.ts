@@ -1,0 +1,96 @@
+/**
+ * POST /api/contact — mensaje al buzón de la CCV.
+ *
+ * NADA SE PERSISTE. Ni nombre, ni correo, ni mensaje, ni la IP. Lo único que
+ * queda es el contador de rate limit (un HMAC) y la cuota de correo.
+ *
+ * El remitente lo controla el servidor (BREVO_SENDER_EMAIL); el correo de
+ * quien escribe va como Reply-To, validado por zod, para que responder
+ * funcione sin falsificar el remitente.
+ */
+import type { APIRoute } from 'astro';
+import { contactInput } from '../../lib/server/schemas';
+import { getDb } from '../../lib/server/db';
+import { verifyTurnstile } from '../../lib/server/turnstile';
+import { consume } from '../../lib/server/rate-limit';
+import { escapeHtml, reserveQuota, sendEmail } from '../../lib/server/email';
+
+export const prerender = false;
+
+const MAX_BODY_BYTES = 16 * 1024;
+
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      ...extra,
+    },
+  });
+
+export const POST: APIRoute = async ({ request }) => {
+  const contentLength = Number(request.headers.get('content-length') ?? '0');
+  if (contentLength > MAX_BODY_BYTES) return json({ ok: false, code: 'invalid_input' }, 413);
+
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return json({ ok: false, code: 'invalid_input' }, 400);
+  }
+
+  /* Honeypot: mismo trato que en el alta. */
+  if (
+    typeof raw === 'object' &&
+    raw !== null &&
+    typeof (raw as Record<string, unknown>)['website'] === 'string' &&
+    ((raw as Record<string, unknown>)['website'] as string).length > 0
+  ) {
+    return json({ ok: true, message: 'sent' });
+  }
+
+  const parsed = contactInput.safeParse(raw);
+  if (!parsed.success) {
+    const fields: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0];
+      if (typeof key === 'string') fields[key] = issue.message;
+    }
+    return json({ ok: false, code: 'invalid_input', fields }, 400);
+  }
+  const input = parsed.data;
+
+  const ip = request.headers.get('x-real-ip') ?? 'unknown';
+  const captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: ip });
+  if (!captcha.ok) return json({ ok: false, code: 'captcha_failed' }, 400);
+
+  const db = getDb();
+  const limit = await consume(db, ip, { scope: 'contact', limit: 3, windowSeconds: 24 * 3600 });
+  if (!limit.allowed) {
+    return json(
+      { ok: false, code: 'rate_limited', retryAfterSeconds: limit.retryAfterSeconds },
+      429,
+      { 'retry-after': String(limit.retryAfterSeconds) },
+    );
+  }
+
+  if (!(await reserveQuota(db))) return json({ ok: false, code: 'service_unavailable' }, 503);
+
+  const inbox = process.env['CCV_CONTACT_INBOX_EMAIL']?.trim();
+  if (!inbox) return json({ ok: false, code: 'service_unavailable' }, 503);
+
+  const mail = await sendEmail({
+    to: { email: inbox },
+    replyTo: { email: input.email },
+    subject: `[CCV web] ${input.subject}`,
+    text: `${input.name} <${input.email}>\n\n${input.message}`,
+    html: `<p><strong>${escapeHtml(input.name)}</strong> &lt;${escapeHtml(input.email)}&gt;</p>
+<p style="white-space:pre-wrap">${escapeHtml(input.message)}</p>`,
+    tag: 'contact',
+  });
+
+  /* Al usuario no se le revela el detalle interno. */
+  if (!mail.ok) return json({ ok: false, code: 'service_unavailable' }, 503);
+  return json({ ok: true, message: 'sent' });
+};

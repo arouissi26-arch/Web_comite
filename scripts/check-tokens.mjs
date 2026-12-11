@@ -26,6 +26,19 @@ const SCAN_DIRS = ['src', 'scripts', 'public', 'docs'];
    su auditoría es el bloque @palette, no el texto del documento. */
 const SCAN_ROOT_FILES = ['astro.config.mjs'];
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', '.tmp-shot', 'coverage']);
+
+/*
+ * EXENCIÓN JUSTIFICADA — plantillas de CORREO.
+ *
+ * El correo no es una página web: Gmail, Outlook y Apple Mail ignoran
+ * `var(--token)` y muchos eliminan el <style>. Los colores tienen que ir
+ * literales en el HTML. Esta lista es explícita y cualquier archivo nuevo
+ * obliga a editar el script a mano, así que no puede crecer por accidente.
+ *
+ * La exención se ANUNCIA en cada ejecución: si alguien la amplía sin querer,
+ * se ve en el log.
+ */
+const COLOR_EXEMPT_FILES = new Set(['src/lib/server/html-mail.ts', 'src/lib/server/email.ts']);
 const TEXT_EXT = new Set([
   '.css',
   '.astro',
@@ -179,10 +192,15 @@ const GENERATED = new Set([
   'src/data/contrast.generated.json', // generado por prepare-contrast.mjs
 ]);
 
+const exempted = [];
 for (const file of files) {
   const rel = relative(ROOT, file);
   if (rel === TOKENS_FILE) continue;
   if (GENERATED.has(rel)) continue;
+  if (COLOR_EXEMPT_FILES.has(rel)) {
+    exempted.push(rel);
+    continue;
+  }
   const text = readFileSync(file, 'utf8');
   const lines = text.split('\n');
   lines.forEach((line, i) => {
@@ -206,6 +224,13 @@ for (const file of files) {
       }
     }
   });
+}
+
+if (exempted.length > 0) {
+  console.log(
+    `[tokens] ${exempted.length} archivo(s) exento(s) de la regla de color (correo HTML, sin var()):`,
+  );
+  for (const f of exempted) console.log(`  · ${f}`);
 }
 
 /* ────────────────────────────────────────────────────────────────────────────

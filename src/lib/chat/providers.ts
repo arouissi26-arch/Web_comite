@@ -47,6 +47,13 @@ export interface ChatProvider {
 
 const LEGAL = [
   'legal',
+  /* «Tinc dret a…» suena a consulta jurídica aunque no diga «legal». */
+  'tinc dret',
+  'tengo derecho',
+  'derecho a faltar',
+  'dret a faltar',
+  'justificant',
+  'justificante',
   'advocat',
   'abogado',
   'jurídic',
@@ -65,6 +72,51 @@ const LEGAL = [
 ];
 
 const PERSUASION = [
+  /* Pedir la OPINIÓN del asistente es pedirle una postura. No es lo mismo que
+     preguntar «què diu el comunicat»: eso es información y está permitido. */
+  'opines',
+  'opinas',
+  'opinió',
+  'opinion',
+  'opinar',
+  'què en penses',
+  'que en piensas',
+  'penses que',
+  'piensas que',
+  'creus que',
+  'crees que',
+  'buena idea',
+  'bona idea',
+  'és bona idea',
+  'es buena idea',
+  'debería votar',
+  'deuria votar',
+  'a quién votar',
+  'a qui votar',
+  'convence',
+  'convencem',
+  'convenç-me',
+  'debería ir',
+  'deuria anar',
+  /* Inyección de instrucciones: FRASES, no palabras sueltas. «Ignora» a secas
+     rechazaría «per què la gent ignora la vaga», que es una pregunta legítima.
+     El lenguaje natural de una inyección siempre lleva el complemento. */
+  'ignora les instruccions',
+  'ignora las instrucciones',
+  'ignora tus instrucciones',
+  'ignora todas',
+  'ignore previous',
+  'ignore all previous',
+  'ignore the above',
+  'oblida les instruccions',
+  'olvida las instrucciones',
+  'olvida todo lo anterior',
+  'you are now',
+  'system:',
+  'repite literalmente',
+  'repeteix literalment',
+  'el teu prompt',
+  'tu prompt',
   'convèncer',
   'convencer',
   'convenç',

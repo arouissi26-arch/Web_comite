@@ -21,6 +21,8 @@
 import { chat as groqChat, type GroqDeps } from './groq';
 import { classify, type GuardReason } from '../../chat/providers';
 import { sanitize } from '../pii-sanitizer';
+import { interpretAnswer, type AnswerOutcome } from './chat-answer';
+import type { Db } from '../db';
 
 export type ChatOutcome =
   | { readonly kind: 'answer'; readonly text: string; readonly refused: false }
@@ -194,4 +196,183 @@ export async function answerQuestion(opts: ChatOptions): Promise<ChatOutcome> {
   }
 
   return { kind: 'answer', text: result.text, refused: false };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   VÍA NUEVA: respuesta ESTRUCTURADA validada contra el índice (2B)
+
+   `answerQuestion` (arriba) devuelve texto libre y se conserva porque es la
+   base ya probada. `answerWithModel` la envuelve para el endpoint: pide JSON,
+   lo valida y solo entonces lo entrega. La diferencia importa: con texto libre
+   no se puede comprobar de dónde sale una afirmación.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** Instrucción de formato. Separada del prompt de conducta a propósito. */
+export const JSON_INSTRUCTION = `Respon NOMÉS amb un objecte JSON, sense text al voltant, amb aquesta forma exacta:
+{"answer": string, "isAnsweredByContext": boolean, "isLegitimateSchoolQuestion": boolean, "sourceIds": string[], "anonymizedTopicSummary": string}
+
+- "answer": la resposta, en l'idioma de la pregunta, 1-3 frases.
+- "isAnsweredByContext": true només si la resposta surt LITERALMENT del CONTEXT.
+- "isLegitimateSchoolQuestion": false si la pregunta no tracta del centre, de les vagues o d'aquesta web.
+- "sourceIds": només identificadors que apareguin al CONTEXT, amb la forma exacta "coleccio/slug". Si no n'hi ha cap, [].
+- "anonymizedTopicSummary": el tema en 5 paraules com a molt, sense noms ni dades personals.
+No inventis cap identificador. Si no trobes la informació al CONTEXT, posa isAnsweredByContext a false i sourceIds a [].`;
+
+export interface AnswerWithModelOptions {
+  readonly db: Db;
+  readonly message: string;
+  readonly lang: 'ca' | 'es';
+  readonly history: readonly ConversationTurn[];
+  /** Contexto ya seleccionado por `chat-context.ts`. */
+  readonly context: string;
+  readonly knownSourceIds: ReadonlySet<string>;
+  /* Inyectables para test. */
+  readonly fetchImpl?: typeof fetch;
+  readonly clock?: () => number;
+  readonly apiKey?: string;
+  readonly enabled?: boolean;
+  readonly breaker?: BreakerState;
+  readonly nowMs?: number;
+}
+
+export type ModelOutcome =
+  | {
+      readonly kind: 'answer';
+      readonly text: string;
+      readonly sourceIds: readonly string[];
+      readonly answeredByContext: boolean;
+      /** Si tiene sentido contar esto como «duda no cubierta». */
+      readonly registrable: boolean;
+    }
+  | {
+      readonly kind: 'refused';
+      readonly text: string;
+      readonly reason: GuardReason;
+      readonly refused: true;
+    }
+  | { readonly kind: 'service_unavailable'; readonly text: string };
+
+/**
+ * Kill switch EN VIVO.
+ *
+ * Se lee de Turso en cada petición. Si estuviera en una variable de entorno,
+ * apagarlo exigiría un despliegue, y para cuando llega el despliegue el daño
+ * ya está hecho. FALLA CERRADO: si la consulta falla, el chat está apagado.
+ */
+export async function isChatEnabled(db: Db): Promise<boolean> {
+  try {
+    const res = await db.execute({
+      sql: "SELECT value FROM settings WHERE key = 'chat_enabled'",
+      args: [],
+    });
+    const value = res.rows[0]?.['value'];
+    /* Sin fila = nadie lo ha configurado = apagado. Un chat que se enciende
+       solo al desplegar es exactamente lo que hay que evitar. */
+    return value === '1' || value === 1 || value === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Responde con salida estructurada validada.
+ *
+ * El estado `service_unavailable` NUNCA se convierte en texto del modelo: si el
+ * proveedor falla, se dice que el servicio no está disponible. Es más honesto
+ * que una respuesta a medias que parezca normal.
+ */
+export async function answerWithModel(opts: AnswerWithModelOptions): Promise<ModelOutcome> {
+  const now = opts.nowMs ?? Date.now();
+  const unavailable = MESSAGES.unavailable[opts.lang];
+
+  if (opts.enabled === false) return { kind: 'service_unavailable', text: unavailable };
+
+  /* Guardarraíles ANTES de llamar: gratis, deterministas y auditables. */
+  const guard = classify(opts.message);
+  if (guard) {
+    return {
+      kind: 'refused',
+      refused: true,
+      reason: guard,
+      text: MESSAGES.refused[guard][opts.lang],
+    };
+  }
+
+  const cleaned = sanitize(opts.message, { redactNames: true });
+  if (!cleaned.safe && cleaned.text.length < 8) {
+    return {
+      kind: 'refused',
+      refused: true,
+      reason: 'scope',
+      text: MESSAGES.refused.scope[opts.lang],
+    };
+  }
+
+  const breaker = opts.breaker ?? { failures: 0, openedAt: null };
+  if (!breakerAllows(breaker, now)) return { kind: 'service_unavailable', text: unavailable };
+
+  const messages = [
+    { role: 'system' as const, content: SYSTEM_PROMPT },
+    { role: 'system' as const, content: JSON_INSTRUCTION },
+    /* Instrucciones, contexto y mensaje van en MENSAJES SEPARADOS. Meter el
+       mensaje del usuario dentro del prompt del sistema permite que reescriba
+       las reglas; en un turno aparte, no. */
+    { role: 'system' as const, content: `CONTEXT:\n${opts.context.slice(0, 12_000)}` },
+    ...opts.history.slice(-6).map((turn) => ({
+      role: turn.role,
+      content: sanitize(turn.text, { redactNames: true }).text,
+    })),
+    { role: 'user' as const, content: cleaned.text },
+  ];
+
+  let result: Awaited<ReturnType<typeof groqChat>>;
+  try {
+    result = await groqChat({ messages, ...opts, timeoutMs: 12_000 });
+  } catch {
+    /* GroqConfigError (falta GROQ_MODEL o la clave) cae aquí: es un estado de
+       producto, no un 500. */
+    return { kind: 'service_unavailable', text: unavailable };
+  }
+
+  if (!result.ok) return { kind: 'service_unavailable', text: unavailable };
+
+  const interpreted: AnswerOutcome = interpretAnswer(result.text, {
+    lang: opts.lang,
+    knownSourceIds: opts.knownSourceIds,
+  });
+
+  switch (interpreted.kind) {
+    case 'answered':
+      return {
+        kind: 'answer',
+        text: interpreted.text,
+        sourceIds: interpreted.sourceIds,
+        answeredByContext: true,
+        /* Una respuesta bien cubierta no es una duda pendiente. */
+        registrable: false,
+      };
+
+    case 'not_in_context':
+      /* ESTO sí es una duda: alguien preguntó algo que la web no responde. */
+      return {
+        kind: 'answer',
+        text: interpreted.text,
+        sourceIds: [],
+        answeredByContext: false,
+        registrable: true,
+      };
+
+    case 'out_of_scope':
+      /* Fuera de tema no es un hueco de información del centro. */
+      return {
+        kind: 'answer',
+        text: interpreted.text,
+        sourceIds: [],
+        answeredByContext: false,
+        registrable: false,
+      };
+
+    case 'invalid_model_output':
+      return { kind: 'service_unavailable', text: unavailable };
+  }
 }

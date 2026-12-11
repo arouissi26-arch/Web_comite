@@ -19,7 +19,14 @@
 import { hmacSha256, secret } from './crypto';
 import type { Db } from './db';
 
-export type RateLimitScope = 'subscribe' | 'contact' | 'chat' | 'confirm' | 'admin_login';
+export type RateLimitScope =
+  | 'subscribe'
+  | 'contact'
+  | 'chat'
+  /** Freno global del sitio: no va por IP, protege el presupuesto. */
+  | 'chat-global'
+  | 'confirm'
+  | 'admin_login';
 
 export interface RateLimitResult {
   readonly allowed: boolean;

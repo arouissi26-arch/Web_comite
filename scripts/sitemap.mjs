@@ -19,7 +19,17 @@
 import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+/*
+ * DIRECTORIO ESTÁTICO REAL.
+ * `scripts/static-out.mjs` deja siempre el resultado en `dist/` desplegable,
+ * con o sin adaptador. Aquí solo se comprueba que existe.
+ */
 const DIST = join(process.cwd(), 'dist');
+if (!existsSync(join(DIST, 'ca'))) {
+  console.error('[sitemap] dist/ no contiene el sitio: ejecuta el build primero.');
+  process.exit(1);
+}
+
 /*
  * Origen del sitemap. Por defecto el dominio del contrato; `PUBLIC_SITE_URL`
  * permite generar el sitemap de una demo en otro dominio (GitHub Pages) sin

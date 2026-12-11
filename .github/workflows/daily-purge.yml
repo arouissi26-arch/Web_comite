@@ -1,0 +1,49 @@
+# Purga diaria: lo que ya no hace falta guardar, se borra.
+#
+# QUÉ SE BORRA
+#   · Suscripciones `pending` caducadas (más de 7 días sin confirmar). Nadie las
+#     va a confirmar y guardar el correo sin motivo incumple minimización.
+#   · Sesiones de administrador caducadas.
+#   · Borradores `expired` de más de 30 días.
+#   · Borradores `publishing` atascados SIN commit (más de 1 hora): el proceso
+#     murió antes de escribir nada en GitHub.
+#   · Eventos de webhook procesados de más de 30 días (solo hacen falta para
+#     deduplicar reintentos recientes).
+#
+# QUÉ NO SE BORRA NUNCA
+#   · La tabla `suppressions`. Es la ÚNICA forma de que alguien que pidió no
+#     recibir correo no lo reciba. Borrarla lo reactivaría por la puerta de
+#     atrás. Contiene hashes, no correos.
+name: Purga diaria
+
+on:
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-purge
+  cancel-in-progress: false
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Ejecutar la purga
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node --experimental-strip-types --no-warnings scripts/purge.mts

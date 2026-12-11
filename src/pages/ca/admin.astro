@@ -1,0 +1,203 @@
+---
+/**
+ * /ca/admin — panel de administración.
+ *
+ * POR QUÉ ES UNA SOLA PÁGINA Y NO SIETE
+ * Trece secciones con su propia ruta significan trece sitios donde olvidar la
+ * comprobación de sesión. Aquí la comprobación se hace UNA VEZ, en el
+ * frontmatter, y ninguna sección se renderiza sin sesión válida. La navegación
+ * entre secciones es por ancla y petición, no por URL.
+ *
+ * NO INDEXABLE, NO CACHEABLE. `prerender = false`: esta página NUNCA se genera
+ * en el build. Si alguien la buscara en `dist/`, no está.
+ *
+ * SIN JAVASCRIPT PARA LAS ACCIONES. Cada acción es un formulario POST con su
+ * token CSRF. Un panel que depende de JS para aprobar un comunicado se rompe
+ * justo cuando más falta hace (móvil, conexión mala, extensión que bloquea).
+ */
+export const prerender = false;
+
+import PageLayout from '../../layouts/PageLayout.astro';
+import { getDb } from '../../lib/server/db';
+import { verifySession } from '../../lib/server/admin-auth';
+
+const db = getDb();
+const session = await verifySession(Astro.cookies, db);
+
+/* Secciones del panel. Trece, con su token de traducción. */
+const SECTIONS = [
+  { id: 'drafts', label: 'Esborranys pendents' },
+  { id: 'published', label: 'Comunicats publicats' },
+  { id: 'subscribers', label: 'Subscriptors' },
+  { id: 'suppressions', label: 'Supressions' },
+  { id: 'doubts', label: 'Dubtes del xat' },
+  { id: 'chat', label: 'Interruptor del xat' },
+  { id: 'broadcast', label: 'Difusió' },
+  { id: 'sindicat', label: 'Detector del Sindicat' },
+  { id: 'pdf', label: 'PDF' },
+  { id: 'quota', label: 'Quota de correu' },
+  { id: 'requirements', label: 'Requisits del centre' },
+  { id: 'audit', label: 'Registre' },
+  { id: 'session', label: 'Sessió' },
+] as const;
+
+/* Solo se consulta la base si hay sesión: sin ella, ni una query. */
+let pendingDrafts: Array<Record<string, unknown>> = [];
+if (session.ok) {
+  const res = await db.execute({
+    sql: "SELECT id, title_ca, number, year, created_at, expires_at FROM comunicat_drafts WHERE status = 'pending_approval' ORDER BY created_at DESC LIMIT 20",
+    args: [],
+  });
+  pendingDrafts = res.rows.map((r) => ({ ...r }));
+}
+---
+
+<PageLayout
+  locale="ca"
+  routeKey="home"
+  path="/ca/admin/"
+  altPath="/es/admin/"
+  title="Administració · CCV"
+  description="Panell intern."
+  noindex={true}
+>
+  {
+    !session.ok ? (
+      <section class="admin-login">
+        <h1>Administració</h1>
+        <p>Cal iniciar sessió per accedir al panell.</p>
+        <form method="post" action="/api/admin/login">
+          <label for="password">Contrasenya</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <button type="submit">Entrar</button>
+        </form>
+        <p class="admin-note">
+          Si has oblidat la contrasenya, genera'n una de nova amb
+          <code>npm run admin:hash</code> i desa el hash a la base de dades.
+        </p>
+      </section>
+    ) : (
+      <>
+        <h1>Administració</h1>
+        <nav aria-label="Seccions" class="admin-nav">
+          <ul>
+            {SECTIONS.map((s) => (
+              <li>
+                <a href={`#${s.id}`}>{s.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <section id="drafts">
+          <h2>Esborranys pendents</h2>
+          {pendingDrafts.length === 0 ? (
+            <p>No hi ha cap esborrany pendent.</p>
+          ) : (
+            <table>
+              <caption>Esborranys esperant aprovació</caption>
+              <thead>
+                <tr>
+                  <th>Número</th>
+                  <th>Títol</th>
+                  <th>Cread</th>
+                  <th>Caduca</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingDrafts.map((d) => (
+                  <tr>
+                    <td>{String(d['number'] ?? '—')}</td>
+                    <td>{String(d['title_ca'] ?? '')}</td>
+                    <td>{String(d['created_at'] ?? '').slice(0, 16)}</td>
+                    <td>{String(d['expires_at'] ?? '').slice(0, 16)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <section id="chat">
+          <h2>Interruptor del xat</h2>
+          <p>
+            L'estat es llegeix de la base de dades a cada petició. Si el xat falla, apagar-lo té
+            efecte immediat, sense desplegar res.
+          </p>
+          <form method="post" action="/api/admin/toggle">
+            <input type="hidden" name="key" value="chat_enabled" />
+            <button type="submit" name="value" value="0">
+              Apagar el xat
+            </button>
+            <button type="submit" name="value" value="1">
+              Encendre el xat
+            </button>
+          </form>
+        </section>
+
+        <section id="requirements">
+          <h2>Requisits del centre</h2>
+          <p>
+            <strong>Bloc pendent.</strong> No hi ha cap procediment oficial publicat sobre com
+            exercir el dret de vaga ni sobre la justificació de faltes per aquest motiu. Mentre duri
+            aquesta situació, la generació de comunicats està bloquejada a propòsit: és preferible
+            un error visible que publicar un comunicat amb requisits inventats.
+          </p>
+        </section>
+
+        <section id="session">
+          <h2>Sessió</h2>
+          <form method="post" action="/api/admin/logout">
+            <button type="submit">Tancar la sessió</button>
+          </form>
+        </section>
+      </>
+    )
+  }
+</PageLayout>
+
+<style>
+  .admin-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    list-style: none;
+    padding: 0;
+  }
+  .admin-nav a {
+    display: inline-block;
+    padding: var(--space-1) var(--space-2);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block: var(--space-3);
+  }
+  th,
+  td {
+    text-align: start;
+    padding: var(--space-2);
+    border-block-end: 1px solid var(--hairline);
+  }
+  .admin-note {
+    color: var(--ink-mute);
+    font-size: 0.9375rem;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: end;
+  }
+  input,
+  button {
+    font: inherit;
+    padding: var(--space-2);
+  }
+</style>

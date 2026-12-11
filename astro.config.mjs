@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import vercel from '@astrojs/vercel';
 
 /**
  * Configuració d'Astro — CCV.
@@ -39,7 +40,17 @@ const BASE_PATH = `${(process.env.BASE_PATH ?? '').replace(/\/+$/, '')}/`;
 export default defineConfig({
   site: SITE_URL,
   base: BASE_PATH,
+  /*
+   * Astro 7: `output: 'hybrid'` FUE ELIMINADO (el esquema lo rechaza con un
+   * mensaje explícito). El modo mixto se consigue con `output: 'static'` —el
+   * valor por defecto— y `export const prerender = false` SOLO en las rutas
+   * que necesitan servidor (/api/*, /admin).
+   *
+   * Efecto: todas las páginas públicas siguen generándose como HTML estático
+   * en el build, igual que antes. Solo esas rutas se convierten en funciones.
+   */
   output: 'static',
+  adapter: vercel({ maxDuration: 45 }),
   trailingSlash: 'ignore',
   build: { inlineStylesheets: 'always' },
   i18n: {
