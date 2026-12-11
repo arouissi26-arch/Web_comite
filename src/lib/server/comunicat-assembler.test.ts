@@ -91,10 +91,60 @@ describe('numeración correlativa', () => {
 });
 
 describe('bloque de requisitos del centro', () => {
-  it('HOY está bloqueado: el centro no publica el procedimiento', () => {
-    expect(requirementsBlocked()).toBe(true);
-    expect(CENTER_REQUIREMENTS.ca).toHaveLength(0);
-    expect(CENTER_REQUIREMENTS.es).toHaveLength(0);
+  it('ya NO está bloqueado: la comisión aportó criterio propio', () => {
+    expect(requirementsBlocked()).toBe(false);
+    expect(CENTER_REQUIREMENTS.ca.length).toBeGreaterThan(0);
+    expect(CENTER_REQUIREMENTS.es.length).toBeGreaterThan(0);
+  });
+
+  it('CA y ES tienen el MISMO número de puntos (ningún idioma va cojo)', () => {
+    expect(CENTER_REQUIREMENTS.ca).toHaveLength(CENTER_REQUIREMENTS.es.length);
+  });
+
+  it('el bloque ADVIERTE de que es criterio del centro, no normativa publicada', () => {
+    /* Es la salvaguarda del cambio: si alguien rellena el bloque con datos que
+       parecen oficiales sin serlo, el comunicado mentiría sobre su fuente. */
+    expect(CENTER_REQUIREMENTS.ca[0]).toBeTruthy();
+    expect(CENTER_REQUIREMENTS.es[0]).toBeTruthy();
+    expect(CENTER_REQUIREMENTS.ca[0]).toMatch(/NOF/);
+    expect(CENTER_REQUIREMENTS.es[0]).toMatch(/NOF/);
+    expect(CENTER_REQUIREMENTS.ca[0]).toMatch(/criteri del centre/i);
+    expect(CENTER_REQUIREMENTS.es[0]).toMatch(/criterio del centro/i);
+    expect(CENTER_REQUIREMENTS.ca[0]).not.toMatch(/\bBOE\b|\bDOGC\b|decret|lley|ley/);
+  });
+
+  it('el preaviso de 48 h NO se presenta como obligación legal', () => {
+    const puntoCa = CENTER_REQUIREMENTS.ca.find((p) => /48 hores/.test(p));
+    const puntoEs = CENTER_REQUIREMENTS.es.find((p) => /48 horas/.test(p));
+    expect(puntoCa).toBeTruthy();
+    expect(puntoEs).toBeTruthy();
+    /* Afirma explícitamente que NO es obligación legal. */
+    expect(puntoCa).toMatch(/no es presenta com una obligació legal/);
+    expect(puntoEs).toMatch(/no se presenta como una obligación legal/);
+  });
+
+  it('quién puede hacer huelga: 3r d\'ESO en adelante', () => {
+    expect(CENTER_REQUIREMENTS.ca.some((p) => /3r d'ESO/.test(p))).toBe(true);
+    expect(CENTER_REQUIREMENTS.es.some((p) => /3º de ESO/.test(p))).toBe(true);
+  });
+
+  it('las familias deben avisar para que la falta quede justificada', () => {
+    expect(CENTER_REQUIREMENTS.ca.some((p) => /famílies/.test(p) && /justificada/.test(p))).toBe(true);
+    expect(CENTER_REQUIREMENTS.es.some((p) => /familias/.test(p) && /justificada/.test(p))).toBe(true);
+  });
+
+  it('sigue bloqueando si alguien vacía el bloque', () => {
+    const vacio = { ...CENTER_REQUIREMENTS, ca: [], es: [] };
+    expect(requirementsBlocked(vacio)).toBe(true);
+    expect(() =>
+      assembleComunicat({
+        extraction,
+        year: 2027,
+        number: 1,
+        publishedAt: '2027-01-10T09:00:00+01:00',
+        requirements: vacio,
+      }),
+    ).toThrow(MissingRequirementsError);
   });
 
   it('es inmutable: no se puede mutar el array original', () => {
@@ -104,15 +154,26 @@ describe('bloque de requisitos del centro', () => {
     }).toThrow();
   });
 
-  it('falla en vez de generar un comunicado sin requisitos', () => {
-    expect(() =>
-      assembleComunicat({
-        extraction,
-        year: 2027,
-        number: 1,
-        publishedAt: '2027-01-10T09:00:00+01:00',
-      }),
-    ).toThrow(MissingRequirementsError);
+  it('genera el comunicado cuando el bloque tiene contenido', () => {
+    const out = assembleComunicat({
+      extraction,
+      year: 2027,
+      number: 1,
+      publishedAt: '2027-01-10T09:00:00+01:00',
+    });
+    expect(out.markdownCa).toContain('3r d\'ESO');
+    expect(out.markdownEs).toContain('3º de ESO');
+  });
+
+  it('el comunicado lleva la advertencia de procedencia en los DOS idiomas', () => {
+    const out = assembleComunicat({
+      extraction,
+      year: 2027,
+      number: 1,
+      publishedAt: '2027-01-10T09:00:00+01:00',
+    });
+    expect(out.markdownCa).toMatch(/criteri del centre/);
+    expect(out.markdownEs).toMatch(/criterio del centro/);
   });
 });
 
