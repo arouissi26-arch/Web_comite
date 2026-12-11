@@ -26,6 +26,7 @@ import {
   MissingRequirementsError,
 } from '../../../../lib/server/comunicat-assembler';
 import { sha256 } from '../../../../lib/server/crypto';
+import { sendApprovalButtons } from '../../webhooks/telegram';
 
 export const prerender = false;
 
@@ -168,12 +169,39 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     ],
   });
 
+  /*
+   * AVISO A TELEGRAM.
+   *
+   * Este paso FALTABA: `sendApprovalButtons` existía y estaba probada, pero
+   * nadie la llamaba. Un borrador se creaba y se quedaba ahí: el aprobador no
+   * se enteraba de que había algo que aprobar salvo que entrara al panel por
+   * su cuenta. La revisión humana es la única barrera antes de publicar, así
+   * que si el aviso no llega, esa barrera se convierte en un paso que hay que
+   * recordar mirar.
+   *
+   * SI FALLA, NO SE PIERDE EL BORRADOR: el borrador ya está en la base y
+   * sigue siendo aprobable desde el panel. Solo se devuelve `notified: false`
+   * para que el panel pueda avisar de que hay que aprobarlo a mano.
+   */
+  const chatId = process.env['TELEGRAM_CHAT_ID']?.trim();
+  let notified = false;
+  if (chatId) {
+    const site = (process.env['SITE_URL'] ?? '').replace(/\/$/, '');
+    notified = await sendApprovalButtons({
+      chatId,
+      draftId: id,
+      previewUrl: `${site}/ca/admin/#drafts`,
+      title: `Comunicat ${assembled.displayNumber}`,
+    }).catch(() => false);
+  }
+
   return json({
     ok: true,
     draftId: id,
     displayNumber: assembled.displayNumber,
     provider: extraction.provider,
     status: 'pending_approval',
+    notified,
     expiresAt: new Date(now + DRAFT_TTL_MS).toISOString(),
   });
 };

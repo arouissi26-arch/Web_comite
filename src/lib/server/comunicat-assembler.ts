@@ -76,14 +76,14 @@ export const CENTER_REQUIREMENTS: CenterRequirements = {
    */
   ca: [
     'Aquest bloc recull el criteri del centre, acordat per la comissió. No consta com a procediment publicat a les Normes d\'Organització i Funcionament (NOF).',
-    'Qui pot fer vaga: l\'alumnat de 3r d\'ESO i cursos posteriors. L\'alumnat de 1r i 2n d\'ESO no hi pot participar.',
+    'Qui pot fer vaga: l\'alumnat de 3r d\'ESO, 4t d\'ESO, 1r de batxillerat i 2n de batxillerat. L\'alumnat de 1r i 2n d\'ESO no hi pot participar.',
     'Amb caràcter general, el centre ha de rebre un avís amb 48 hores d\'antelació. Aquest preavís és el criteri de la comissió per poder organitzar el centre; no es presenta com una obligació legal.',
     'Les famílies han d\'avisar quan l\'alumne no vingui a classe, perquè la falta quedi justificada. Sense aquest avís, la falta no queda justificada.',
     'Fora d\'aquest cas, s\'aplica el procediment habitual del centre per a qualsevol altra absència.',
   ],
   es: [
     'Este bloque recoge el criterio del centro, acordado por la comisión. No consta como procedimiento publicado en las Normas de Organización y Funcionamiento (NOF).',
-    'Quién puede hacer huelga: el alumnado de 3º de ESO y cursos posteriores. El alumnado de 1º y 2º de ESO no puede participar.',
+    'Quién puede hacer huelga: el alumnado de 3º de ESO, 4º de ESO, 1º de bachillerato y 2º de bachillerato. El alumnado de 1º y 2º de ESO no puede participar.',
     'Con carácter general, el centro debe recibir un aviso con 48 horas de antelación. Este preaviso es el criterio de la comisión para poder organizar el centro; no se presenta como una obligación legal.',
     'Las familias deben avisar cuando el alumno no venga a clase, para que la falta quede justificada. Sin ese aviso, la falta no queda justificada.',
     'Fuera de este caso, se aplica el procedimiento habitual del centro para cualquier otra ausencia.',

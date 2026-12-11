@@ -123,9 +123,25 @@ describe('bloque de requisitos del centro', () => {
     expect(puntoEs).toMatch(/no se presenta como una obligación legal/);
   });
 
-  it('quién puede hacer huelga: 3r d\'ESO en adelante', () => {
-    expect(CENTER_REQUIREMENTS.ca.some((p) => /3r d'ESO/.test(p))).toBe(true);
-    expect(CENTER_REQUIREMENTS.es.some((p) => /3º de ESO/.test(p))).toBe(true);
+  it('quién puede hacer huelga: los cuatro cursos, nombrados uno a uno', () => {
+    /* Se nombran explícitamente para que nadie tenga que interpretar «y
+       posteriores»: 3r ESO, 4t ESO, 1r batx i 2n batx. */
+    const ca = CENTER_REQUIREMENTS.ca.find((p) => /Qui pot fer vaga/.test(p)) ?? '';
+    expect(ca).toMatch(/3r d'ESO/);
+    expect(ca).toMatch(/4t d'ESO/);
+    expect(ca).toMatch(/1r de batxillerat/);
+    expect(ca).toMatch(/2n de batxillerat/);
+
+    const es = CENTER_REQUIREMENTS.es.find((p) => /Quién puede hacer huelga/.test(p)) ?? '';
+    expect(es).toMatch(/3º de ESO/);
+    expect(es).toMatch(/4º de ESO/);
+    expect(es).toMatch(/1º de bachillerato/);
+    expect(es).toMatch(/2º de bachillerato/);
+  });
+
+  it('dice QUIÉN queda fuera (1r y 2n d\'ESO)', () => {
+    expect(CENTER_REQUIREMENTS.ca.some((p) => /1r i 2n d'ESO no hi pot participar/.test(p))).toBe(true);
+    expect(CENTER_REQUIREMENTS.es.some((p) => /1º y 2º de ESO no puede participar/.test(p))).toBe(true);
   });
 
   it('las familias deben avisar para que la falta quede justificada', () => {
