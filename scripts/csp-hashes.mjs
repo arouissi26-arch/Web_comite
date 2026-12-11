@@ -28,13 +28,26 @@ const ROOT = process.cwd();
 const DIST = join(ROOT, 'dist');
 const VERCEL = join(ROOT, 'vercel.json');
 
-/** Cabecera base. `script-src` se completa con los hashes. */
+/**
+ * Cabecera base. `script-src` se completa con los hashes.
+ *
+ * TURNSTILE (el único tercero del sitio)
+ * El widget anti-bot de Cloudflare necesita:
+ *   · `script-src`  → su api.js
+ *   · `frame-src`   → el iframe con el reto
+ *   · `connect-src` → la comprobación del reto desde el navegador
+ * Se abre SOLO a `challenges.cloudflare.com`, con ruta: no se abre «a todo
+ * Cloudflare» ni a un comodín. Todo lo demás sigue cerrado a 'self'.
+ */
+const TURNSTILE = 'https://challenges.cloudflare.com';
+
 const BASE = {
   'default-src': ["'self'"],
   'style-src': ["'self'", "'unsafe-inline'"],
   'img-src': ["'self'", 'data:'],
   'font-src': ["'self'"],
-  'connect-src': ["'self'"],
+  'connect-src': ["'self'", TURNSTILE],
+  'frame-src': [TURNSTILE],
   'form-action': ["'self'"],
   'frame-ancestors': ["'none'"],
   'base-uri': ["'self'"],
@@ -74,7 +87,7 @@ function collectHashes() {
 export function buildCsp(hashes) {
   const directives = {
     ...BASE,
-    'script-src': ["'self'", ...hashes],
+    'script-src': ["'self'", TURNSTILE, ...hashes],
   };
   return Object.entries(directives)
     .map(([k, v]) => `${k} ${v.join(' ')}`)

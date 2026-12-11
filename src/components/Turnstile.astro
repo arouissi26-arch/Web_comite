@@ -1,0 +1,96 @@
+---
+/**
+ * Turnstile.astro — el widget anti-bot que FALTABA.
+ *
+ * EL DEFECTO QUE ESTO CORRIGE (auditoría del Mensaje 3)
+ * Los cuatro endpoints que reciben datos (`/api/subscribe`, `/api/contact`,
+ * `/api/chat`, `/api/chat`) exigen un `turnstileToken` y fallan cerrado si no
+ * llega. Pero NINGUNA página tenía el widget: no había dónde generarlo.
+ *
+ * Resultado: aunque los formularios estuvieran conectados al backend, todos
+ * habrían devuelto `captcha_failed`. El sitio parecía terminado y no aceptaba
+ * ni una suscripción.
+ *
+ * CÓMO FUNCIONA
+ *   · `PUBLIC_TURNSTILE_SITE_KEY` es la ÚNICA variable pública del proyecto.
+ *     Está diseñada para viajar al navegador: sin ella el widget no se puede
+ *     renderizar.
+ *   · El widget escribe el token en un input oculto llamado
+ *     `cf-turnstile-response`. `readTurnstileToken()` lo lee de ahí.
+ *   · SIN CLAVE: no se pinta nada y se avisa por consola. En desarrollo se
+ *     usa `TURNSTILE_DEV_BYPASS=1` en el servidor.
+ *
+ * SIN JAVASCRIPT: el widget no funciona, y el servidor rechaza la petición.
+ * Es correcto: sin captcha no se aceptan altas ni mensajes.
+ */
+interface Props {
+  /** Tema del widget: sigue al del sitio. */
+  readonly theme?: 'light' | 'dark' | 'auto';
+  /** Tamaño. `flexible` ocupa el ancho del contenedor. */
+  readonly size?: 'normal' | 'compact' | 'flexible';
+  readonly class?: string;
+}
+
+const { theme = 'auto', size = 'flexible', class: className } = Astro.props;
+
+/*
+ * `import.meta.env.PUBLIC_*` lo resuelve Astro EN EL BUILD: el valor acaba en
+ * el HTML y no hay ninguna consulta en tiempo de ejecución.
+ */
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
+---
+
+{
+  siteKey ? (
+    <div class:list={['turnstile-slot', className]} data-turnstile-slot>
+      {/*
+        El script de Cloudflare se carga aquí y no en el <head>: solo lo paga
+        quien abre una página con formulario. `async` + `defer` implícito en
+        módulos evita bloquear el render.
+      */}
+      <script
+        is:inline
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+        async
+        defer
+      />
+      <div
+        class="cf-turnstile"
+        data-sitekey={siteKey}
+        data-theme={theme}
+        data-size={size}
+        data-language={Astro.currentLocale === 'es' ? 'es' : 'ca'}
+      />
+    </div>
+  ) : (
+    /*
+      SIN CLAVE: se dice en el HTML en vez de dejar un hueco invisible. Un
+      formulario que falla siempre sin explicar por qué es peor que uno que
+      avisa de que falta configuración.
+    */
+    <p class:list={['turnstile-missing', className]}>
+      Configuració pendent: falta <code>PUBLIC_TURNSTILE_SITE_KEY</code>.
+    </p>
+  )
+}
+
+<style>
+  .turnstile-slot {
+    /* El widget mide 300px fijos por defecto y rompe el layout en móvil. */
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .turnstile-missing {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .turnstile-missing code {
+    font-family: var(--font-mono, monospace);
+  }
+</style>

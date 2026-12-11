@@ -1,0 +1,212 @@
+/**
+ * lib/forms/real-services.ts — los servicios que SÍ hablan con el backend.
+ *
+ * POR QUÉ EXISTE ESTE ARCHIVO
+ * `services.ts` define los contratos y los mocks. Los mocks siguen ahí para las
+ * pruebas de UI y para la demostración estática, pero el sitio publicado
+ * estaba usando los mocks: la web no enviaba nada.
+ *
+ * Aquí están los tres servicios reales con EL MISMO CONTRATO, así que los
+ * componentes no cambian de forma: solo cambia qué se instancia.
+ *
+ * CADA SERVICIO TIENE UN `simulated: false` HONESTO
+ * La UI muestra «mode simulat» cuando `simulated === true`. Si un servicio real
+ * mintiera diciendo que es simulado, la etiqueta taparía un fallo real; si un
+ * mock dijera que es real, el usuario creería que ha enviado algo que no ha
+ * salido del navegador.
+ */
+import type { ChatMessage, ChatProvider, ChatReply, GuardReason } from '../chat/providers';
+import { postJson } from './http';
+import type {
+  ContactPayload,
+  ContactService,
+  SubmitResult,
+  SubscriptionService,
+  SubscriptionState,
+} from './services';
+
+/** Idioma del documento, para que el backend responda en el idioma correcto. */
+function docLang(): 'ca' | 'es' {
+  if (typeof document === 'undefined') return 'ca';
+  return document.documentElement.lang.toLowerCase().startsWith('es') ? 'es' : 'ca';
+}
+
+/* ── Suscripción ─────────────────────────────────────────────────────────── */
+
+/**
+ * Alta real: `POST /api/subscribe`.
+ *
+ * El backend NUNCA confirma en el primer paso (double opt-in): devuelve
+ * `state: 'pending'` y manda un correo. Por eso este servicio no puede
+ * devolver `confirmed` en `request()`: sería mentir sobre lo que ha pasado.
+ */
+export function createSubscriptionService(): SubscriptionService {
+  return {
+    id: 'api-subscribe',
+    simulated: false,
+
+    async request(email: string): Promise<SubscriptionState> {
+      const out = await postJson<{ state: string }>('/api/subscribe', {
+        email,
+        lang: docLang(),
+        /* Art. 7 LOPDGDD: es una DECLARACIÓN, no una verificación. El servidor
+           exige `true`; no se presenta como prueba de autorización parental. */
+        ageConfirmed: true,
+        turnstileToken: readTurnstileToken(),
+      });
+
+      if (!out.ok) return 'error';
+
+      /* Solo `pending` es una respuesta buena en el alta. Si el servidor
+         dijera `confirmed`, algo se habría saltado el double opt-in: se trata
+         como error en vez de darlo por bueno. */
+      return out.data.state === 'pending' ? 'pending' : 'error';
+    },
+
+    async confirm(token: string): Promise<SubscriptionState> {
+      /* La confirmación llega por un ENLACE del correo a `/api/confirm`, no por
+         esta isla. No hay nada que hacer aquí sin el `sig` firmado. */
+      return token.trim().length > 0 ? 'pending' : 'error';
+    },
+
+    async unsubscribe(token: string): Promise<SubscriptionState> {
+      /* Igual: la baja llega por el enlace del correo (`/api/unsubscribe`),
+         que es one-click y no pasa por JavaScript. */
+      return token.trim().length > 0 ? 'pending' : 'error';
+    },
+  };
+}
+
+/* ── Contacto ────────────────────────────────────────────────────────────── */
+
+/**
+ * Contacto real: `POST /api/contact`.
+ *
+ * El backend traduce sus códigos a claves de campo; aquí se devuelven tal cual
+ * para que el formulario marque el input que falla.
+ */
+export function createApiContactService(): ContactService {
+  return {
+    id: 'api-contact',
+    simulated: false,
+
+    async send(payload: ContactPayload): Promise<SubmitResult> {
+      const out = await postJson<{ message: string }>('/api/contact', {
+        name: payload.name,
+        email: payload.email,
+        subject: payload.subject,
+        message: payload.message,
+        lang: docLang(),
+        turnstileToken: readTurnstileToken(),
+      });
+
+      if (out.ok) return { ok: true, message: out.data.message };
+      return { ok: false, errors: out.fields, message: out.code };
+    },
+  };
+}
+
+/* ── Chat ────────────────────────────────────────────────────────────────── */
+
+/** Lo que devuelve `/api/chat`. */
+interface ChatApiResponse {
+  readonly ok: true;
+  readonly text: string;
+  readonly sources?: readonly string[];
+  readonly refused?: boolean;
+  readonly reason?: string;
+}
+
+/**
+ * Chat real: `POST /api/chat`.
+ *
+ * QUIÉN DECIDE LOS GUARDARRAÍLES
+ * El servidor. Este cliente NO clasifica nada: si lo hiciera, bastaría con
+ * desactivar JavaScript o manipular la petición para saltárselo. Aquí solo se
+ * manda el texto, se recibe la respuesta y se marca si fue una negativa.
+ *
+ * EL HISTORIAL SE RECORTA A 6
+ * El contrato del servidor acepta como máximo 6 turnos (`.max(6)`). Mandar más
+ * haría que zod rechazara la petición entera con un 400: el chat dejaría de
+ * responder a partir del séptimo mensaje. Se envía la cola, que es lo que el
+ * modelo necesita para el contexto inmediato.
+ */
+export function createApiChatProvider(opts: { hints: ChatHints }): ChatProvider {
+  const history: Array<{ role: 'user' | 'assistant'; text: string }> = [];
+
+  return {
+    id: 'api-chat',
+    simulated: false,
+
+    async send(input: string, _history: readonly ChatMessage[]): Promise<ChatReply> {
+      const message = input.trim();
+      if (message.length === 0) return { text: opts.hints.emptyInput, guard: 'scope' };
+
+      /* El historial se construye AQUÍ, con lo que de verdad se ha enviado y
+         recibido. Se pasa al servidor como contexto, sin datos de más. */
+      const out = await postJson<ChatApiResponse>('/api/chat', {
+        message,
+        lang: docLang(),
+        turnstileToken: readTurnstileToken(),
+        history: history.slice(-6),
+      });
+
+      if (!out.ok) {
+        return { text: textForError(out.code, opts.hints), guard: 'scope' };
+      }
+
+      const answer = typeof out.data.text === 'string' ? out.data.text : '';
+      if (answer.length === 0) return { text: opts.hints.unavailable, guard: 'scope' };
+
+      history.push({ role: 'user', text: message }, { role: 'assistant', text: answer });
+
+      /* El servidor manda `refused:true` y el motivo cuando fue un guardarraíl. */
+      const guard: GuardReason = out.data.refused
+        ? out.data.reason === 'legal'
+          ? 'legal'
+          : out.data.reason === 'persuasion'
+            ? 'persuasion'
+            : 'scope'
+        : null;
+
+      return { text: answer, guard };
+    },
+  };
+}
+
+/** Textos que el proveedor necesita cuando el backend no contesta. */
+export interface ChatHints {
+  readonly emptyInput: string;
+  readonly unavailable: string;
+  readonly rateLimited: string;
+  readonly captcha: string;
+}
+
+function textForError(code: string, hints: ChatHints): string {
+  switch (code) {
+    case 'rate_limited':
+      return hints.rateLimited;
+    case 'captcha_failed':
+      return hints.captcha;
+    default:
+      return hints.unavailable;
+  }
+}
+
+/* ── Turnstile ───────────────────────────────────────────────────────────── */
+
+/**
+ * Lee el token que ha dejado el widget de Turnstile.
+ *
+ * EL WIDGET TODAVÍA NO ESTÁ EN LAS PÁGINAS (es el paso siguiente). Mientras no
+ * esté, esto devuelve cadena vacía y el servidor rechaza con `captcha_failed`;
+ * en desarrollo local, `TURNSTILE_DEV_BYPASS=1` deja pasar.
+ *
+ * Se busca en un input oculto porque así funciona tanto el widget normal como
+ * el invisible de Cloudflare: ambos rellenan un campo con `name="cf-turnstile-response"`.
+ */
+export function readTurnstileToken(): string {
+  if (typeof document === 'undefined') return '';
+  const el = document.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]');
+  return el?.value?.trim() ?? '';
+}

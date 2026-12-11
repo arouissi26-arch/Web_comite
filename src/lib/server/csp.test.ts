@@ -41,9 +41,27 @@ describe('CSP declarada', () => {
     expect(csp).toContain("base-uri 'self'");
   });
 
-  it('no permite scripts de terceros', () => {
+  it('permite EXACTAMENTE UN tercero: Cloudflare Turnstile', () => {
+    /* Antes este test exigía CERO terceros. Al conectar Turnstile (el captcha
+       del que dependen los 4 endpoints) hay que permitir su api.js, su iframe
+       y su connect. Lo importante no es que sea cero: es que sea SOLO ese. */
     const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
-    expect(scriptSrc).not.toMatch(/https?:\/\//);
+    const terceros = [...scriptSrc.matchAll(/https?:\/\/[^\s']+/g)].map((m) => m[0]);
+    expect(terceros).toEqual(['https://challenges.cloudflare.com']);
+  });
+
+  it('abre frame-src y connect-src solo para Turnstile', () => {
+    const frameSrc = csp.split(';').find((d) => d.trim().startsWith('frame-src')) ?? '';
+    const connectSrc = csp.split(';').find((d) => d.trim().startsWith('connect-src')) ?? '';
+    expect(frameSrc).toContain('https://challenges.cloudflare.com');
+    expect(connectSrc).toContain('https://challenges.cloudflare.com');
+    expect(frameSrc.split('https://').length - 1).toBe(1);
+    expect(connectSrc.split('https://').length - 1).toBe(1);
+  });
+
+  it('no usa comodines en ningún sitio', () => {
+    expect(csp).not.toMatch(/\*/);
+    expect(csp).not.toContain('unsafe-eval');
   });
 
   it('declara al menos un hash (si no, el menú móvil no funcionaría)', () => {

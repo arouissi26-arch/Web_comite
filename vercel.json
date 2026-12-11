@@ -26,7 +26,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-73r/wgMGLpf31GgXKAS+dWdiXYakKc/iTSG2RGas7SQ=' 'sha256-J8OxUCPXShkLKC+AAgO8TmVFEeIugko5rsSy9VzRDDc=' 'sha256-OmcZ3zIeNhxQHAJsVhCuXLL7A/KYLqHJihg7fWkrIx4=' 'sha256-eoFnz1z3NSZZ21m23s5/gwc1dy4Na5JbyakzTdeoRqg=' 'sha256-hkajA7C1rHsR6ViTcqoMqAjGTK+2dRET9O+Q1jjqHPo=' 'sha256-zImvPmrhRy40b1Fvl0LBRucC6JrCc7HBZiSn6vXsgxA=' 'sha256-zhjZiDKKxPVxrslemnOZwEGWhWbO/ZVaUo9MlWv3RGo='"
+          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; script-src 'self' https://challenges.cloudflare.com 'sha256-J8OxUCPXShkLKC+AAgO8TmVFEeIugko5rsSy9VzRDDc=' 'sha256-OmcZ3zIeNhxQHAJsVhCuXLL7A/KYLqHJihg7fWkrIx4=' 'sha256-eoFnz1z3NSZZ21m23s5/gwc1dy4Na5JbyakzTdeoRqg=' 'sha256-hkajA7C1rHsR6ViTcqoMqAjGTK+2dRET9O+Q1jjqHPo=' 'sha256-zImvPmrhRy40b1Fvl0LBRucC6JrCc7HBZiSn6vXsgxA=' 'sha256-zhjZiDKKxPVxrslemnOZwEGWhWbO/ZVaUo9MlWv3RGo='"
         }
       ]
     },
