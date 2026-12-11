@@ -21,6 +21,7 @@ import { createClient, type Client, type InValue } from '@libsql/client/web';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { MIGRATIONS, type InlineMigration } from './migrations.generated';
 
 /** Subconjunto de `Client` que usa la aplicación. Permite dobles en tests. */
 export interface Db {
@@ -81,8 +82,6 @@ export function resetClientForTests(): void {
   cached = null;
 }
 
-const MIGRATIONS_DIR = join(process.cwd(), 'db', 'migrations');
-
 export interface MigrationResult {
   readonly applied: readonly string[];
   readonly skipped: readonly string[];
@@ -97,7 +96,21 @@ const checksum = (sql: string): string => createHash('sha256').update(sql, 'utf8
  * archivo. Si dos ejecuciones coinciden, la segunda choca con la PRIMARY KEY de
  * `schema_migrations` y no aplica nada dos veces.
  */
-export async function migrate(db: Db, dir = MIGRATIONS_DIR): Promise<MigrationResult> {
+export async function migrate(
+  db: Db,
+  /**
+   * Fuente de las migraciones. Por defecto, las INLINEADAS en el bundle.
+   *
+   * ANTES se leían de `db/migrations/*.sql` con `readdirSync`. Eso funcionaba en
+   * local y fallaba en Vercel: una función no lleva el árbol del repositorio,
+   * así que una base recién creada se quedaba sin tablas y todos los endpoints
+   * respondían «no such table».
+   *
+   * El parámetro sigue existiendo para los tests, que pasan un directorio
+   * temporal.
+   */
+  source: readonly InlineMigration[] | string = MIGRATIONS,
+): Promise<MigrationResult> {
   await db.execute({
     sql: `CREATE TABLE IF NOT EXISTS schema_migrations (
             name TEXT PRIMARY KEY,
@@ -114,16 +127,27 @@ export async function migrate(db: Db, dir = MIGRATIONS_DIR): Promise<MigrationRe
     known.set(String(row['name']), String(row['checksum']));
   }
 
-  const files = readdirSync(dir)
-    .filter((f) => f.endsWith('.sql'))
-    .sort();
+  /*
+   * Dos fuentes posibles: un directorio (tests) o la lista inlineada (producción).
+   * En ambos casos el orden es lexicográfico por nombre de archivo.
+   */
+  const entries: ReadonlyArray<{ name: string; sql: string; sum: string }> =
+    typeof source === 'string'
+      ? readdirSync(source)
+          .filter((f) => f.endsWith('.sql'))
+          .sort()
+          .map((file) => {
+            const sql = readFileSync(join(source, file), 'utf8');
+            return { name: file, sql, sum: checksum(sql) };
+          })
+      : [...source]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((m) => ({ name: m.name, sql: m.sql, sum: m.checksum }));
 
   const done: string[] = [];
   const skipped: string[] = [];
 
-  for (const file of files) {
-    const sql = readFileSync(join(dir, file), 'utf8');
-    const sum = checksum(sql);
+  for (const { name: file, sql, sum } of entries) {
 
     if (applied.has(file)) {
       /* Ya aplicada: lo único que hay que comprobar es que nadie la editó. */

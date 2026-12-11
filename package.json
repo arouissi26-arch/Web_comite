@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev --host 0.0.0.0",
-    "prebuild": "node scripts/prepare-contrast.mjs && node scripts/check-og.mjs",
+    "prebuild": "node scripts/migrations-inline.mjs && node scripts/prepare-contrast.mjs && node scripts/check-og.mjs",
     "build": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts && astro build && node scripts/static-out.mjs && node scripts/robots.mjs && node scripts/sitemap.mjs && node scripts/check-budget.mjs && node scripts/csp-hashes.mjs",
     "preview": "astro preview --host 0.0.0.0",
     "check:tokens": "node scripts/check-tokens.mjs",

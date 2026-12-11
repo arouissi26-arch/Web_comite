@@ -37,6 +37,16 @@ const session = await verifySession(Astro.cookies, db);
  */
 const csrfToken = session.ok ? (Astro.cookies.get(CSRF_COOKIE)?.value ?? '') : '';
 
+/*
+ * Resultado de la última migración, que llega en la URL (?migrate=ok).
+ * Se lee de `searchParams` y NUNCA se pinta en crudo: solo se comparan cuatro
+ * valores conocidos, así que no hay forma de inyectar texto desde el enlace.
+ */
+const rawMigrate = Astro.url.searchParams.get('migrate') ?? '';
+const migrateState = ['ok', 'uptodate', 'error', 'disabled'].includes(rawMigrate)
+  ? rawMigrate
+  : null;
+
 /* Secciones del panel. Trece, con su token de traducción. */
 const SECTIONS = [
   { id: 'drafts', label: 'Borradores pendientes' },
@@ -169,6 +179,26 @@ if (session.ok) {
             Si el centro llega a publicar el procedimiento por escrito, se sustituye este bloque y
             se retira la advertencia.
           </p>
+        </section>
+
+        <section id="migraciones">
+          <h2>Migraciones de la base de datos</h2>
+          <p>
+            Crea las tablas en la base de datos. Es seguro pulsarlo más de una vez: solo se aplica lo
+            que falta. <strong>Hazlo una vez después del primer despliegue.</strong>
+          </p>
+          <form method="post" action="/api/admin/migrate">
+            <input type="hidden" name="csrf" value={csrfToken} />
+            <button type="submit" class="btn btn--solid">Aplica las migraciones</button>
+          </form>
+          {migrateState && (
+            <p class="migrate-note" role="status">
+              {migrateState === 'ok' && 'Migraciones aplicadas. Ya puedes usar el panel.'}
+              {migrateState === 'uptodate' && 'Ya estaban aplicadas: no había nada pendiente.'}
+              {migrateState === 'error' && 'No se han podido aplicar. Mira los registros del servidor.'}
+              {migrateState === 'disabled' && 'Las migraciones están desactivadas por configuración.'}
+            </p>
+          )}
         </section>
 
         <section id="session">

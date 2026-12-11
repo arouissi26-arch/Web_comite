@@ -37,6 +37,16 @@ const session = await verifySession(Astro.cookies, db);
  */
 const csrfToken = session.ok ? (Astro.cookies.get(CSRF_COOKIE)?.value ?? '') : '';
 
+/*
+ * Resultado de la última migración, que llega en la URL (?migrate=ok).
+ * Se lee de `searchParams` y NUNCA se pinta en crudo: solo se comparan cuatro
+ * valores conocidos, así que no hay forma de inyectar texto desde el enlace.
+ */
+const rawMigrate = Astro.url.searchParams.get('migrate') ?? '';
+const migrateState = ['ok', 'uptodate', 'error', 'disabled'].includes(rawMigrate)
+  ? rawMigrate
+  : null;
+
 /* Secciones del panel. Trece, con su token de traducción. */
 const SECTIONS = [
   { id: 'drafts', label: 'Esborranys pendents' },
@@ -168,6 +178,26 @@ if (session.ok) {
             Si el centre arriba a publicar el procediment per escrit, se substitueix aquest bloc i
             se'n retira l'advertència.
           </p>
+        </section>
+
+        <section id="migracions">
+          <h2>Migracions de la base de dades</h2>
+          <p>
+            Crea les taules a la base de dades. És segur prémer-ho més d'una vegada: només s'aplica
+            el que falta. <strong>Fes-ho una vegada després del primer desplegament.</strong>
+          </p>
+          <form method="post" action="/api/admin/migrate">
+            <input type="hidden" name="csrf" value={csrfToken} />
+            <button type="submit" class="btn btn--solid">Aplica les migracions</button>
+          </form>
+          {migrateState && (
+            <p class="migrate-note" role="status">
+              {migrateState === 'ok' && 'Migracions aplicades. Ja pots fer servir el panel.'}
+              {migrateState === 'uptodate' && 'Ja estaven aplicades: no hi havia res pendent.'}
+              {migrateState === 'error' && 'No s’han pogut aplicar. Mira els registres del servidor.'}
+              {migrateState === 'disabled' && 'Les migracions estan desactivades per configuració.'}
+            </p>
+          )}
         </section>
 
         <section id="session">
