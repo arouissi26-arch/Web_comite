@@ -15,11 +15,15 @@
     "verify": "npm run check:tokens && npm run check && npm run lint && npm run build",
     "render:og": "node scripts/render-og.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:migrate": "node --experimental-strip-types scripts/db-migrate.mts",
+    "admin:hash": "node scripts/admin-hash.mjs",
+    "typecheck": "astro check"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
+    "@libsql/client": "^0.18.0",
     "astro": "^7.3.7",
     "leaflet": "^1.9.4"
   },

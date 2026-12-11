@@ -4,3 +4,6 @@ dist/
 .tmp-shot/
 .DS_Store
 *.log
+
+# Backups locales de main (no van al repo)
+backups/
