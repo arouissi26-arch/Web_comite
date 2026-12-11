@@ -32,6 +32,9 @@ export const prerender = false;
 /** Un borrador caduca a las 48 h: si nadie lo aprueba, no se publica nunca. */
 export const DRAFT_TTL_MS = 48 * 60 * 60 * 1000;
 
+/** Petición: una URL, un idioma y un token CSRF. 8 KB es holgado. */
+const MAX_BODY_BYTES = 8 * 1024;
+
 const input = z.object({
   sourceUrl: z.url().startsWith('https://').max(500),
   lang: z.enum(['ca', 'es']).default('ca'),
@@ -56,7 +59,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   if (!session.ok) return json({ ok: false, code: 'unauthorized' }, 401);
 
   const contentLength = Number(request.headers.get('content-length') ?? '0');
-  if (contentLength > 8 * 1024) return json({ ok: false, code: 'invalid_input' }, 413);
+  if (contentLength > MAX_BODY_BYTES) return json({ ok: false, code: 'invalid_input' }, 413);
 
   let raw: unknown;
   try {

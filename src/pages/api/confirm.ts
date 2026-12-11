@@ -40,18 +40,47 @@ type ParsedPost =
   | { readonly ok: true; readonly token: string; readonly lang: MailPageLang }
   | { readonly ok: false };
 
+/**
+ * El cuerpo solo lleva un token de 43 caracteres y un idioma: 2 KB sobran.
+ *
+ * El límite se comprueba ANTES de interpretar nada. Sin él, `request.json()` y
+ * `formData()` cargan el cuerpo entero en memoria, y este endpoint no pide
+ * sesión: un POST de 100 MB agotaría la función.
+ *
+ * Se comprueban las DOS cosas: `content-length` (rápido, pero lo controla el
+ * cliente) y el tamaño real del texto (por si miente o usa chunked).
+ *
+ * Auditoría del Mensaje 3: este endpoint no tenía límite. Es un defecto real.
+ */
+const MAX_BODY_BYTES = 2 * 1024;
+
 async function readPostBody(request: Request): Promise<ParsedPost> {
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return { ok: false };
+
   const contentType = request.headers.get('content-type') ?? '';
+
   try {
     if (contentType.includes('application/json')) {
-      const body = (await request.json()) as Record<string, unknown>;
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) return { ok: false };
+      const body = JSON.parse(text) as Record<string, unknown>;
       return {
         ok: true,
         token: String(body['token'] ?? ''),
         lang: asLang(String(body['lang'] ?? 'ca')),
       };
     }
-    const form = await request.formData();
+
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) return { ok: false };
+    /*
+     * El formulario se parsea DEL TEXTO YA LIMITADO. `request.formData()`
+     * volvería a leer el stream sin que se hubiera comprobado el tamaño.
+     * Los formularios de esta ruta son `application/x-www-form-urlencoded`
+     * (un <form> HTML normal), así que URLSearchParams es exacto.
+     */
+    const form = new URLSearchParams(text);
     return {
       ok: true,
       token: String(form.get('token') ?? ''),

@@ -111,11 +111,16 @@ const NIE = /\b[XYZxyz][\s-]?\d{7}[\s-]?[A-Za-z]\b/g;
  */
 const NAME_PREFIX =
   /*
-   * «sóc» y «soc» van escritos los dos: el flag `i` pliega mayúsculas pero NO
-   * diacríticos, así que `soc` no coincide con `sóc`. Es el mismo motivo por
-   * el que «sóc en Joan» se colaba sin redactar.
+   * DOS DETALLES QUE LOS TESTS OBLIGARON A CAMBIAR (auditoría del Mensaje 3):
+   *
+   *  1. `sóc` y `soc` van escritos los dos: el flag `i` pliega mayúsculas pero
+   *     NO diacríticos.
+   *  2. «Soc l'Anna» no lleva espacio entre el apóstrofo y el nombre. Con
+   *     `l['’]\s+` el prefijo no encajaba y el nombre se quedaba en el texto.
+   *     Ahora la partícula apóstrofada NO exige espacio detrás; las palabras
+   *     completas (la, el, en, lo) sí.
    */
-  /\b(?:em\s+dic|s[oó]c\s+(?:la|el|en|lo)|me\s+llamo|soy|mi\s+nombre\s+es|el\s+meu\s+nom\s+[eé]s)\s+/giu;
+  /\b(?:em\s+dic\s+|s[oó]c\s+(?:l['’]|la\s+|el\s+|en\s+|lo\s+)|me\s+llamo\s+|soy\s+|mi\s+nombre\s+es\s+|el\s+meu\s+nom\s+[eé]s\s+)/giu;
 
 /**
  * Nombre propio: 1–3 palabras que empiezan por mayúscula, separadas por un
@@ -125,6 +130,9 @@ const NAME_PREFIX =
  */
 const NAME_AFTER_PREFIX =
   /^((?:\p{Lu}[\p{L}'’]*)(?:\s+(?:(?:de|del|dels|de\s+la|de\s+les)\s+)?(?:\p{Lu}[\p{L}'’]*)){0,2})/u;
+/* `\s*` en vez de `\s+` en NAME_PREFIX: «Soc l'Anna» no lleva espacio entre
+   el apóstrofo y el nombre, y con `\s+` el prefijo no encajaba. Auditado en el
+   Mensaje 3: el nombre se quedaba en el texto. */
 
 /*
  * NOTA SOBRE DOS BUGS QUE ESTE PATRÓN TUVO Y LOS TESTS CAZARON

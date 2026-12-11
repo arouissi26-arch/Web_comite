@@ -48,7 +48,22 @@ export const GET: APIRoute = ({ url }) => {
   });
 };
 
+/**
+ * Un cuerpo de baja son 50 bytes: un token y, como mucho, el campo RFC 8058.
+ * El límite se comprueba ANTES de leer.
+ *
+ * Auditoría del Mensaje 3: este endpoint no tenía límite. Es un POST sin
+ * sesión y sin Turnstile por diseño (RFC 8058 lo exige así), o sea que
+ * cualquiera podía enviarle un cuerpo arbitrariamente grande.
+ */
+const MAX_BODY_BYTES = 8 * 1024;
+
 export const POST: APIRoute = async ({ request, url }) => {
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
+  }
+
   const contentType = request.headers.get('content-type') ?? '';
   let token = url.searchParams.get('token') ?? '';
   let lang = asLang(url.searchParams.get('lang'));
@@ -57,30 +72,38 @@ export const POST: APIRoute = async ({ request, url }) => {
 
   try {
     if (contentType.includes('application/json')) {
-      const body = (await request.json()) as Record<string, unknown>;
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) {
+        return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
+      }
+      const body = JSON.parse(text) as Record<string, unknown>;
       token = token || String(body['token'] ?? '');
       lang = asLang(String(body['lang'] ?? lang));
     } else {
       rawBody = await request.text();
-      /* Reconstruir FormData desde el texto para leer multipart y urlencoded. */
-      const rebuild = new FormData();
-      if (contentType.includes('application/x-www-form-urlencoded')) {
-        for (const [k, v] of new URLSearchParams(rawBody)) rebuild.append(k, v);
-      } else if (contentType.includes('multipart/form-data')) {
-        /* multipart: se pide a Request que lo parsee (el cuerpo ya se leyó). */
-        const reRequest = new Request(request.url, {
+      if (rawBody.length > MAX_BODY_BYTES) {
+        return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
+      }
+      /*
+       * Se reconstruye el formulario desde el TEXTO YA LIMITADO. Llamar a
+       * `request.formData()` sobre el Request original leería el stream sin
+       * haber comprobado el tamaño nunca.
+       */
+      if (contentType.includes('multipart/form-data')) {
+        const reRequest = new Request('http://local/', {
           method: 'POST',
           headers: { 'content-type': contentType },
           body: rawBody,
         });
         form = await reRequest.formData();
+      } else {
+        const rebuilt = new FormData();
+        for (const [k, v] of new URLSearchParams(rawBody)) rebuilt.append(k, v);
+        form = rebuilt;
       }
-      form ??= rebuild;
-      if (form) {
-        token = token || String(form.get('token') ?? '');
-        const formLang = form.get('lang');
-        if (formLang) lang = asLang(String(formLang));
-      }
+      token = token || String(form.get('token') ?? '');
+      const formLang = form.get('lang');
+      if (formLang) lang = asLang(String(formLang));
     }
   } catch {
     form = null;

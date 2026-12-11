@@ -1,0 +1,97 @@
+/**
+ * csp.test.ts — la CSP tiene que permitir EXACTAMENTE lo que el sitio usa.
+ *
+ * DEFECTO QUE ESTO VIGILA (auditoría del Mensaje 3)
+ * `vercel.json` declaraba `script-src 'self'` mientras 29 de las 31 páginas
+ * llevan `<script type="module">` inline. En producción el navegador habría
+ * bloqueado esos scripts: menú móvil y contador de urgencia muertos, con un
+ * error solo visible en la consola. Nadie habría sabido por qué.
+ *
+ * Estos tests comprueban la RELACIÓN entre el HTML construido y la CSP
+ * declarada. Si alguien añade un script inline y no regenera la CSP, falla.
+ */
+import { describe, expect, it } from 'vitest';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join } from 'node:path';
+
+const CSP = (): string => {
+  const v = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
+    headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+  };
+  const global = v.headers.find((h) => h.source === '/(.*)');
+  return global?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+};
+
+const hasBuild = existsSync('dist/ca');
+
+describe('CSP declarada', () => {
+  const csp = CSP();
+
+  it('prohíbe el inline genérico (no hay unsafe-inline en script-src)', () => {
+    const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    /* `style-src` sí lo lleva: es necesario y no ejecuta código. */
+    expect(csp).toMatch(/style-src[^;]*'unsafe-inline'/);
+  });
+
+  it('bloquea objetos, frames y bases externas', () => {
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("base-uri 'self'");
+  });
+
+  it('no permite scripts de terceros', () => {
+    const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+    expect(scriptSrc).not.toMatch(/https?:\/\//);
+  });
+
+  it('declara al menos un hash (si no, el menú móvil no funcionaría)', () => {
+    expect(csp).toMatch(/'sha256-[A-Za-z0-9+/=]+'/);
+  });
+});
+
+describe.skipIf(!hasBuild)('coherencia entre el HTML construido y la CSP', () => {
+  /** Hashes de todos los scripts inline del build. */
+  function inlineHashes(): Set<string> {
+    const hashes = new Set<string>();
+    const walk = (dir: string): void => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (name.endsWith('.html')) {
+          const html = readFileSync(full, 'utf8');
+          for (const m of html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)) {
+            if (m[1] === undefined) continue;
+            hashes.add(`sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}`);
+          }
+        }
+      }
+    };
+    walk('dist');
+    return hashes;
+  }
+
+  it('todos los scripts inline del build están autorizados por hash', () => {
+    const csp = CSP();
+    const declarados = new Set([...csp.matchAll(/'(sha256-[^']+)'/g)].map((m) => m[1] ?? ''));
+    const reales = inlineHashes();
+
+    expect(reales.size).toBeGreaterThan(0);
+
+    const sinAutorizar = [...reales].filter((h) => !declarados.has(h));
+    expect(
+      sinAutorizar,
+      'Hay scripts inline en el HTML que la CSP bloquearía. Ejecuta `node scripts/csp-hashes.mjs`.',
+    ).toEqual([]);
+  });
+
+  it('la CSP no declara hashes que ya no existen (CSP obsoleta)', () => {
+    const csp = CSP();
+    const declarados = new Set([...csp.matchAll(/'(sha256-[^']+)'/g)].map((m) => m[1] ?? ''));
+    const reales = inlineHashes();
+
+    const sobrantes = [...declarados].filter((h) => !reales.has(h));
+    expect(sobrantes, 'La CSP autoriza hashes de un build anterior.').toEqual([]);
+  });
+});

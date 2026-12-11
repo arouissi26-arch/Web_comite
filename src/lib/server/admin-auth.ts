@@ -23,6 +23,13 @@ const scryptAsync = promisify(scrypt) as (
   keylen: number,
 ) => Promise<Buffer>;
 
+/**
+ * Cookie del token CSRF. Va aparte de la de sesión y NO es legible por
+ * JavaScript (`HttpOnly`): solo `admin.astro`, que se renderiza en el
+ * servidor, la lee para pintar el campo oculto del formulario.
+ */
+export const CSRF_COOKIE = 'admin_csrf';
+
 export const SESSION_COOKIE = 'ccv_admin';
 /** 12 horas: un día de trabajo, no una sesión eterna. */
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -88,6 +95,17 @@ function secret(): string {
   return value;
 }
 
+/**
+ * Hash del identificador de sesión tal como se guarda en la base.
+ *
+ * Se exporta porque el logout necesita BORRAR la fila y la fila se indexa por
+ * este hash. Duplicar el `createHmac` en otro archivo multiplicaría los sitios
+ * donde se puede cambiar el algoritmo sin cambiar el otro.
+ */
+export function sessionIdHash(id: string): string {
+  return createHmac('sha256', secret()).update(id).digest('hex');
+}
+
 /** Firma el identificador de sesión. El token de la cookie es `id.firma`. */
 export function signSessionId(id: string): string {
   return createHmac('sha256', secret()).update(id, 'utf8').digest('base64url');
@@ -96,6 +114,15 @@ export function signSessionId(id: string): string {
 export interface SessionCookie {
   readonly name: string;
   readonly value: string;
+  /**
+   * Token CSRF en CLARO. Viaja solo al endpoint que crea la sesión, que lo
+   * pone en una cookie HttpOnly aparte para que el panel pueda pintarlo en el
+   * formulario. En la base solo entra su HMAC (`csrf_hash`): quien lea la base
+   * no puede fabricar un formulario válido.
+   */
+  readonly csrfToken: string;
+  /** Nombre de la cookie que transporta el token CSRF hasta el panel. */
+  readonly csrfCookieName: string;
   readonly options: {
     readonly httpOnly: true;
     readonly secure: true;
@@ -114,7 +141,7 @@ export async function createSession(db: Db, nowMs = Date.now()): Promise<Session
   await db.execute({
     sql: 'INSERT INTO admin_sessions (id_hash, csrf_hash, created_at, expires_at) VALUES (?, ?, ?, ?)',
     args: [
-      createHmac('sha256', secret()).update(id).digest('hex'),
+      sessionIdHash(id),
       createHmac('sha256', secret()).update(csrfToken).digest('hex'),
       new Date(nowMs).toISOString(),
       expiresAt,
@@ -123,6 +150,8 @@ export async function createSession(db: Db, nowMs = Date.now()): Promise<Session
 
   return {
     name: SESSION_COOKIE,
+    csrfToken,
+    csrfCookieName: CSRF_COOKIE,
     /* El token de la cookie = id + firma. La base guarda el HASH del id: si
        alguien lee la base, no puede fabricar una cookie válida. */
     value: `${id}.${signSessionId(id)}`,
@@ -164,7 +193,7 @@ export async function verifySession(
 
     const res = await db.execute({
       sql: 'SELECT expires_at FROM admin_sessions WHERE id_hash = ?',
-      args: [createHmac('sha256', secret()).update(id).digest('hex')],
+      args: [sessionIdHash(id)],
     });
     const expiresAt = res.rows[0]?.['expires_at'];
     if (!expiresAt) return { ok: false };
@@ -194,7 +223,7 @@ export async function verifyCsrf(db: Db, sessionValue: string, token: string): P
 
   const res = await db.execute({
     sql: 'SELECT csrf_hash FROM admin_sessions WHERE id_hash = ?',
-    args: [createHmac('sha256', secret()).update(id).digest('hex')],
+    args: [sessionIdHash(id)],
   });
   const stored = res.rows[0]?.['csrf_hash'];
   if (typeof stored !== 'string' || stored.length === 0) return false;

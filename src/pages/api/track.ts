@@ -33,12 +33,26 @@ const event = z.object({
 const noContent = (): Response =>
   new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
 
+/**
+ * Un evento son dos cadenas cortas: 1 KB sobra.
+ *
+ * Auditoría del Mensaje 3: este endpoint leía el cuerpo sin límite. No es tan
+ * grave como en `confirm` (aquí solo se guarda un contador), pero es el mismo
+ * patrón y la misma consecuencia: memoria ocupada por un cuerpo arbitrario.
+ */
+const MAX_BODY_BYTES = 1 * 1024;
+
 export const POST: APIRoute = async ({ request }) => {
   /* Si el cuerpo no es válido se responde 204 igual: un contador no debe
      generar errores visibles ni en el cliente ni en los logs. */
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return noContent();
+
   let raw: unknown;
   try {
-    raw = await request.json();
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) return noContent();
+    raw = JSON.parse(text);
   } catch {
     return noContent();
   }

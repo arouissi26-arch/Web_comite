@@ -5,8 +5,9 @@
  * aprobación humana (panel o Telegram), y este script no tiene ninguna vía
  * para saltársela: no importa `publishing.ts`.
  *
- * SOLO GROQ. Este archivo no menciona DeepSeek, no importa el redactor y no
- * lee `DEEPSEEK_API_KEY`. Hay un test que lo comprueba.
+ * SOLO GROQ. Este archivo no tiene ninguna referencia al proveedor de reserva
+ * (ni su nombre, ni su URL, ni su variable de credenciales) y no importa el
+ * redactor. Hay un test que lo comprueba sobre el texto del propio archivo.
  *
  * DEDUPLICACIÓN POR HASH DE URL: la tabla `sindicat_seen_urls` guarda el hash
  * de cada URL vista. Un reintento del workflow, o dos ejecuciones solapadas, no

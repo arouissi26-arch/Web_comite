@@ -8,24 +8,39 @@
           "key": "Strict-Transport-Security",
           "value": "max-age=63072000; includeSubDomains; preload"
         },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()"
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-73r/wgMGLpf31GgXKAS+dWdiXYakKc/iTSG2RGas7SQ=' 'sha256-J8OxUCPXShkLKC+AAgO8TmVFEeIugko5rsSy9VzRDDc=' 'sha256-OmcZ3zIeNhxQHAJsVhCuXLL7A/KYLqHJihg7fWkrIx4=' 'sha256-eoFnz1z3NSZZ21m23s5/gwc1dy4Na5JbyakzTdeoRqg=' 'sha256-hkajA7C1rHsR6ViTcqoMqAjGTK+2dRET9O+Q1jjqHPo=' 'sha256-zImvPmrhRy40b1Fvl0LBRucC6JrCc7HBZiSn6vXsgxA=' 'sha256-zhjZiDKKxPVxrslemnOZwEGWhWbO/ZVaUo9MlWv3RGo='"
         }
       ]
     },
     {
       "source": "/pdf/(.*).pdf",
       "headers": [
-        { "key": "Content-Type", "value": "application/pdf" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" }
+        {
+          "key": "Content-Type",
+          "value": "application/pdf"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
       ]
     }
   ]

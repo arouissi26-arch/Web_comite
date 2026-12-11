@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev --host 0.0.0.0",
     "prebuild": "node scripts/prepare-contrast.mjs && node scripts/check-og.mjs",
-    "build": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts && astro build && node scripts/static-out.mjs && node scripts/robots.mjs && node scripts/sitemap.mjs && node scripts/check-budget.mjs",
+    "build": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts && astro build && node scripts/static-out.mjs && node scripts/robots.mjs && node scripts/sitemap.mjs && node scripts/check-budget.mjs && node scripts/csp-hashes.mjs",
     "preview": "astro preview --host 0.0.0.0",
     "check:tokens": "node scripts/check-tokens.mjs",
     "check": "astro check",
@@ -19,7 +19,8 @@
     "db:migrate": "node --experimental-strip-types scripts/db-migrate.mts",
     "admin:hash": "node scripts/admin-hash.mjs",
     "typecheck": "astro check",
-    "build:index": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts"
+    "build:index": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts",
+    "check:csp": "node scripts/csp-hashes.mjs --check"
   },
   "dependencies": {
     "@astrojs/vercel": "^12.0.1",

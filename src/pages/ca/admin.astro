@@ -19,10 +19,23 @@ export const prerender = false;
 
 import PageLayout from '../../layouts/PageLayout.astro';
 import { getDb } from '../../lib/server/db';
-import { verifySession } from '../../lib/server/admin-auth';
+import { verifySession, CSRF_COOKIE } from '../../lib/server/admin-auth';
 
 const db = getDb();
 const session = await verifySession(Astro.cookies, db);
+
+/*
+ * TOKEN CSRF PARA LOS FORMULARIOS.
+ *
+ * Se lee la cookie en el SERVIDOR (esta página es `prerender = false`) y se
+ * pinta en un campo oculto. La cookie es `HttpOnly`, así que ningún script de
+ * la página puede leerla: el token solo existe en el HTML que genera este
+ * servidor tras comprobar la sesión.
+ *
+ * Si no hay token (sesión antigua creada antes de este cambio), los
+ * formularios no se envían: mejor eso que una acción aceptada sin token.
+ */
+const csrfToken = session.ok ? (Astro.cookies.get(CSRF_COOKIE)?.value ?? '') : '';
 
 /* Secciones del panel. Trece, con su token de traducción. */
 const SECTIONS = [
@@ -131,6 +144,7 @@ if (session.ok) {
             efecte immediat, sense desplegar res.
           </p>
           <form method="post" action="/api/admin/toggle">
+            <input type="hidden" name="csrf" value={csrfToken} />
             <input type="hidden" name="key" value="chat_enabled" />
             <button type="submit" name="value" value="0">
               Apagar el xat
