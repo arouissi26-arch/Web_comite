@@ -8,8 +8,8 @@
  */
 await import('./env.mjs'); // carga .env.desarrollo igual que el servidor
 
-const { getDb } = await import('./src/lib/server/db.ts');
-const { createSessionForMember } = await import('./src/lib/server/admin-auth.ts');
+const { getDb } = await import('../src/lib/server/db.ts');
+const { createSessionForMember } = await import('../src/lib/server/admin-auth.ts');
 
 const db = getDb();
 const m = await db.execute("SELECT id FROM committee_members WHERE email = 'jordi@example.org'");

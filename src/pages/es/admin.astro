@@ -211,7 +211,7 @@ if (session.ok) {
     dbFallo ? (
       <div class="container">
         <div class="adm-setup">
-          <p class="adm-stamp">Configuración pendiente</p>
+          <p class="stamp">Configuración pendiente</p>
           <h1 class="adm-setup__title">El panel todavía no puede arrancar</h1>
           <p class="adm-lead">
             Falta conectar la base de datos. Es el último paso antes de poder entrar: no hay que
@@ -258,7 +258,7 @@ if (session.ok) {
         del bucle, porque migrar exigía sesión y la sesión exigía tablas.
       */
       <section class="adm-login container">
-        <p class="adm-stamp">Primera puesta en marcha</p>
+        <p class="stamp">Primera puesta en marcha</p>
         <h1 class="adm-login__title">Un paso y el panel está listo</h1>
         <p class="adm-lead">
           La base de datos está conectada pero todavía no tiene las tablas. Se crean con un clic y
@@ -875,7 +875,7 @@ if (session.ok) {
 
   /* ── Estructura ─────────────────────────────────────────────────────── */
   .adm {
-    padding-block: var(--space-5) var(--space-8);
+    padding-block: var(--space-6) var(--space-8);
   }
 
   .adm-head {
@@ -886,13 +886,13 @@ if (session.ok) {
     justify-content: space-between;
     padding-block-end: var(--space-3);
     border-block-end: var(--rule) solid var(--ink);
-    margin-block-end: var(--space-5);
+    margin-block-end: var(--space-6);
   }
 
   .adm-title {
     font-family: var(--font-display);
     font-size: var(--step-2);
-    line-height: var(--lh-tight);
+    line-height: var(--lh-title);
     margin: 0;
   }
 
@@ -951,7 +951,7 @@ if (session.ok) {
   .adm-section {
     /* Aire entre secciones: sin esto, cada h2 quedaba pegado al contenido de
        arriba y el panel parecía un texto corrido. */
-    margin-block: 0 var(--space-7);
+    margin-block: 0 var(--space-6);
     padding-block-start: var(--space-4);
     scroll-margin-block-start: var(--space-4);
   }
@@ -964,8 +964,6 @@ if (session.ok) {
     font-family: var(--font-ui);
     font-size: var(--step--1);
     font-weight: var(--wght-bold);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--ink);
     margin-block: 0 var(--space-3);
     padding-block-end: var(--space-1);
@@ -1165,8 +1163,6 @@ if (session.ok) {
   .adm-table th {
     text-align: start;
     font-weight: var(--wght-bold);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     font-size: var(--step--1);
     padding: var(--space-2) var(--space-2);
     border-block-end: var(--rule) solid var(--ink);
@@ -1205,23 +1201,10 @@ if (session.ok) {
     padding-block: var(--space-6);
   }
 
-  .adm-stamp {
-    display: inline-block;
-    font-family: var(--font-ui);
-    font-size: var(--step--1);
-    font-weight: var(--wght-bold);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    background: var(--ink);
-    color: var(--paper);
-    padding: var(--space-1) var(--space-2);
-    margin: 0 0 var(--space-3);
-  }
-
   .adm-setup__title {
     font-family: var(--font-display);
     font-size: var(--step-2);
-    line-height: var(--lh-tight);
+    line-height: var(--lh-title);
     margin-block: 0 var(--space-3);
     max-width: 22ch;
   }
@@ -1230,7 +1213,7 @@ if (session.ok) {
     list-style: none;
     counter-reset: paso;
     padding: 0;
-    margin-block: var(--space-5);
+    margin-block: var(--space-6);
     display: grid;
     gap: var(--space-4);
   }
@@ -1260,7 +1243,7 @@ if (session.ok) {
   }
 
   .adm-details {
-    margin-block-start: var(--space-5);
+    margin-block-start: var(--space-6);
     font-family: var(--font-ui);
     font-size: var(--step--1);
   }
@@ -1281,7 +1264,7 @@ if (session.ok) {
   .adm-login__title {
     font-family: var(--font-display);
     font-size: var(--step-2);
-    line-height: var(--lh-tight);
+    line-height: var(--lh-title);
     margin-block: 0 var(--space-2);
   }
 

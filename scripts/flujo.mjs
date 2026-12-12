@@ -5,7 +5,10 @@
 const BASE = 'http://127.0.0.1:4321';
 
 let cookies = {};
-const cookieHeader = () => Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join('; ');
+const cookieHeader = () =>
+  Object.entries(cookies)
+    .map(([k, v]) => `${k}=${v}`)
+    .join('; ');
 function guardar(res) {
   for (const c of res.headers.getSetCookie?.() ?? []) {
     const [kv] = c.split(';');
@@ -16,7 +19,12 @@ function guardar(res) {
 async function post(path, body, extra = {}) {
   const res = await fetch(BASE + path, {
     method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded', origin: BASE, cookie: cookieHeader(), ...extra },
+    headers: {
+      'content-type': 'application/x-www-form-urlencoded',
+      origin: BASE,
+      cookie: cookieHeader(),
+      ...extra,
+    },
     body: new URLSearchParams(body).toString(),
     redirect: 'manual',
   });
@@ -34,7 +42,6 @@ const paso = (n, txt) => console.log(`\n${n}. ${txt}`);
 paso(1, 'Abrir el panel por primera vez (sin tablas)');
 let r = await get('/ca/admin/');
 let html = await r.text();
-const csrfPagina = html.match(/name="csrf" value="([^"]+)"/)?.[1] ?? '';
 console.log('   HTTP', r.status, '| ofrece crear tablas:', html.includes('Crear les taules'));
 console.log('   cookie CSRF:', cookies['admin_csrf'] ? 'sí' : 'NO');
 
@@ -64,4 +71,8 @@ console.log('   →', r.status, (await r.text()).slice(0, 80));
 paso(6, 'Recargar: ya no debe ofrecer crear admin');
 r = await get('/ca/admin/');
 html = await r.text();
-console.log('   «Primer administrador»:', html.includes('Primer administrador'), '(debe ser false)');
+console.log(
+  '   «Primer administrador»:',
+  html.includes('Primer administrador'),
+  '(debe ser false)',
+);

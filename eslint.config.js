@@ -46,11 +46,11 @@ export default tseslint.config(
     rules: { 'no-console': 'off' },
   },
   {
-    /* Herramientas de auditoría: son scripts de Node, pero los cuerpos que se
-       pasan a page.evaluate()/addInitScript() se ejecutan DENTRO del navegador
-       y usan document, window y los observers de Performance. Se les dan los
-       dos juegos de globals, igual que a render-og.mjs. */
-    files: ['scripts/auditoria-*.{mjs,cjs}'],
+    /* Herramientas de auditoría y capturadores: son scripts de Node, pero los
+       cuerpos que se pasan a page.evaluate()/addInitScript() se ejecutan DENTRO
+       del navegador y usan document, window y los observers de Performance. Se
+       les dan los dos juegos de globals, igual que a render-og.mjs. */
+    files: ['scripts/auditoria-*.{mjs,cjs}', 'scripts/captura-*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: {
       'no-console': 'off',

@@ -16,7 +16,7 @@
  * «panel» seria mentira.
  */
 import { chromium } from 'playwright-core';
-const [,, url, out, w = '1280', h = '900', full = 'true'] = process.argv;
+const [, , url, out, w = '1280', h = '900', full = 'true'] = process.argv;
 const QUERIDO = process.env.QUIEN ?? 'Jordi Puig';
 
 const b = await chromium.launch({
@@ -63,10 +63,14 @@ await p.waitForTimeout(400);
 
 /* COMPROBACION: el panel lleva el nombre de quien ha entrado. */
 const dentro = await p.evaluate((quien) => document.body.innerText.includes(quien), QUERIDO);
-const desborda = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+const desborda = await p.evaluate(
+  () => document.documentElement.scrollWidth > window.innerWidth + 1,
+);
 
 if (!dentro) {
-  console.error(`FALLO: la pagina no muestra el panel (no aparece «${QUERIDO}»). No se guarda la captura.`);
+  console.error(
+    `FALLO: la pagina no muestra el panel (no aparece «${QUERIDO}»). No se guarda la captura.`,
+  );
   await b.close();
   process.exit(1);
 }

@@ -98,7 +98,7 @@ function execute(sql, args, wantRows) {
 }
 
 /** Con una tabla vacía, `Object.keys` no da columnas; se deducen del SQL. */
-function columnasDe(stmt, params) {
+function columnasDe(stmt) {
   try {
     /* `columns()` existe en node:sqlite para sentencias preparadas. */
     return stmt.columns?.().map((c) => c.name) ?? [];

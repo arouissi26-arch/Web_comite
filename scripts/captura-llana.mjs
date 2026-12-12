@@ -7,7 +7,14 @@ export async function navegador() {
   return chromium.launch({
     executablePath: BIN,
     env: { ...process.env, LD_LIBRARY_PATH: LIB },
-    args: ['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--single-process','--no-zygote','--headless=new'],
+    args: [
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-gpu',
+      '--single-process',
+      '--no-zygote',
+      '--headless=new',
+    ],
   });
 }
 
