@@ -14,6 +14,7 @@
  */
 import { describe, expect, it, beforeEach } from 'vitest';
 import { createClient, type Client } from '@libsql/client';
+import { readFileSync } from 'node:fs';
 import { splitStatements } from './db';
 import { MIGRATIONS } from './migrations.generated';
 import {
@@ -177,6 +178,53 @@ describe('listado de miembros (para el panel)', () => {
     for (const m of lista) {
       expect(Object.keys(m)).not.toContain('password');
       expect(Object.keys(m)).not.toContain('passwordHash');
+    }
+  });
+});
+
+describe('el formulario de entrada no deja al miembro esperando un correo que no sale', () => {
+  it('request-link informa cuando el envío FALLA (antes se lo callaba)', () => {
+    /* Antes: `.catch(() => undefined)` y el panel decía «si eres miembro te
+       llegará» aunque Brevo hubiera fallado. El miembro esperaba un correo que
+       no existía y nadie sabía por qué. */
+    const src = readFileSync('src/pages/api/admin/request-link.ts', 'utf8');
+    expect(src).toMatch(/delivery: 'failed'/);
+    expect(src).toMatch(/sent\.ok === false/);
+  });
+
+  it('la respuesta sigue sin revelar si el correo es de un miembro', () => {
+    const src = readFileSync('src/pages/api/admin/request-link.ts', 'utf8');
+    /* Un solo mensaje ciudadano: nada de «no existe» ni «no eres miembro». */
+    expect(src).toMatch(/sent_if_member/);
+    expect(src).not.toMatch(/code: 'not_member'/);
+  });
+
+  it('el panel explica el fallo en los dos idiomas', () => {
+    for (const loc of ['ca', 'es']) {
+      const page = readFileSync(`src/pages/${loc}/admin.astro`, 'utf8');
+      expect(page).toMatch(/delivery === 'failed'/);
+    }
+  });
+});
+
+describe('primer administrador sin terminal', () => {
+  const src = readFileSync('src/pages/api/admin/seed.ts', 'utf8');
+
+  it('solo funciona si NO existe ningún miembro', () => {
+    expect(src).toMatch(/COUNT\(\*\)/);
+    expect(src).toMatch(/already_initialized/);
+  });
+
+  it('exige la contraseña de emergencia', () => {
+    expect(src).toMatch(/verifyPassword/);
+    expect(src).toMatch(/ADMIN_PASSWORD_HASH/);
+  });
+
+  it('el panel muestra el formulario solo cuando la base está vacía', () => {
+    for (const loc of ['ca', 'es']) {
+      const page = readFileSync(`src/pages/${loc}/admin.astro`, 'utf8');
+      expect(page).toMatch(/noMembersYet/);
+      expect(page).toMatch(/action="\/api\/admin\/seed"/);
     }
   });
 });

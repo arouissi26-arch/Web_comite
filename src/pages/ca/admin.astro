@@ -91,6 +91,20 @@ const SECTIONS = [
  * (login por contraseña), que puede administrar pero no aprobar ni gestionar
  * miembros.
  */
+/*
+ * ¿La base está vacía? Solo entonces se ofrece crear el primer administrador.
+ * Se pregunta sin sesión a propósito: es la única forma de que alguien pueda
+ * entrar por primera vez.
+ */
+let noMembersYet = false;
+try {
+  const c = await db.execute({ sql: 'SELECT COUNT(*) AS n FROM committee_members' });
+  noMembersYet = Number(c.rows[0]?.['n'] ?? 0) === 0;
+} catch {
+  /* Si la tabla no existe (migraciones sin aplicar), no se ofrece nada. */
+  noMembersYet = false;
+}
+
 let me: { readonly id: string; readonly name: string; readonly role: string } | null = null;
 let members: Awaited<ReturnType<typeof listMembers>> = [];
 if (session.ok) {
@@ -150,6 +164,12 @@ if (session.ok) {
           contraseñas que recordar ni que filtrar, y cuando alguien deja el
           comité se revoca su correo y deja de poder entrar al instante.
         */}
+        {Astro.url.searchParams.get('seed') === 'ok' && (
+          <p class="admin-note" role="status">
+            Primer administrador creat. Ara entra amb el teu correu: rebràs un enllaç, i des d'allà
+            podràs afegir la resta de membres.
+          </p>
+        )}
         <p>Escriu el teu correu de membre del comitè. Rebràs un enllaç per entrar.</p>
         <form method="post" action="/api/admin/request-link" data-link-form>
           <label for="email">Correu</label>
@@ -179,6 +199,33 @@ if (session.ok) {
           <p class="admin-error" role="alert">
             L'enllaç no és vàlid o ha caducat (dura 15 minuts i només serveix una vegada). Demana'n un de nou.
           </p>
+        )}
+      
+        {/*
+          PRIMER ADMINISTRADOR. Solo aparece si no hay NINGÚN miembro: es la
+          única ventana para entrar la primera vez. En cuanto existe un admin,
+          esto desaparece y el endpoint responde 409.
+        */}
+        {noMembersYet && (
+          <div class="admin-seed">
+            <h2>Primer administrador</h2>
+            <p>
+              La base de dades encara no té cap membre. Crea el primer administrador del comité: serà
+              qui podrà afegir la resta.
+            </p>
+            <form method="post" action="/api/admin/seed">
+              <label for="seed-name">Nom i cognoms</label>
+              <input id="seed-name" name="name" type="text" required maxlength="80" />
+              <label for="seed-email">Correu</label>
+              <input id="seed-email" name="email" type="email" required maxlength="200" />
+              <label for="seed-pass">Contrasenya d'emergència</label>
+              <input id="seed-pass" name="password" type="password" autocomplete="current-password" required />
+              <button type="submit">Crear el primer administrador</button>
+            </form>
+            <p class="admin-note">
+              Cal la contrasenya d'emergència perquè això no ho pugui fer qualsevol que arribi abans.
+            </p>
+          </div>
         )}
       </section>
     ) : (
@@ -485,10 +532,15 @@ if (session.ok) {
         credentials: 'omit',
       });
       if (linkStatus) {
-        linkStatus.textContent =
-          res.status === 429
-            ? 'Massa intents. Espera uns minuts i torna-ho a provar.'
-            : 'Si aquest correu és d’un membre del comitè, rebràs un enllaç en uns segons. Mira també la carpeta de correu brossa.';
+        if (res.status === 429) {
+          linkStatus.textContent = 'Massa intents. Espera uns minuts i torna-ho a provar.';
+        } else {
+          const body = (await res.json().catch(() => ({}))) as { delivery?: string };
+          linkStatus.textContent =
+            body.delivery === 'failed'
+              ? 'El correu no s’ha pogut enviar. Això és un problema de configuració, no teu: avisa l’administrador del comitè.'
+              : 'Si aquest correu és d’un membre del comitè, rebràs un enllaç en uns segons. Mira també la carpeta de correu brossa.';
+        }
       }
       linkForm.reset();
     } catch {

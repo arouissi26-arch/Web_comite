@@ -91,6 +91,20 @@ const SECTIONS = [
  * (login por contraseña), que puede administrar pero no aprobar ni gestionar
  * miembros.
  */
+/*
+ * ¿La base está vacía? Solo entonces se ofrece crear el primer administrador.
+ * Se pregunta sin sesión a propósito: es la única forma de que alguien pueda
+ * entrar por primera vez.
+ */
+let noMembersYet = false;
+try {
+  const c = await db.execute({ sql: 'SELECT COUNT(*) AS n FROM committee_members' });
+  noMembersYet = Number(c.rows[0]?.['n'] ?? 0) === 0;
+} catch {
+  /* Si la tabla no existe (migraciones sin aplicar), no se ofrece nada. */
+  noMembersYet = false;
+}
+
 let me: { readonly id: string; readonly name: string; readonly role: string } | null = null;
 let members: Awaited<ReturnType<typeof listMembers>> = [];
 if (session.ok) {
@@ -144,6 +158,12 @@ if (session.ok) {
     !session.ok ? (
       <section class="admin-login">
         <h1>Administración</h1>
+        {Astro.url.searchParams.get('seed') === 'ok' && (
+          <p class="admin-note" role="status">
+            Primer administrador creado. Ahora entra con tu correo: recibirás un enlace, y desde ahí
+            podrás añadir al resto de miembros.
+          </p>
+        )}
         <p>Escribe tu correo de miembro del comité. Recibirás un enlace para entrar.</p>
         <form method="post" action="/api/admin/request-link" data-link-form>
           <label for="email">Correo</label>
@@ -168,6 +188,29 @@ if (session.ok) {
           <p class="admin-error" role="alert">
             El enlace no es válido o ha caducado (dura 15 minutos y solo sirve una vez). Pide uno nuevo.
           </p>
+        )}
+      
+        {noMembersYet && (
+          <div class="admin-seed">
+            <h2>Primer administrador</h2>
+            <p>
+              La base de datos todavía no tiene ningún miembro. Crea el primer administrador del
+              comité: será quien podrá añadir al resto.
+            </p>
+            <form method="post" action="/api/admin/seed">
+              <label for="seed-name">Nombre y apellidos</label>
+              <input id="seed-name" name="name" type="text" required maxlength="80" />
+              <label for="seed-email">Correo</label>
+              <input id="seed-email" name="email" type="email" required maxlength="200" />
+              <label for="seed-pass">Contraseña de emergencia</label>
+              <input id="seed-pass" name="password" type="password" autocomplete="current-password" required />
+              <button type="submit">Crear el primer administrador</button>
+            </form>
+            <p class="admin-note">
+              Hace falta la contraseña de emergencia para que esto no lo pueda hacer cualquiera que
+              llegue antes.
+            </p>
+          </div>
         )}
       </section>
     ) : (
@@ -464,10 +507,15 @@ if (session.ok) {
         credentials: 'omit',
       });
       if (linkStatus) {
-        linkStatus.textContent =
-          res.status === 429
-            ? 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.'
-            : 'Si aquest correu és d’un membre del comité, rebràs un enllaç en uns segons. Mira també la carpeta de correu brossa.';
+        if (res.status === 429) {
+          linkStatus.textContent = 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
+        } else {
+          const body = (await res.json().catch(() => ({}))) as { delivery?: string };
+          linkStatus.textContent =
+            body.delivery === 'failed'
+              ? 'El correo no se ha podido enviar. Esto es un problema de configuración, no tuyo: avisa al administrador del comité.'
+              : 'Si ese correo es de un miembro del comité, recibirás un enlace en unos segundos. Mira también la carpeta de spam.';
+        }
       }
       linkForm.reset();
     } catch {

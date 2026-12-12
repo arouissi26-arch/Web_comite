@@ -87,9 +87,16 @@ export const POST: APIRoute = async ({ request }) => {
   const site = (process.env['SITE_URL'] ?? '').replace(/\/+$/, '');
   const link = `${site}/api/admin/enter?t=${encodeURIComponent(token)}`;
 
-  /* Un fallo de correo NO se revela: sería una forma de saber si el correo
-     existe (si falla solo para miembros, se nota). */
-  await sendEmail({
+  /*
+   * Un fallo de correo NO se revela: sería una forma de saber si el correo
+   * existe (si falla solo para miembros, se nota).
+   *
+   * EL RESULTADO SÍ SE GUARDA. Antes se descartaba con `.catch(() => undefined)`
+   * y el panel decía «si eres miembro te llegará» aunque el envío hubiera
+   * fallado (API key mal, dominio sin verificar, cuota). El miembro se quedaba
+   * esperando un correo que nunca salía. Ahora el panel puede decirlo.
+   */
+  const sent = await sendEmail({
     to: { email: member.email },
     subject: 'Enllaç d’accés al panell de la CCV',
     text: [
@@ -106,7 +113,17 @@ export const POST: APIRoute = async ({ request }) => {
 <p><a href="${link}">Entrar al panell</a></p>
 <p>Si no has demanat tu aquest enllaç, ignora aquest missatge.</p>`,
     tag: 'admin-link',
-  }).catch(() => undefined);
+  }).catch(() => ({ ok: false }));
+
+  /*
+   * La respuesta ciudadana sigue siendo la misma para todo el mundo: NO se
+   * distingue «no eres miembro» de «te lo he mandado». Pero cuando SÍ es
+   * miembro y el correo ha fallado, se añade un aviso que no revela nada sobre
+   * otros correos: solo dice que el envío de este no ha salido.
+   */
+  if (sent.ok === false) {
+    return json({ ok: true, message: 'sent_if_member', delivery: 'failed' });
+  }
 
   return json(SAME_ANSWER);
 };

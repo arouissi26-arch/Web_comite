@@ -87,5 +87,16 @@ export const POST: APIRoute = async ({ request }) => {
     args: [id, email, parsed.data.name, now],
   });
 
-  return json({ ok: true, id });
+  /*
+   * Se redirige al panel en vez de devolver JSON: esto lo lanza un formulario
+   * HTML y un formulario no sabe leer JSON. El resultado se ve en el panel.
+   */
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: '/ca/admin/?seed=ok',
+      'cache-control': 'no-store',
+      'referrer-policy': 'no-referrer',
+    },
+  });
 };
