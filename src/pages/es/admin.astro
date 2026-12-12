@@ -1179,6 +1179,20 @@ if (session.ok) {
     border-block-end: none;
   }
 
+  /*
+    COLUMNA DEL CORREO. Sin un mínimo de ancho, en el móvil se comprimía y
+    `jordi@example.org` se partía en cuatro líneas («jordi@example.o / rg»).
+    La tabla ya tiene scroll propio, así que puede pedir ancho.
+  */
+  .adm-table .adm-mono {
+    /* En `em` y no en `ch`: con la fuente monoespaciada del sistema, `ch`
+       dependía de una fuente que en el móvil no estaba y el correo seguía
+       partiéndose («jordi@examp / le.org»). 18em da sitio a una dirección
+       normal sin partir; si es más larga, la tabla ya tiene scroll propio. */
+    min-inline-size: 18em;
+    white-space: nowrap;
+  }
+
   .adm-table .adm-num {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
