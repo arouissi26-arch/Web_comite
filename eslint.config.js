@@ -11,7 +11,17 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', '.astro/**', '.tmp-shot/**', 'public/og/**'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      '.astro/**',
+      '.tmp-shot/**',
+      'public/og/**',
+      /* Salida del adaptador de Vercel y de los tests: no es código fuente. */
+      '.vercel/**',
+      'coverage/**',
+      'backups/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -6,3 +6,5 @@ public/og
 package-lock.json
 auditoria/index.html
 capturas/index.html
+# Artefacto generado en cada build: su formato lo fija scripts/build-chat-index.mts
+src/data/chat-index.json

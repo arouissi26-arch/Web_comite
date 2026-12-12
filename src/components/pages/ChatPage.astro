@@ -15,6 +15,7 @@ import PageLayout from '../../layouts/PageLayout.astro';
 import { useTranslations, formatDate } from '../../i18n';
 import { loadComunicats, loadVagues, nextVaga, nowFrom } from '../../lib/content';
 import { SIMULATE_STATE } from '../../lib/site';
+import Turnstile from '../Turnstile.astro';
 
 interface Props {
   locale: 'ca' | 'es';
@@ -50,6 +51,10 @@ const labels = {
   ai: dict.chat.labelAI,
   simulated: dict.chat.modeSimulated,
   simulatedHint: dict.chat.modeSimulatedHint,
+  emptyInput: dict.chat.emptyInput,
+  unavailable: dict.chat.unavailable,
+  rateLimited: dict.chat.rateLimited,
+  captcha: dict.chat.captcha,
   placeholder: dict.chat.placeholder,
   send: dict.chat.send,
   suggestionsLabel: dict.chat.suggestionsLabel,
@@ -74,10 +79,15 @@ const labels = {
 
       <h1 class="chat-page__title" id="chat-title">{dict.chat.title}</h1>
 
-      {/* Indicador de modo simulado: hasta que haya modelo real, se dice. */}
+      {/*
+        ANTES: «Mode simulat — les respostes són una simulació». Ya no lo es:
+        el chat llama a `/api/chat`. Se mantiene el aviso porque sigue siendo
+        honesto decir DE QUÉ responde: solo del contenido publicado en esta web,
+        y con una persona revisando lo que se publica.
+      */}
       <p class="sim-note">
-        <span class="sim-note__tag">{dict.chat.modeSimulated}</span>
-        <span class="sim-note__hint">{dict.chat.modeSimulatedHint}</span>
+        <span class="sim-note__tag">{dict.chat.modeRealTag}</span>
+        <span class="sim-note__hint">{dict.chat.modeRealHint}</span>
       </p>
 
       {/* ── HILO ──────────────────────────────────────────────────────────── */}
@@ -117,6 +127,13 @@ const labels = {
           data-chat-input
         />
         <button class="btn btn--solid composer__send" type="submit">{dict.chat.send}</button>
+        {/*
+          Turnstile DENTRO del formulario: el token tiene que existir cuando se
+          envía. Tamaño compacto para no romper la fila del compositor en móvil.
+        */}
+        <div class="composer__turnstile">
+          <Turnstile size="compact" />
+        </div>
       </form>
 
       <p class="chat-page__disc">{dict.chat.disclaimer}</p>
@@ -133,11 +150,11 @@ const labels = {
   /**
    * ISLA DEL CHAT.
    *
-   * El proveedor simulado se importa aquí (no en el servidor) porque responde
-   * en cliente sin red. El día que haya API, se cambia `createSimulatedProvider`
-   * por `createApiProvider` y el resto del archivo no cambia.
+   * El proveedor REAL se importa aquí (no en el servidor): el navegador llama a
+   * `/api/chat` y el servidor decide guardarraíles, cuota y PII. Este archivo
+   * solo pinta lo que recibe.
    */
-  import { createSimulatedProvider } from '../../lib/chat/simulated';
+  import { createApiChatProvider } from '../../lib/forms/real-services';
   import type { ChatMessage } from '../../lib/chat/providers';
 
   const thread = document.querySelector<HTMLElement>('[data-thread]');
@@ -149,6 +166,10 @@ const labels = {
     guardLegal: string;
     guardScope: string;
     emptyInput: string;
+    /* Textos de error del backend. Llegan en el mismo JSON que el contexto. */
+    unavailable: string;
+    rateLimited: string;
+    captcha: string;
     lastStatement: string | null;
     lastStatementRef: string | null;
     nextDate: string | null;
@@ -157,7 +178,24 @@ const labels = {
   }
   const context: Ctx = JSON.parse(document.getElementById('chat-context')?.textContent ?? '{}');
 
-  const provider = createSimulatedProvider(context);
+  /*
+   * PROVEEDOR REAL. Antes era `createSimulatedProvider`: respuestas
+   * pregrabadas por tabla de intenciones. Funcionaba como demostración y hacía
+   * creer que había un modelo detrás. El simulado sigue en
+   * `lib/chat/simulated.ts` para las pruebas y para la demo estática.
+   *
+   * LOS GUARDARRAÍLES YA NO SE DECIDEN AQUÍ: los aplica `/api/chat` en el
+   * servidor. Si se decidieran en el navegador, bastaría con desactivar
+   * JavaScript o fabricar la petición a mano para saltárselos.
+   */
+  const provider = createApiChatProvider({
+    hints: {
+      emptyInput: context.emptyInput,
+      unavailable: context.unavailable,
+      rateLimited: context.rateLimited,
+      captcha: context.captcha,
+    },
+  });
   const history: ChatMessage[] = [];
 
   function append(role: 'user' | 'assistant', text: string): void {

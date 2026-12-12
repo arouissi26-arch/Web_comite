@@ -1,0 +1,65 @@
+# Genera los PDF de los comunicados, en CA y ES, y los commitea.
+#
+# FILTRO POSITIVO, NO `paths-ignore`
+# `paths-ignore` deja de funcionar en cuanto se añade un tipo de archivo que no
+# estaba previsto: el workflow se ejecuta en cada push y regenera PDF que nadie
+# ha tocado. Con `paths:` solo se ejecuta cuando cambia un comunicado.
+#
+# POR QUÉ NO LLEVA [skip ci]
+# El commit de los PDF debe disparar el deploy de Pages. Si se marcara
+# `[skip ci]`, el PDF nuevo no llegaría nunca a producción y el enlace del
+# correo daría 404.
+#
+# SIN `force`: si la rama se movió mientras se generaban los PDF, el push falla
+# y se resuelve a mano. Pisar commits ajenos por comodidad no es una opción.
+name: Generar PDF de comunicados
+
+on:
+  push:
+    branches: [main]
+    # Filtro POSITIVO: solo estos archivos disparan el workflow.
+    paths:
+      - 'src/content/comunicats/**.md'
+      - '.github/workflows/generate-pdfs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-pdfs
+  cancel-in-progress: false
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Instalar Chromium de Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Generar PDF (A4, media print, CA y ES)
+        run: node --experimental-strip-types --no-warnings scripts/generate-pdfs.mts
+
+      - name: Commit de los PDF
+        run: |
+          git config user.name "ccv-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add public/pdf
+          if git diff --cached --quiet; then
+            echo "Sin cambios en los PDF."
+            exit 0
+          fi
+          # SIN [skip ci]: este commit debe disparar el deploy de Pages.
+          git commit -m "pdf: regenera los comunicados publicados"
+          # SIN --force: si la rama se movió, GitHub lo rechaza y se ve.
+          git push

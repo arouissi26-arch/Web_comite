@@ -1,0 +1,62 @@
+# Detector de convocatorias del Sindicat.
+#
+# QUÉ HACE
+# Cada 2 horas mira las fuentes públicas del Sindicat. Si hay una URL nueva
+# (deduplicada por hash), avisa a la comisión. NO publica nada: los borradores
+# se aprueban a mano.
+#
+# SOLO GROQ
+# Este workflow no tiene DEEPSEEK_API_KEY, ni la pide. Si alguien añadiera el
+# secreto al repositorio, el workflow seguiría sin usarlo: no hay ninguna
+# referencia. El redactor con DeepSeek se ejecuta solo desde el panel, bajo
+# demanda y con presupuesto.
+#
+# POR QUÉ NO HAY UN CRON EN CADA MINUTO
+# El mínimo real de GitHub Actions es 5 minutos, y en la práctica los crons se
+# retrasan varios minutos bajo carga. Cada 2 horas es lo que hace que el aviso
+# llegue a tiempo sin agotar la cuota de minutos gratis.
+name: Detector del Sindicat
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+# Solo lectura de contenidos: este workflow no escribe en el repositorio.
+permissions:
+  contents: read
+
+concurrency:
+  group: sindicat-detector
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Buscar convocatorias nuevas
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          SOURCE_ALLOWED_HOSTS: ${{ vars.SOURCE_ALLOWED_HOSTS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALLOWED_USER_IDS: ${{ vars.TELEGRAM_ALLOWED_USER_IDS }}
+        run: node --experimental-strip-types --no-warnings scripts/detect-sindicat.mts
+
+      - name: Avisar del resultado
+        if: failure()
+        # Sin la sintaxis ::warning:: (rompe el parser YAML del linter); el
+        # fallo del step ya deja el workflow en rojo.
+        run: 'echo "El detector fallo. Revisa los logs: fuente caida o cuota de Groq."'

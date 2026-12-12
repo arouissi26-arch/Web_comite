@@ -49,4 +49,11 @@ jobs:
         env:
           ALLOW_EXAMPLES: '1'
 
+      # La CSP con hashes se regenera al final del build, pero se comprueba
+      # aquí de forma explícita: si alguien añade un script inline y la CSP
+      # se queda atrás, los scripts se bloquean en producción y solo se ve en
+      # la consola del navegador. Mejor que falle el CI.
+      - name: CSP coincide con el build
+        run: npx vitest run src/lib/server/csp.test.ts
+
       # El presupuesto de JS/CSS ya corre dentro de `npm run build`.

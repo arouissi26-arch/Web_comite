@@ -12,6 +12,7 @@
  */
 import PageLayout from '../../layouts/PageLayout.astro';
 import { useTranslations } from '../../i18n';
+import Turnstile from '../Turnstile.astro';
 
 interface Props {
   locale: 'ca' | 'es';
@@ -116,6 +117,11 @@ const labels = {
                 required
                 aria-describedby="sub-email-err"
               />
+              {/*
+                Turnstile va JUSTO ANTES del botón: el usuario lo ve al ir a
+                enviar, y el token ya está generado cuando pulsa.
+              */}
+              <Turnstile class="sub__turnstile" />
               <button class="btn btn--solid sub__btn" type="submit" data-sub-submit>
                 {dict.subscribe.submit}
               </button>
@@ -146,7 +152,7 @@ const labels = {
 <script type="application/json" id="sub-labels" set:html={JSON.stringify(labels)} />
 
 <script>
-  import { createMockSubscriptionService } from '../../lib/forms/services';
+  import { createSubscriptionService } from '../../lib/forms/real-services';
   import type { SubscriptionState } from '../../lib/forms/services';
 
   interface SubLabels {
@@ -160,7 +166,13 @@ const labels = {
   const labels = JSON.parse(
     document.getElementById('sub-labels')?.textContent ?? '{}',
   ) as SubLabels;
-  const service = createMockSubscriptionService();
+  /*
+   * SERVICIO REAL. Antes era el mock: el formulario se veía bien y no enviaba
+   * nada (nadie se suscribía y nadie se enteraba). El mock sigue existiendo en
+   * `lib/forms/services.ts` para las pruebas de UI, pero el sitio publicado usa
+   * este.
+   */
+  const service = createSubscriptionService();
   const form = document.querySelector<HTMLFormElement>('[data-sub-form]');
   const status = document.querySelector<HTMLElement>('[data-sub-status]');
   const emailErr = document.querySelector<HTMLElement>('[data-err]');

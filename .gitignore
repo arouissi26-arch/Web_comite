@@ -4,3 +4,9 @@ dist/
 .tmp-shot/
 .DS_Store
 *.log
+
+# Backups locales de main (no van al repo)
+backups/
+
+# Salida del adaptador de Vercel
+.vercel/

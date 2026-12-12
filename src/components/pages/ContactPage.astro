@@ -14,6 +14,7 @@
  */
 import PageLayout from '../../layouts/PageLayout.astro';
 import { useTranslations } from '../../i18n';
+import Turnstile from '../Turnstile.astro';
 import { CONTACT_EMAIL } from '../../lib/site';
 
 interface Props {
@@ -37,6 +38,10 @@ const labels = {
   sending: dict.contact.sending,
   sent: dict.contact.sent,
   sendError: dict.contact.sendError,
+  captcha: dict.contact.captcha,
+  rate: dict.contact.rate,
+  unavailable: dict.contact.unavailable,
+  network: dict.contact.network,
   errorsTitle: dict.contact.formTitle,
 };
 ---
@@ -155,6 +160,7 @@ const labels = {
             <p class="form__err" id="f-consent-err" data-err-for="consent" hidden></p>
           </div>
 
+          <Turnstile class="form__turnstile" />
           <button class="btn btn--solid form__submit" type="submit" data-submit>
             {dict.contact.submit}
           </button>
@@ -172,10 +178,12 @@ const labels = {
   /**
    * Formulario de contacto — validación accesible + servicio mock.
    *
-   * Nada se envía fuera del navegador. El servicio mock devuelve los mismos
-   * errores que devolvería el backend, para que los estados sean reales.
+   * El servicio REAL llama a `/api/contact`. Los textos de error por código
+   * llegan del diccionario: el servidor manda códigos, no frases, para que la
+   * página en castellano no muestre un error en catalán.
    */
-  import { createMockContactService } from '../../lib/forms/services';
+  import { createApiContactService } from '../../lib/forms/real-services';
+  import { errorKey } from '../../lib/forms/http';
 
   interface Labels {
     required: string;
@@ -185,10 +193,35 @@ const labels = {
     sent: string;
     sendError: string;
     errorsTitle: string;
+    captcha: string;
+    rate: string;
+    unavailable: string;
+    network: string;
   }
 
   const labels: Labels = JSON.parse(document.getElementById('contact-labels')?.textContent ?? '{}');
-  const service = createMockContactService();
+  /*
+   * SERVICIO REAL. Antes era el mock, que no sacaba nada del navegador: el
+   * formulario decía «enviado» y ningún mensaje llegaba al centro. El mock
+   * sigue en `lib/forms/services.ts` para las pruebas de UI.
+   */
+  const service = createApiContactService();
+
+  /** Mensaje para los fallos que NO son de un campo concreto. */
+  function errorText(key: string): string {
+    switch (key) {
+      case 'captcha':
+        return labels.captcha ?? labels.sendError;
+      case 'rate':
+        return labels.rate ?? labels.sendError;
+      case 'unavailable':
+        return labels.unavailable ?? labels.sendError;
+      case 'network':
+        return labels.network ?? labels.sendError;
+      default:
+        return labels.sendError;
+    }
+  }
   const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
   const errorBox = document.querySelector<HTMLElement>('[data-errors]');
   const status = document.querySelector<HTMLElement>('[data-status]');
@@ -265,7 +298,17 @@ const labels = {
       if (result.errors) {
         for (const [field, code] of Object.entries(result.errors)) showFieldError(field, code);
       }
-      if (status) status.textContent = labels.sendError;
+      /*
+       * ANTES: cualquier fallo decía «no se ha podido enviar», sin más. Si el
+       * problema era el captcha o el límite de envíos, el usuario reintentaba
+       * en bucle sin entender nada. Ahora se distingue.
+       */
+      if (status) {
+        status.textContent =
+          result.message && result.message !== 'invalid_input'
+            ? errorText(errorKey(result.message))
+            : labels.sendError;
+      }
     }
   });
 </script>

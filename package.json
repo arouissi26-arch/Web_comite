@@ -5,8 +5,8 @@
   "private": true,
   "scripts": {
     "dev": "astro dev --host 0.0.0.0",
-    "prebuild": "node scripts/prepare-contrast.mjs && node scripts/check-og.mjs",
-    "build": "astro build && node scripts/robots.mjs && node scripts/sitemap.mjs && node scripts/check-budget.mjs",
+    "prebuild": "node scripts/migrations-inline.mjs && node scripts/prepare-contrast.mjs && node scripts/check-og.mjs",
+    "build": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts && astro build && node scripts/static-out.mjs && node scripts/robots.mjs && node scripts/sitemap.mjs && node scripts/check-budget.mjs && node scripts/csp-hashes.mjs",
     "preview": "astro preview --host 0.0.0.0",
     "check:tokens": "node scripts/check-tokens.mjs",
     "check": "astro check",
@@ -15,11 +15,18 @@
     "verify": "npm run check:tokens && npm run check && npm run lint && npm run build",
     "render:og": "node scripts/render-og.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:migrate": "node --experimental-strip-types scripts/db-migrate.mts",
+    "admin:hash": "node scripts/admin-hash.mjs",
+    "typecheck": "astro check",
+    "build:index": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts",
+    "check:csp": "node scripts/csp-hashes.mjs --check"
   },
   "dependencies": {
+    "@astrojs/vercel": "^12.0.1",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
+    "@libsql/client": "^0.18.0",
     "astro": "^7.3.7",
     "leaflet": "^1.9.4"
   },
@@ -32,6 +39,7 @@
     "eslint": "^10.16.0",
     "eslint-plugin-astro": "^3.2.3",
     "globals": "^17.15.0",
+    "playwright": "^1.66.0",
     "prettier": "^3.6.2",
     "prettier-plugin-astro": "^0.14.1",
     "tsx": "^4.20.6",
