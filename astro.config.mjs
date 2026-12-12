@@ -33,7 +33,53 @@ import vercel from '@astrojs/vercel';
  * las rutas absolutas (/fonts, /ca/…) darían 404. En producción real se deja
  * vacía y no cambia nada.
  */
-const SITE_URL = process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org';
+/**
+ * URL DEL SITIO, A PRUEBA DE VALORES MALOS.
+ *
+ * Antes: `process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org'`.
+ * Eso parecía razonable y rompía el build en Vercel con «! Invalid URL»,
+ * porque `??` sólo cae al valor por defecto si la variable NO EXISTE. En
+ * Vercel se crea la variable y se deja vacía (o se escribe sin `https://`):
+ * `''` y `'miweb.vercel.app'` llegan tal cual a Astro, que no puede parsearlas.
+ *
+ * Ahora se valida: si no es una URL completa, se usa el marcador de siempre y
+ * se avisa en el log. El build sigue adelante — una web con canonical de
+ * ejemplo es un problema, pero un despliegue que no existe es peor y tapa
+ * todos los demás.
+ */
+function urlDelSitio() {
+  const crudo = (process.env.PUBLIC_SITE_URL ?? '').trim();
+  if (crudo === '') {
+    console.warn(
+      '[config] PUBLIC_SITE_URL está vacía o no existe: el sitio se construye con ' +
+        'https://ccv.example.org. Los enlaces del correo NO funcionarán hasta que la pongas.',
+    );
+    return 'https://ccv.example.org';
+  }
+  try {
+    const u = new URL(crudo);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('protocolo');
+    return u.origin;
+  } catch {
+    const conHttps = `https://${crudo.replace(/\/+$/, '')}`;
+    try {
+      new URL(conHttps);
+      console.warn(
+        `[config] PUBLIC_SITE_URL no tiene protocolo («${crudo}»): se usa ${conHttps}. ` +
+          'Corrígela en Vercel para no depender de esto.',
+      );
+      return conHttps;
+    } catch {
+      console.warn(
+        `[config] PUBLIC_SITE_URL no es una URL («${crudo}»): se construye con ` +
+          'https://ccv.example.org. Revísala en Vercel.',
+      );
+      return 'https://ccv.example.org';
+    }
+  }
+}
+
+const SITE_URL = urlDelSitio();
 /* Astro espera `base` con barra final («/» o «/Web_comite/»). */
 const BASE_PATH = `${(process.env.BASE_PATH ?? '').replace(/\/+$/, '')}/`;
 
