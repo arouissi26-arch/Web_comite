@@ -216,3 +216,47 @@ Y arriba del todo, el resumen: «Faltan 2 de las 9 imprescindibles».
 > Mientras `cefa.cat` no esté comprado, la web seguirá funcionando en su dirección
 > de Vercel. Lo único que no funcionará son los enlaces del correo, porque el
 > correo tampoco está configurado todavía.
+
+---
+
+## 6. ¿Se puede usar Brevo con un correo personal de mientras? **No.**
+
+Comprobado en la documentación oficial de Brevo, no de memoria.
+
+Desde febrero de 2024, Gmail y Yahoo exigen que quien manda correo **sea dueño
+del dominio** desde el que manda. Brevo lo aplica así:
+
+- **No se puede autenticar un dominio gratuito** (`@gmail.com`, `@hotmail.com`,
+  `@outlook.com`, `@icloud.com`…). Su propia ayuda dice: _«Domains from free
+  email services cannot be authenticated. If you don't have your own domain
+  yet, you will need to purchase one.»_
+- Si pones un Gmail como remitente, **Brevo lo sustituye por una dirección
+  suya**: `algo@5000001.brevosend.com` (o `…t-sender-sib.com` para correos de
+  cuenta). Los correos **sí salen**, pero llegan con un remitente que nadie
+  reconoce — y eso es justo lo que hace que acaben en spam.
+- Brevo hace esa sustitución **siempre**, aunque solo escribas a gente que no
+  usa Gmail.
+
+### Traducido a tu caso
+
+| Opción                                    | ¿Funciona?                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `cefa.comite@gmail.com` como remitente    | **No bien.** Los correos salen con otro remitente y se van a spam con frecuencia |
+| Comprar `cefa.cat` y verificar el dominio | **Sí.** Es el camino correcto                                                    |
+| Esperar y no mandar correos todavía       | **Sí.** La web funciona; solo no envía correo                                    |
+
+**Lo único que cambia la situación es el dominio.** No hay truco de
+configuración que lo evite: la regla es de Gmail, no de Brevo.
+
+### Mientras tanto, ¿qué se puede hacer?
+
+Nada que ver con Brevo, pero sí útil: el formulario de contacto puede seguir
+**funcionando sin correo**. Basta con poner en `CEFA_CONTACT_INBOX_EMAIL` un
+buzón que exista de verdad (por ejemplo, uno de Gmail que ya uses para el
+centro) y en `BREVO_SENDER_EMAIL` **el dominio verificado cuando lo tengas**.
+El formulario **recibe** los mensajes a través de Brevo; la respuesta que se
+quiera dar, se da a mano.
+
+> **Resumen honesto:** Brevo no está «medio configurable». Está **bloqueado**
+> hasta comprar `cefa.cat`. Y la web ya lo dice sola: en la página de
+> configuración esas variables salen como «no es un fallo todavía».
