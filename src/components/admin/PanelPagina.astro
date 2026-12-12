@@ -63,19 +63,15 @@ const skinValida: Skin = (['admin-1', 'admin-2', 'admin-3', 'admin-4'] as const)
 const indiceActiva = SECCIONES_PANEL.findIndex((s) => s.id === activa);
 
 /*
- * Las propuestas se pueden abrir en cualquier página: la ruta de esta sección
- * con el sufijo del diseño, para poder comparar de lado a lado sin volver al
- * índice. `admin-1` es la ruta limpia (sin sufijo), que es la de todos los días.
- */
-const rutaConSkin = (s: Skin): string => {
-  const base = SECCIONES_PANEL.find((x) => x.id === activa)?.ruta ?? '/ca/admin/';
-  return s === 'admin-1' ? base : `${base}?disseny=${s.slice(-1)}`;
-};
-
-/*
- * El enlace del menú conserva la propuesta activa: si estás mirando la 3 y
- * saltas a otra sección, sigues en la 3. Si no, comparar diseños obligaría a
- * volver a elegir en cada salto.
+ * EL SELECTOR DE PROPUESTAS YA NO ESTÁ, PERO LOS DISEÑOS SIGUEN EXISTIENDO.
+ *
+ * El usuario pidió entrar y ver directamente la propuesta 1, sin elegir nada.
+ * Se quita el «Proposta: 1 2 3 4» de la pantalla. Las propuestas 2, 3 y 4
+ * siguen vivas y se pueden mirar escribiendo `?disseny=2` en la dirección:
+ * no molestan a nadie y borrarlas sería tirar trabajo que ya está hecho.
+ *
+ * Por eso el enlace del menú sigue respetando el `?disseny=` de la dirección:
+ * si alguien está mirando la 3 y salta de sección, no vuelve a la 1 sin querer.
  */
 const enlaceSeccion = (sec: SeccionPanel): string =>
   skinValida === 'admin-1' ? sec.ruta : `${sec.ruta}?disseny=${skinValida.slice(-1)}`;
@@ -96,21 +92,17 @@ const enlaceSeccion = (sec: SeccionPanel): string =>
       <p class="adm-who">{quien}</p>
     </div>
 
-    <nav class="adm-skins" aria-label="Propostes de disseny">
-      <span class="adm-skins__label">Proposta:</span>
-      {
-        (['admin-1', 'admin-2', 'admin-3', 'admin-4'] as const).map((s, i) => (
-          <a
-            href={rutaConSkin(s)}
-            class:list={['adm-skins__opt', { 'is-on': s === skinValida }]}
-            aria-current={s === skinValida ? 'page' : undefined}
-          >
-            {i + 1}
-          </a>
-        ))
-      }
-      <a class="adm-skins__back" href="/ca/admin/"> Tornar a l’índex </a>
-    </nav>
+    {
+      /*
+      FUERA EL SELECTOR DE PROPUESTAS.
+      El usuario pidió entrar y ver directamente la propuesta 1, sin tener que
+      elegir nada. Se quita el «Proposta: 1 2 3 4» de todas las páginas; queda
+      solo el enlace al índice, que sí tiene sentido para volver.
+    */
+    }
+    <p class="adm-backlink">
+      <a href="/ca/admin/">← Tornar a l’índex</a>
+    </p>
 
     <div class="adm-body">
       {
@@ -168,6 +160,123 @@ const enlaceSeccion = (sec: SeccionPanel): string =>
    * cambian) y con tres clases donde hace falta ganar al panel base.
    */
 
+  /*
+   * FORMULARIOS DEL PANEL: campos, etiquetas y controles.
+   *
+   * Estaban SOLO en el `<style>` de `admin.astro`, así que las páginas que usan
+   * este armazón (membres, sessions, config…) pintaban los formularios sin
+   * `display: grid`: la etiqueta, el campo y el botón se colocaban en línea y
+   * se salían de su columna. Se veía en «Afegir membre», donde «Correu» caía
+   * debajo del campo de al lado. Se definen aquí, una vez, para todo el panel.
+   */
+  .adm-field {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .adm-label {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    color: var(--ink);
+  }
+
+  .adm-input,
+  .adm-select {
+    font: inherit;
+    font-size: var(--step--1);
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper);
+    color: var(--ink);
+    border: var(--hairline) solid var(--ink);
+    width: 100%;
+  }
+
+  .adm-form {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 30rem;
+  }
+
+  .adm-form--inline {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  /*
+   * TABLAS DEL PANEL.
+   * Mismo motivo que los campos del formulario: vivían solo en `admin.astro`,
+   * y en la página de miembros el botón «Donar de baixa» se salía de su celda
+   * y se solapaba con la fila de al lado. Aquí valen para todo el panel.
+   */
+  .adm-table-wrap {
+    overflow-x: auto;
+    margin-block: var(--space-3);
+    border-block: var(--rule) solid var(--ink);
+  }
+
+  .adm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+  }
+
+  .adm-table caption {
+    text-align: start;
+    font-size: var(--step--1);
+    color: var(--ink-mute);
+    padding-block-end: var(--space-2);
+  }
+
+  .adm-table th {
+    text-align: start;
+    font-weight: var(--wght-bold);
+    font-size: var(--step--1);
+    padding: var(--space-2);
+    border-block-end: var(--rule) solid var(--ink);
+    white-space: nowrap;
+  }
+
+  .adm-table td {
+    padding: var(--space-2);
+    border-block-end: var(--hairline) solid var(--ink-mute);
+    vertical-align: top;
+  }
+
+  .adm-table tr:last-child td {
+    border-block-end: none;
+  }
+
+  /* El correo, sin partirse: la tabla ya tiene scroll propio. */
+  .adm-table .adm-mono {
+    min-inline-size: 18em;
+    white-space: nowrap;
+  }
+
+  .adm-table .adm-num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /*
+   * EL BOTÓN NO SE SALE DE SU CELDA.
+   * `width: 100%` (que sí quiero en los campos del formulario de alta) hacía
+   * que «Donar de baixa» desbordara la última columna. En la tabla, el botón va
+   * a su tamaño natural.
+   */
+  .adm-table .adm-btn {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  /* El bloque de alta respira respecto a la tabla de arriba. */
+  .adm-seed {
+    margin-block-start: var(--space-6);
+  }
+
   /* La sección en la que estás, marcada. */
   .adm-nav a.is-here {
     font-weight: 700;
@@ -176,48 +285,23 @@ const enlaceSeccion = (sec: SeccionPanel): string =>
   }
 
   /* ── Selector de propuesta de diseño ─────────────────────────────────── */
-  .adm-skins {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    margin-block-end: var(--space-4);
-    padding: var(--space-2) var(--space-3);
-    border: var(--rule) solid var(--ink);
-    background: var(--paper-sunk);
+  /*
+   * Enlace de vuelta al índice. Antes aquí estaba el selector «Proposta: 1 2 3
+   * 4», que ya no existe: se entra directo a la propuesta 1.
+   */
+  .adm-backlink {
+    margin-block: 0 var(--space-3);
     font-family: var(--font-ui);
-    font-size: 1rem;
+    font-size: var(--step--1);
   }
 
-  .adm-skins__label {
-    font-weight: 700;
-    margin-inline-end: var(--space-2);
+  .adm-backlink a {
+    color: var(--ink-mute);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
-  .adm-skins__opt {
-    display: inline-grid;
-    place-items: center;
-    inline-size: 2rem;
-    block-size: 2rem;
-    border: var(--rule) solid var(--ink);
-    text-decoration: none;
-    font-weight: 700;
-    color: var(--ink);
-    background: var(--paper);
-  }
-
-  .adm-skins__opt:hover {
-    background: var(--mark);
-  }
-
-  .adm-skins__opt.is-on {
-    background: var(--ink);
-    color: var(--mark);
-  }
-
-  .adm-skins__back {
-    margin-inline-start: auto;
-    font-size: 0.9375rem;
+  .adm-backlink a:hover {
     color: var(--ink);
   }
 
@@ -248,24 +332,6 @@ const enlaceSeccion = (sec: SeccionPanel): string =>
     font-family: var(--font-ui);
     font-size: 1rem;
     color: var(--ink-soft);
-  }
-
-  /* El rótulo de la propuesta, en el modo oscuro, sobre fondo claro. */
-  .adm.adm--4.adm--4 .adm-skins,
-  .adm.adm--4.adm--4 .adm-skins__label,
-  .adm.adm--4.adm--4 .adm-skins__back {
-    color: var(--n-paper);
-  }
-
-  .adm.adm--4.adm--4 .adm-skins__opt {
-    color: var(--n-paper);
-    border-color: var(--n-paper);
-    background: var(--paper);
-  }
-
-  .adm.adm--4.adm--4 .adm-skins__opt.is-on {
-    background: var(--n-paper);
-    color: var(--mark);
   }
 
   /* El menú lateral, con la misma separación de número que en el índice. */

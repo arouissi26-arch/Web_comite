@@ -28,7 +28,13 @@ export type RateLimitScope =
   | 'confirm'
   | 'admin_login'
   /** Pedir un enlace de entrada: limita el envío de correos. */
-  | 'admin_link';
+  | 'admin_link'
+  /**
+   * Crear la cuenta de propietario (solo la primera vez). Va aparte de
+   * `admin_login` para que probar la contraseña no gaste el cupo del alta ni al
+   * revés: son dos acciones distintas y se limitan por separado.
+   */
+  | 'admin_owner_signup';
 
 export interface RateLimitResult {
   readonly allowed: boolean;

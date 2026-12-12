@@ -12,7 +12,13 @@ const datos = await cargarPanel(Astro.cookies);
 const denegado = guardiaDeAcceso(datos);
 if (denegado) return denegado;
 
-const memberState = Astro.url.searchParams.get('member');
+/*
+ * EL PARÁMETRO ES `members`, EN PLURAL. Estaba en singular y el endpoint
+ * redirigía con `?members=...`: la acción se hacía bien (el miembro se añadía o
+ * se daba de baja), pero el aviso no salía NUNCA porque la página buscaba otro
+ * nombre. Quien lo usaba veía la lista cambiar sin explicación.
+ */
+const memberState = Astro.url.searchParams.get('members');
 const quien = datos.me
   ? `Has entrat com a ${datos.me.name}.`
   : 'Has entrat amb la contrasenya d’emergència.';

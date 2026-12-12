@@ -108,7 +108,7 @@ describe('admin_sessions coincide con lo que el código consulta', () => {
   });
 });
 
-describe('committee_members: identidad por correo, sin contraseñas', () => {
+describe('committee_members: identidad por correo, con contraseña opcional', () => {
   it('el correo es único y hay nombre y rol', async () => {
     const cols = await columnas('committee_members');
     for (const c of ['id', 'email', 'name', 'role', 'revoked_at']) {
@@ -116,10 +116,40 @@ describe('committee_members: identidad por correo, sin contraseñas', () => {
     }
   });
 
-  it('no hay NINGUNA columna de contraseña (se entra por magic link)', async () => {
+  /*
+   * ESTE TEST CAMBIÓ, Y EL CAMBIO ES DELIBERADO.
+   *
+   * Antes exigía que NO hubiera ninguna columna de contraseña: todo el mundo
+   * entraba por magic link. Eso dejaba fuera al dueño de la web, que no tiene
+   * correo (el dominio no está comprado) y no usa terminal: no podía entrar
+   * nunca, y la contraseña de emergencia lo dejaba dentro SIN NOMBRE, con lo
+   * que no podía aprobar comunicados.
+   *
+   * Ahora `password_hash` existe, pero SOLO se usa en la cuenta de propietario.
+   * Las garantías que importaban siguen en pie:
+   *   · nunca se guarda la contraseña en claro (solo el hash scrypt);
+   *   · el resto de cuentas puede dejarla NULL y entrar por enlace;
+   *   · revocar (`revoked_at`) sigue mandando sobre todo.
+   */
+  it('la contraseña es OPCIONAL y solo para la cuenta de propietario', async () => {
     const cols = await columnas('committee_members');
-    for (const c of ['password', 'password_hash', 'passwd', 'hash']) {
-      expect(cols).not.toContain(c);
+    expect(cols).toContain('password_hash');
+    /* Un miembro normal se crea sin contraseña: la columna acepta NULL. */
+    await db.execute({
+      sql: 'INSERT INTO committee_members (id, email, name, created_at) VALUES (?, ?, ?, ?)',
+      args: ['sin-pass', 'normal@example.org', 'Miembro Normal', new Date().toISOString()],
+    });
+    const r = await db.execute({
+      sql: 'SELECT password_hash FROM committee_members WHERE id = ?',
+      args: ['sin-pass'],
+    });
+    expect(r.rows[0]?.['password_hash']).toBeNull();
+  });
+
+  it('no se guarda ninguna contraseña EN CLARO', async () => {
+    const cols = await columnas('committee_members');
+    for (const c of ['password', 'passwd', 'contrasena', 'contrasenya']) {
+      expect(cols, `no debe existir la columna ${c}`).not.toContain(c);
     }
   });
 

@@ -46,9 +46,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   if (!session.ok)
     return new Response(null, { status: 401, headers: { 'cache-control': 'no-store' } });
 
-  if (!session.memberId) return redirect('/ca/admin/?members=no_member');
+  if (!session.memberId) return redirect('/ca/admin/membres/?members=no_member');
   const actor = await findMemberById(db, session.memberId);
-  if (!actor || actor.role !== 'admin') return redirect('/ca/admin/?members=not_admin');
+  if (!actor || actor.role !== 'admin') return redirect('/ca/admin/membres/?members=not_admin');
 
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
@@ -99,7 +99,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   if (parsed.data.action === 'add') {
     const name = parsed.data.name ?? '';
     const email = normalizeEmail(parsed.data.email ?? '');
-    if (name.length < 2 || !email.includes('@')) return redirect('/ca/admin/?members=invalid');
+    if (name.length < 2 || !email.includes('@'))
+      return redirect('/ca/admin/membres/?members=invalid');
 
     /* Un miembro que se fue y vuelve: se REACTIVA en vez de duplicarse. Si no,
        el UNIQUE del correo daría error y el panel no sabría explicarlo. */
@@ -110,13 +111,13 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     if (existing.rows.length > 0) {
       const row = existing.rows[0];
       if (row?.['revoked_at'] === null || row?.['revoked_at'] === undefined) {
-        return redirect('/ca/admin/?members=exists');
+        return redirect('/ca/admin/membres/?members=exists');
       }
       await db.execute({
         sql: 'UPDATE committee_members SET revoked_at = NULL, name = ?, role = ? WHERE email = ?',
         args: [name, parsed.data.role ?? 'member', email],
       });
-      return redirect('/ca/admin/?members=reactivated');
+      return redirect('/ca/admin/membres/?members=reactivated');
     }
 
     /* El id es aleatorio y no reversible: no lleva el correo dentro. */
@@ -126,16 +127,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
             VALUES (?, ?, ?, ?, ?)`,
       args: [id, email, name, parsed.data.role ?? 'member', now],
     });
-    return redirect('/ca/admin/?members=added');
+    return redirect('/ca/admin/membres/?members=added');
   }
 
   const id = parsed.data.id ?? '';
-  if (!id) return redirect('/ca/admin/?members=invalid');
+  if (!id) return redirect('/ca/admin/membres/?members=invalid');
 
   /* NADIE SE REVOCA A SÍ MISMO. Es la forma más fácil de dejar el panel sin
      ningún administrador y tener que entrar a la base a mano. */
   if (parsed.data.action === 'revoke' && id === actor.id) {
-    return redirect('/ca/admin/?members=self');
+    return redirect('/ca/admin/membres/?members=self');
   }
 
   /* Tampoco se puede revocar al último admin: el panel quedaría sin nadie que
@@ -150,7 +151,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
     const n = Number(admins.rows[0]?.['n'] ?? 0);
     if (n <= 1 && objetivo.rows[0]?.['role'] === 'admin') {
-      return redirect('/ca/admin/?members=last_admin');
+      return redirect('/ca/admin/membres/?members=last_admin');
     }
   }
 
@@ -175,7 +176,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   }
 
   return redirect(
-    `/ca/admin/?members=${parsed.data.action === 'revoke' ? 'revoked' : 'reactivated'}`,
+    `/ca/admin/membres/?members=${parsed.data.action === 'revoke' ? 'revoked' : 'reactivated'}`,
   );
 };
 

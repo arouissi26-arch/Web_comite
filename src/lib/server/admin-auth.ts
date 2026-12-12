@@ -396,6 +396,152 @@ export async function hayContrasenaDeEmergencia(db: Db): Promise<boolean> {
   return (await hashDeEmergencia(db)) !== null;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   CUENTA DE PROPIETARIO: NOMBRE + CONTRASEÑA, SIN CORREO
+
+   QUÉ PROBLEMA RESUELVE
+   El dueño de la web no tiene correo todavía (el dominio no está comprado) y no
+   usa terminal. Con magic link no podía entrar nunca; la contraseña de
+   emergencia lo dejaba dentro pero SIN NOMBRE, y una sesión sin nombre no
+   puede aprobar comunicados ni gestionar miembros: nadie sabe quién aprobó.
+
+   Aquí se le da una cuenta de verdad: un miembro del comité con rol `admin`,
+   con nombre (el suyo, que aparece en el registro de aprobaciones) y una
+   contraseña en vez de un correo.
+
+   POR QUÉ NO SE USA UN «CORREO» INVENTADO
+   En este sistema el correo es la identidad y ADEMÁS una dirección pública: se
+   escribe en la pantalla de entrada y cualquiera puede pedir un enlace para
+   ella. Un identificador inventado que se enseñe en público es una puerta que
+   no se puede vigilar. Una contraseña no se enseña y no se puede adivinar.
+
+   LO QUE NO CAMBIA
+   El rol sigue mandando: aunque esta cuenta sea `admin`, el resto de reglas
+   (3 aprobaciones para publicar, registro de quién firma, revocación
+   inmediata) se aplican igual. «Poder» aquí significa gestionar miembros y
+   aprobar, no saltarse la revisión de un comunicado.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** Correo interno de la cuenta de propietario. NO se usa para enviar nada. */
+export const EMAIL_PROPIETARIO = 'propietari@comissio.local';
+
+export interface CuentaPropietario {
+  readonly memberId: string;
+  readonly nombre: string;
+}
+
+/**
+ * ¿Existe ya la cuenta de propietario?
+ * Se busca por el correo interno Y por tener contraseña.
+ */
+export async function cuentaPropietario(db: Db): Promise<CuentaPropietario | null> {
+  try {
+    const res = await db.execute({
+      sql: 'SELECT id, name, password_hash, revoked_at FROM committee_members WHERE email = ?',
+      args: [EMAIL_PROPIETARIO],
+    });
+    const row = res.rows[0];
+    if (!row) return null;
+    if (typeof row['password_hash'] !== 'string' || !row['password_hash']) return null;
+    if (row['revoked_at'] !== null && row['revoked_at'] !== undefined) return null;
+    return { memberId: String(row['id']), nombre: String(row['name']) };
+  } catch {
+    /* Sin la columna (migración pendiente) o sin tabla: no hay cuenta. */
+    return null;
+  }
+}
+
+/**
+ * Crea o ACTUALIZA la cuenta de propietario.
+ *
+ * Idempotente: si ya existe, cambia nombre y contraseña; si no, la crea como
+ * `admin`. Se usa tanto para el primer arranque como para cambiar la
+ * contraseña desde el panel.
+ */
+export async function crearCuentaPropietario(
+  db: Db,
+  nombre: string,
+  contrasena: string,
+): Promise<CuentaPropietario> {
+  const limpio = nombre.trim();
+  if (limpio.length < 2) throw new Error('El nombre ha de tenir com a mínim 2 caràcters.');
+  if (contrasena.length < 12)
+    throw new Error('La contrasenya ha de tenir com a mínim 12 caràcters.');
+
+  const hash = await hashPassword(contrasena);
+  const ahora = new Date().toISOString();
+  const existente = await db.execute({
+    sql: 'SELECT id FROM committee_members WHERE email = ?',
+    args: [EMAIL_PROPIETARIO],
+  });
+  const fila = existente.rows[0];
+
+  if (fila) {
+    await db.execute({
+      sql: `UPDATE committee_members
+            SET name = ?, role = 'admin', password_hash = ?, revoked_at = NULL
+            WHERE email = ?`,
+      args: [limpio, hash, EMAIL_PROPIETARIO],
+    });
+    return { memberId: String(fila['id']), nombre: limpio };
+  }
+
+  const id = randomBytes(16).toString('base64url');
+  await db.execute({
+    sql: `INSERT INTO committee_members (id, email, name, role, created_at, password_hash)
+          VALUES (?, ?, ?, 'admin', ?, ?)`,
+    args: [id, EMAIL_PROPIETARIO, limpio, ahora, hash],
+  });
+  return { memberId: id, nombre: limpio };
+}
+
+/**
+ * Comprueba nombre + contraseña y devuelve la cuenta si coinciden.
+ *
+ * Se compara el NOMBRE también, no solo la contraseña: así la misma contraseña
+ * en otra cuenta no sirve, y el nombre del registro de aprobaciones es el que
+ * la persona escribió al entrar.
+ *
+ * Nunca lanza y nunca distingue entre «no existe» y «contraseña mal» hacia
+ * fuera: las dos cosas devuelven `null`.
+ */
+export async function verificarPropietario(
+  db: Db,
+  nombre: string,
+  contrasena: string,
+): Promise<CuentaPropietario | null> {
+  try {
+    const res = await db.execute({
+      sql: 'SELECT id, name, password_hash, revoked_at FROM committee_members WHERE email = ?',
+      args: [EMAIL_PROPIETARIO],
+    });
+    const row = res.rows[0];
+    if (!row) return null;
+    if (row['revoked_at'] !== null && row['revoked_at'] !== undefined) return null;
+
+    const hash = row['password_hash'];
+    if (typeof hash !== 'string' || !hash) return null;
+
+    const nombreGuardado = String(row['name']);
+    if (normalizarNombre(nombreGuardado) !== normalizarNombre(nombre)) return null;
+
+    /* scrypt en tiempo constante, igual que la contraseña de emergencia. */
+    if (!(await verifyPassword(contrasena, hash))) return null;
+    return { memberId: String(row['id']), nombre: nombreGuardado };
+  } catch {
+    return null;
+  }
+}
+
+/** Para comparar nombres sin que importen mayúsculas ni espacios de más. */
+export function normalizarNombre(n: string): string {
+  return n
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 /** Guarda una contraseña de emergencia nueva (la hashea antes). */
 export async function guardarContrasenaDeEmergencia(db: Db, contrasena: string): Promise<void> {
   const hash = await hashPassword(contrasena);
