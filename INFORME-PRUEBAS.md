@@ -93,6 +93,36 @@ callarse:
 
 ---
 
+## 4-bis. Rediseño de la propuesta 1 (2026-12-12)
+
+La propuesta 1 del panel se ha reestilizado con el lenguaje de la web y de la
+página 404: tipografía display grande y condensada, reglas de tinta, aire y
+numeración 01, 02, 03… en el menú. La barra lateral **sigue siendo
+desplegable** y ahora se queda pegada bajo la cabecera al bajar.
+
+Comprobado en el navegador, no de palabra:
+
+| Comprobación                                     | Resultado                                     |
+| ------------------------------------------------ | --------------------------------------------- |
+| Al entrar, el menú está replegado                | Sí (`open = false`)                           |
+| Se abre al pulsar «Seccions»                     | Sí, 14 enlaces                                |
+| Salta a la sección al pulsar un enlace           | Sí (`#session`)                               |
+| Se vuelve a cerrar                               | Sí                                            |
+| En las propuestas 2, 3 y 4 el menú sigue abierto | Sí                                            |
+| Titulares a tamaño display                       | 40 px, peso 900, Archivo                      |
+| El menú no se esconde al bajar                   | Queda a 74 px, justo bajo la cabecera (74 px) |
+| Modo oscuro (propuesta 4)                        | Fondo `rgb(17, 17, 14)`                       |
+| Las cuatro propuestas cargan                     | Sí, 7 secciones cada una                      |
+
+### Un fallo que costó encontrar
+
+Los titulares del panel se quedaban a 12,84 px aunque la regla que los agranda
+estaba escrita y presente en el HTML. La causa: los estilos del panel base los
+genera Astro con una marca interna (`[data-astro-cid-…]`) que suma peso a la
+regla, así que ganaba la del panel base aunque estuviera antes. Se arregló
+dando una clase más al selector (`.adm.adm--1.adm--1`), sin `!important`.
+Queda explicado en el propio código para que no vuelva a pasar.
+
 ## 5. Lo que NO hemos probado todavía (y por qué)
 
 Esto es lo que pedías: la lista honesta de lo que sigue sin verificar.
