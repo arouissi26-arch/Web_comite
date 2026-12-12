@@ -38,12 +38,20 @@ jobs:
 
       - run: npm ci
 
-      # Los datos marcados `example: true` sólo se publican con permiso
-      # explícito. La demo del instituto vive de ellos: son datos ficticios y
-      # la web lo dice en cada página (aviso de demostración).
+      # SIN `ALLOW_EXAMPLES`.
+      #
+      # Aquí estaba `ALLOW_EXAMPLES: '1'` con el razonamiento de que la demo
+      # vive de datos de ejemplo. Pero esa variable es justo la que publica los
+      # comunicados inventados como si fueran reales, y el guardián de
+      # contenido ahora la rechaza en producción — con razón. Este workflow
+      # llevaba fallando desde ese cambio.
+      #
+      # Ya no hace falta: el corpus de ejemplo construye sin permiso, cada
+      # página lo señala con «DADES D'EXEMPLE» y el sitio sale `noindex`
+      # mientras no haya datos reales. Es justo lo que se quiere en una demo
+      # pública: visible, honesta y fuera de Google.
       - name: Build
         env:
-          ALLOW_EXAMPLES: '1'
           PUBLIC_SITE_URL: https://${{ github.repository_owner }}.github.io
           BASE_PATH: /${{ github.event.repository.name }}
         run: npm run build
