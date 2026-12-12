@@ -99,7 +99,20 @@ Regles estrictes:
 - No inventes requisits, terminis ni procediments del centre.
 - No demanes mai dades personals (nom, correu, telèfon, curs, grup).
 - Respon en l'idioma de la pregunta, en 1–3 frases, sense enumerar si no cal.
-- Si la pregunta conté dades personals, ignora-les: no les repeteixis.`;
+- Si la pregunta conté dades personals, ignora-les: no les repeteixis.
+
+SALUDAR NO ES ESTAR FORA DE LLOC.
+Un «hola», «bon dia», «bones» o «gràcies» a seques NO és una pregunta fora de
+tema: és una salutació, i es respon saludant i dient en una frase què pots fer
+(la vaga, els comunicats, els requisits del centre). No contestis amb la
+negativa d'àmbit a una salutació: sembla que el xat estigui enfadat.
+
+CALCULAR A PARTIR D'UNA DATA SÍ ÉS RESPONDRE.
+Si el CONTEXT diu una data (per exemple, la d'una convocatòria) i et pregunten
+quants dies falten, quina data és o si és aviat, la resposta SURT del CONTEXT
+encara que hagis de fer una resta o comparar amb avui. Posa isAnsweredByContext
+a true i digues la data; pots afegir els dies que falten. El que NO has de fer
+mai és inventar-te una data que no aparegui al CONTEXT.`;
 
 export interface ConversationTurn {
   readonly role: 'user' | 'assistant';
@@ -212,8 +225,8 @@ export const JSON_INSTRUCTION = `Respon NOMÉS amb un objecte JSON, sense text a
 {"answer": string, "isAnsweredByContext": boolean, "isLegitimateSchoolQuestion": boolean, "sourceIds": string[], "anonymizedTopicSummary": string}
 
 - "answer": la resposta, en l'idioma de la pregunta, 1-3 frases.
-- "isAnsweredByContext": true només si la resposta surt LITERALMENT del CONTEXT.
-- "isLegitimateSchoolQuestion": false si la pregunta no tracta del centre, de les vagues o d'aquesta web.
+- "isAnsweredByContext": true si les DADES de la resposta surten del CONTEXT. Una salutació és true. Una data del CONTEXT amb una resta de dies feta per tu TAMBÉ és true: les dades hi són encara que el càlcul el facis tu. És false només quan la informació que et demanen NO apareix al CONTEXT.
+- "isLegitimateSchoolQuestion": false NOMÉS si la pregunta no tracta del centre, de les vagues o d'aquesta web. Una salutació («hola», «bon dia») o un agraïment SÍ és true: no els tractis com una pregunta fora de tema.
 - "sourceIds": només identificadors que apareguin al CONTEXT, amb la forma exacta "coleccio/slug". Si no n'hi ha cap, [].
 - "anonymizedTopicSummary": el tema en 5 paraules com a molt, sense noms ni dades personals.
 No inventis cap identificador. Si no trobes la informació al CONTEXT, posa isAnsweredByContext a false i sourceIds a [].`;
@@ -339,6 +352,8 @@ export async function answerWithModel(opts: AnswerWithModelOptions): Promise<Mod
   const interpreted: AnswerOutcome = interpretAnswer(result.text, {
     lang: opts.lang,
     knownSourceIds: opts.knownSourceIds,
+    /* Sin esto, un «hola» se descarta por no citar ninguna fuente. */
+    mensaje: opts.message,
   });
 
   switch (interpreted.kind) {
@@ -360,6 +375,19 @@ export async function answerWithModel(opts: AnswerWithModelOptions): Promise<Mod
         sourceIds: [],
         answeredByContext: false,
         registrable: true,
+      };
+
+    case 'greeting':
+      /*
+       * Un saludo se muestra tal cual. No cita fuente (no la necesita) y NO se
+       * apunta como duda: no es un hueco de información, es alguien saludando.
+       */
+      return {
+        kind: 'answer',
+        text: interpreted.text,
+        sourceIds: [],
+        answeredByContext: false,
+        registrable: false,
       };
 
     case 'out_of_scope':

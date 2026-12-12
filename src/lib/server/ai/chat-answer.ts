@@ -44,6 +44,11 @@ export type AnswerOutcome =
       readonly kind: 'not_in_context';
       readonly text: string;
     }
+  /** Saludo o agradecimiento: se responde, pero no cita ninguna fuente. */
+  | {
+      readonly kind: 'greeting';
+      readonly text: string;
+    }
   | {
       readonly kind: 'invalid_model_output';
       readonly text: string;
@@ -87,10 +92,38 @@ export function extractJson(raw: string): unknown {
   }
 }
 
+/**
+ * ¿Es un saludo, un agradecimiento o una despedida a secas?
+ *
+ * ── EL FALLO QUE ESTO CORRIGE ─────────────────────────────────────────────
+ * El chat exigía SIEMPRE una fuente citada del índice para responder. A un
+ * «hola» no se le puede citar nada: un saludo no sale de ningún comunicado.
+ * Resultado: el usuario escribía «hola» y recibía «no consta» o el regaño de
+ * ámbito, con la sensación de que el asistente estaba tonto o enfadado.
+ *
+ * Un saludo se reconoce como lo que es y se responde sin fuente. NO es una
+ * puerta abierta: solo pasan estas palabras y nada más. Cualquier pregunta
+ * sigue necesitando su fuente verificada.
+ */
+const SALUDO =
+  /^(hola+|holi+|bon dia|bones|bona tarda|buenas|buenos dias|salut|hey|ei|gràcies|gracies|gracias|mercès|merci|adéu|adeu|adios|hasta luego|fins aviat|fins després)[\s.,!¡?¿]*$/i;
+
+export function esSaludo(texto: string): boolean {
+  /* Se quitan tildes para que «gràcies» y «gracies» cuenten igual. */
+  const limpio = texto
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return SALUDO.test(limpio);
+}
+
 export interface ValidateOptions {
   readonly lang: 'ca' | 'es';
   /** `sourceId` reales. Cualquier otro se descarta. */
   readonly knownSourceIds: ReadonlySet<string>;
+  /** Lo que escribió la persona, para reconocer un saludo. */
+  readonly mensaje?: string;
 }
 
 /**
@@ -123,6 +156,16 @@ export function interpretAnswer(raw: string, opts: ValidateOptions): AnswerOutco
    * no hay forma de comprobarlo. Se trata como no cubierto.
    */
   const verified = data.sourceIds.filter((id) => opts.knownSourceIds.has(id));
+
+  /*
+   * UN SALUDO NO NECESITA FUENTE, porque no afirma nada sobre el centro.
+   * Se comprueba aquí y no antes: si el modelo se ha inventado datos en la
+   * misma respuesta, `isAnsweredByContext` habrá venido a false y no se llega.
+   */
+  if (verified.length === 0 && esSaludo(opts.mensaje ?? '')) {
+    return { kind: 'greeting', text: data.answer };
+  }
+
   if (verified.length === 0) {
     return { kind: 'not_in_context', text: ANSWER_TEXTS.notInContext[opts.lang] };
   }

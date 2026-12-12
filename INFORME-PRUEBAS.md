@@ -176,7 +176,63 @@ comunicado.
 | i quan és?                          | lo mismo (antes: «no consta»)                                            |
 | de què va el comunicat 2            | el comunicat que toca                                                    |
 
-### 3.4 Lo que NO se ha probado del chat
+### 3.4 El cuarto fallo: la IA parecía tonta (2026-12-12, tras la fusión)
+
+Te encontraste esto en la web publicada:
+
+| Escribías                           | Contestaba                                                |
+| ----------------------------------- | --------------------------------------------------------- |
+| «hola»                              | «Només puc respondre sobre la informació publicada…»      |
+| «cuant falta para la siguinte vaga» | «Això no consta a la informació publicada en aquesta web» |
+
+**No era el modelo.** El contexto llegaba perfecto: con la fecha del 11 de marzo
+de 2027. Eran **dos reglas mías**, las dos de más:
+
+1. **Un saludo se trataba como pregunta fuera de tema.** Y encima el código
+   exigía **una fuente citada del índice** para responder. A un «hola» no se le
+   puede citar ningún comunicado, así que se descartaba. Resultado: saludabas y
+   te caía el regaño.
+
+2. **La regla decía que la respuesta tenía que salir «LITERALMENTE» del
+   contexto.** El contexto trae una fecha, no «cuántos días faltan». El modelo,
+   obediente, decía «no consta». Nosotros ya teníamos la fecha y no sabíamos
+   restar.
+
+**Qué se ha hecho.**
+
+- Los saludos («hola», «bon dia», «gràcies», «adéu»…) se reconocen como lo que
+  son y se responden saludando. **Solo la palabra exacta**: «hola, quina vaga?»
+  sigue siendo una pregunta y sigue necesitando su fuente. No es una puerta
+  abierta.
+- El prompt permite **calcular a partir de una fecha del contexto** (días que
+  faltan, si es pronto…) y prohíbe inventarse una fecha que no esté.
+- Se sigue exigiendo **fuente citada** para cualquier afirmación sobre el centro.
+
+**Probado en pantalla, con el código real y un Groq de mentira que obedece al
+prompt** (si el prompt no dejara claro el saludo, fallaría igual que el real):
+
+| Ahora                               | Contesta                                                    |
+| ----------------------------------- | ----------------------------------------------------------- |
+| «hola»                              | «Hola! Puc ajudar-te amb la vaga, els comunicats…»          |
+| «cuant falta para la siguinte vaga» | «La propera convocatòria és el 2027-03-11. Falten 88 dies.» |
+
+### 3.5 ¿Y poner DeepSeek?
+
+**No se puede, y no es criterio mío: está prohibido en el propio proyecto.**
+
+- `CLAUDE.md`, línea 26: «El chat es solo Groq. `ai/chat.ts` no puede importar
+  DeepSeek. Hay un test.»
+- `AGENTS.md`, línea 35: DeepSeek solo puede usarse desde `ai/redactor.ts`, con
+  texto de fuentes públicas. **Prohibido en chat, contacto y detector.**
+- El test `deepseek-isolation.test.ts` cuenta **cada petición de red** durante
+  una respuesta del chat y comprueba que ninguna va a api.deepseek.com. **17
+  pruebas.** Si alguien lo conectara, se pone rojo.
+
+Y el fallo de arriba **no era del modelo**: con el contexto correcto y el prompt
+arreglado, Groq contesta bien. Cambiar de proveedor habría escondido el problema
+sin resolverlo.
+
+### 3.6 Lo que NO se ha probado del chat
 
 La IA de verdad (Groq) **no se ha llamado**: está prohibido en este entorno y
 además la clave anterior está comprometida. Lo que sí está probado es que el
@@ -226,9 +282,9 @@ publica. Ahora mismo:
 | Presupuesto de peso de la web                | ✅ dentro         |
 | Aviso del captcha al construir               | ✅ avisa bien     |
 
-Los **802** incluyen 9 que comprueban el diagnóstico del captcha caso por caso
-y 19 que fijan lo que el chat debe entender (la vaga, los saludos, «¿y
-cuándo?», «¿quién sois?»).
+Los **811** incluyen 9 que comprueban el diagnóstico del captcha caso por caso,
+19 que fijan lo que el chat debe entender (la vaga, los saludos, «¿y cuándo?»,
+«¿quién sois?») y 9 más del saludo y del cálculo de días.
 
 | Comprobación                                      | Resultado                                          |
 | ------------------------------------------------- | -------------------------------------------------- |
@@ -298,7 +354,7 @@ selecciona ni un correo**: el panel solo cuenta.
 | Contraste del modo oscuro           | peor caso 11,5:1 (AA pide 4,5:1)                         |
 | Las cuatro propuestas cargan        | 8 secciones cada una                                     |
 
-`verify` verde · **802 tests** · **17/17 botones** · chat multi-mensaje 3/3.
+`verify` verde · **811 tests** · **17/17 botones** · chat multi-mensaje 3/3.
 
 ## 5. Lo que NO hemos probado todavía (y por qué)
 

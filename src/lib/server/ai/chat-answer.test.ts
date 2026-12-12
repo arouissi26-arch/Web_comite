@@ -7,7 +7,7 @@
  * tal cual salió del proveedor.
  */
 import { describe, expect, it } from 'vitest';
-import { ANSWER_TEXTS, extractJson, interpretAnswer } from './chat-answer';
+import { ANSWER_TEXTS, esSaludo, extractJson, interpretAnswer } from './chat-answer';
 
 const KNOWN = new Set(['comunicats/ccv-2027-001', 'vagues/2027-03-11-exemple']);
 
@@ -143,5 +143,90 @@ describe('validación estricta', () => {
     const ca = interpretAnswer('basura', { lang: 'ca', knownSourceIds: KNOWN });
     const es = interpretAnswer('basura', { lang: 'es', knownSourceIds: KNOWN });
     expect(ca.text).not.toBe(es.text);
+  });
+});
+
+/*
+ * ── EL SALUDO, Y EL «CUÁNTO FALTA» ────────────────────────────────────────
+ *
+ * Reportado tal cual: escribir «hola» y recibir el regaño de ámbito, y
+ * preguntar «cuant falta para la siguinte vaga» y recibir «no consta» con la
+ * fecha delante. Los dos fallos venían de aquí.
+ */
+describe('saludos y cálculos sobre el contexto', () => {
+  const known = new Set(['vagues/2027-03-11-exemple']);
+
+  it('reconoce los saludos, con o sin tildes', () => {
+    for (const s of [
+      'hola',
+      'Hola',
+      'HOLA!',
+      'bon dia',
+      'bones',
+      'buenas',
+      'gràcies',
+      'gracies',
+      'gracias',
+      'adéu',
+      'fins aviat',
+    ]) {
+      expect(esSaludo(s), `debería reconocer «${s}»`).toBe(true);
+    }
+  });
+
+  it('NO confunde una pregunta con un saludo', () => {
+    /* Es la parte importante: el saludo no debe ser una puerta abierta. */
+    for (const s of [
+      'hola, quina és la vaga?',
+      'bon dia, quants dies falten?',
+      'gracias por la info',
+      'hola hola hola quina vaga',
+    ]) {
+      expect(esSaludo(s), `«${s}» NO es solo un saludo`).toBe(false);
+    }
+  });
+
+  it('un saludo sin fuente se responde, no se descarta', () => {
+    const raw = JSON.stringify({
+      answer: 'Hola! Puc ajudar-te amb la vaga i els comunicats.',
+      isAnsweredByContext: true,
+      isLegitimateSchoolQuestion: true,
+      sourceIds: [],
+      anonymizedTopicSummary: 'salutació',
+    });
+    const out = interpretAnswer(raw, { lang: 'ca', knownSourceIds: known, mensaje: 'hola' });
+    expect(out.kind).toBe('greeting');
+    expect(out.text).toContain('Hola');
+  });
+
+  it('una PREGUNTA sin fuente sigue diciendo «no consta»', () => {
+    const raw = JSON.stringify({
+      answer: 'La vaga és el 11 de març.',
+      isAnsweredByContext: true,
+      isLegitimateSchoolQuestion: true,
+      sourceIds: [],
+      anonymizedTopicSummary: 'vaga',
+    });
+    const out = interpretAnswer(raw, {
+      lang: 'ca',
+      knownSourceIds: known,
+      mensaje: 'quan és la vaga?',
+    });
+    expect(out.kind).toBe('not_in_context');
+  });
+
+  it('el regaño de ámbito ya no se come un saludo', () => {
+    /* Si el modelo se equivoca y manda «fuera de ámbito» en un saludo, se
+       respeta la decisión del modelo (fail closed), pero el prompt ya no se lo
+       pide. Esto documenta cuál es la conducta esperada del prompt. */
+    const raw = JSON.stringify({
+      answer: 'Només puc respondre sobre la informació publicada.',
+      isAnsweredByContext: false,
+      isLegitimateSchoolQuestion: false,
+      sourceIds: [],
+      anonymizedTopicSummary: 'res',
+    });
+    const out = interpretAnswer(raw, { lang: 'ca', knownSourceIds: known, mensaje: 'hola' });
+    expect(out.kind).toBe('out_of_scope');
   });
 });
