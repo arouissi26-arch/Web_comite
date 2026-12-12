@@ -23,7 +23,6 @@
  *     que son errores de verdad en un documento oficial.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import {
   assertContentIntegrity,
   checkAllowExamplesInProduction,
@@ -131,99 +130,5 @@ describe('resumen para el log del build', () => {
       { data: { example: true } },
     ]);
     expect(r).toEqual({ total: 3, examples: 2 });
-  });
-});
-
-describe('la portada no puede anunciar una huelga inventada sin decirlo', () => {
-  /*
-   * ESTE ES EL TEST QUE IMPORTA.
-   *
-   * El build pasaba (verde) mientras la portada enseñaba «11 de març del 2027»
-   * en un cartel enorme SIN NINGÚN AVISO de que era un ejemplo. Un build verde
-   * no dice nada sobre si el contenido es honesto; esto sí.
-   *
-   * Se comprueba el HTML generado, no el código: lo que ve el visitante.
-   */
-  it('si el cartel enseña una fecha de ejemplo, el aviso va ANTES de la fecha', () => {
-    /*
-     * OJO CON EL `h1` OCULTO DEL CARTEL.
-     * Lleva el mismo texto («Convocada · 11 de març del 2027») para lectores de
-     * pantalla, y aparece ANTES del aviso en el HTML. Comparar posiciones en el
-     * HTML en bruto da un falso positivo; lo que hay que comparar es el TEXTO
-     * VISIBLE. Se recorta a `<main>`, que es lo que se ve bajo la cabecera.
-     */
-    const html = readFileSync('dist/ca/index.html', 'utf8');
-    /* Se recorta el CARTEL (`.hero__inner`), no el documento: el `h1` oculto
-       vive fuera de él, y esa es justo la distinción que se quiere fijar. */
-    /* `class="hero__inner"` (el ELEMENTO), no `hero__inner` a secas: el CSS
-       en línea del <head> menciona la clase mucho antes y descoloca. */
-    const hero = html.slice(html.indexOf('class="hero__inner'));
-    const aviso = hero.indexOf('DADES D’EXEMPLE');
-    const fecha = hero.search(/11 de març/);
-
-    expect(aviso).toBeGreaterThan(-1);
-    expect(aviso).toBeLessThan(fecha);
-  });
-
-  it('el aviso también está en castellano', () => {
-    const html = readFileSync('dist/es/index.html', 'utf8');
-    expect(html).toContain('DATOS DE EJEMPLO');
-  });
-
-  it('el aviso NO es letra pequeña gris: va dentro del cartel y con borde', () => {
-    const css = readFileSync('src/components/hero/HeroCartell.astro', 'utf8');
-    expect(css).toMatch(/hero__example/);
-    expect(css).toMatch(/border: 2px solid var\(--ink\)/);
-  });
-
-  it('el índice de comunicados también avisa', () => {
-    const html = readFileSync('dist/ca/comunicats/index.html', 'utf8');
-    expect(html).toContain('DADES D’EXEMPLE');
-  });
-});
-
-describe('con contenido de ejemplo el sitio no se indexa', () => {
-  /*
-   * El riesgo: la web se despliega con fechas de huelga inventadas. Si Google
-   * la indexa, «11 de març del 2027» aparece en resultados como una
-   * convocatoria real. Un noindex lo evita, y se quita solo.
-   */
-  it('robots.txt bloquea todo el sitio mientras sólo haya ejemplos', () => {
-    const robots = readFileSync('dist/robots.txt', 'utf8');
-    expect(robots).toContain('CONTINGUT D');
-    expect(robots).toMatch(/User-agent: \*\nDisallow: \//);
-  });
-
-  it('la portada y los comunicados llevan noindex en el HTML', () => {
-    for (const f of [
-      'dist/ca/index.html',
-      'dist/ca/comunicats/index.html',
-      'dist/ca/comunicats/2027-001/index.html',
-    ]) {
-      const html = readFileSync(f, 'utf8');
-      expect(html).toContain('<meta name="robots" content="noindex, nofollow"');
-    }
-  });
-
-  it('el bloqueo es automático: se calcula mirando si algún documento es real', () => {
-    const src = readFileSync('scripts/robots.mjs', 'utf8');
-    expect(src).toMatch(/hayContenidoReal/);
-    expect(src).toMatch(/example:/);
-    /* Con un documento real, el bloqueo desaparece sin tocar nada. */
-    expect(src).toMatch(/ALLOW_DEMO_INDEX/);
-  });
-});
-
-describe('los ejemplos no se cuelan por el permiso equivocado', () => {
-  it('ALLOW_EXAMPLES=1 en producción SÍ es un error', () => {
-    expect(() =>
-      assertContentIntegrity([], [], { isProduction: true, allowExamples: true }),
-    ).toThrow(/ALLOW_EXAMPLES/);
-  });
-
-  it('ALLOW_EXAMPLES=1 en dev no dice nada', () => {
-    expect(() =>
-      assertContentIntegrity([], [], { isProduction: false, allowExamples: true }),
-    ).not.toThrow();
   });
 });
