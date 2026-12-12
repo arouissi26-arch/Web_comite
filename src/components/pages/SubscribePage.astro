@@ -117,10 +117,12 @@ const labels = {
                 required
                 aria-describedby="sub-email-err"
               />
-              {/*
+              {
+                /*
                 Turnstile va JUSTO ANTES del botón: el usuario lo ve al ir a
                 enviar, y el token ya está generado cuando pulsa.
-              */}
+              */
+              }
               <Turnstile class="sub__turnstile" />
               <button class="btn btn--solid sub__btn" type="submit" data-sub-submit>
                 {dict.subscribe.submit}

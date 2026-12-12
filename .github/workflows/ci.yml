@@ -39,15 +39,25 @@ jobs:
       - name: test
         run: npm test
 
-      # 5. Build estático (incluye sitemap sin _sistema y el guardia de
-      #    contenido). ALLOW_EXAMPLES=1 sólo porque el corpus actual es de
-      #    demostración: sin el permiso, el guardia para el build — que es
-      #    exactamente lo que debe hacer el día que haya datos reales
-      #    mezclados con ejemplos.
+      # 5. Build estático, con LA MISMA CONFIGURACIÓN QUE PRODUCCIÓN.
+      #
+      #    Aquí había `ALLOW_EXAMPLES: '1'`. Eso construía una versión que
+      #    Vercel nunca sirve: el CI validaba algo distinto de lo desplegado,
+      #    y daba una seguridad falsa. Además, esa variable publica los
+      #    comunicados de ejemplo como si fueran datos reales, y el guardián
+      #    ahora la rechaza en producción — con razón.
+      #
+      #    Ya no hace falta: el corpus de ejemplo puede construir sin permiso,
+      #    las páginas lo marcan con «DADES D'EXEMPLE» y el sitio sale
+      #    `noindex` mientras no haya contenido real.
       - name: build
         run: npm run build
-        env:
-          ALLOW_EXAMPLES: '1'
+
+      # El HTML servido señala el contenido de ejemplo y no se deja indexar.
+      # Esto NO puede vivir en `npm test`: necesita el build, y los tests
+      # corren antes. Va aquí, justo después.
+      - name: Señalización del contenido de ejemplo
+        run: node scripts/check-demo.mjs
 
       # La CSP con hashes se regenera al final del build, pero se comprueba
       # aquí de forma explícita: si alguien añade un script inline y la CSP

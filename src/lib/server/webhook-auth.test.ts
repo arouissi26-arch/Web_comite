@@ -10,13 +10,14 @@ import { POST as telegramPost } from '../../pages/api/webhooks/telegram';
 import { POST as emailPost } from '../../pages/api/webhooks/email';
 import { createMemoryDb } from './testing/memory-db';
 import type { Db } from './db';
+import type * as DbModule from './db';
 
 let db: ReturnType<typeof createMemoryDb>;
 let writes: string[];
 
 /* El handler llama a `getDb()`; se intercepta para usar el doble. */
 vi.mock('./db', async () => {
-  const actual = await vi.importActual<typeof import('./db')>('./db');
+  const actual = await vi.importActual<typeof DbModule>('./db');
   return { ...actual, getDb: () => currentDb };
 });
 
@@ -62,7 +63,9 @@ describe('Telegram', () => {
     });
 
   it('SIN cabecera secreta → 401 y CERO escrituras', async () => {
-    const res = await telegramPost(ctx(new Request('https://x/', { method: 'POST', body: update() })));
+    const res = await telegramPost(
+      ctx(new Request('https://x/', { method: 'POST', body: update() })),
+    );
     expect(res.status).toBe(401);
     expect(writes).toHaveLength(0);
   });

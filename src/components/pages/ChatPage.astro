@@ -79,12 +79,14 @@ const labels = {
 
       <h1 class="chat-page__title" id="chat-title">{dict.chat.title}</h1>
 
-      {/*
+      {
+        /*
         ANTES: «Mode simulat — les respostes són una simulació». Ya no lo es:
         el chat llama a `/api/chat`. Se mantiene el aviso porque sigue siendo
         honesto decir DE QUÉ responde: solo del contenido publicado en esta web,
         y con una persona revisando lo que se publica.
-      */}
+      */
+      }
       <p class="sim-note">
         <span class="sim-note__tag">{dict.chat.modeRealTag}</span>
         <span class="sim-note__hint">{dict.chat.modeRealHint}</span>
@@ -127,10 +129,12 @@ const labels = {
           data-chat-input
         />
         <button class="btn btn--solid composer__send" type="submit">{dict.chat.send}</button>
-        {/*
+        {
+          /*
           Turnstile DENTRO del formulario: el token tiene que existir cuando se
           envía. Tamaño compacto para no romper la fila del compositor en móvil.
-        */}
+        */
+        }
         <div class="composer__turnstile">
           <Turnstile size="compact" />
         </div>

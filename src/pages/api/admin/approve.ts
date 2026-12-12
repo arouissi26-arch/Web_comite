@@ -28,7 +28,8 @@ export const prerender = false;
 
 const MAX_BODY_BYTES = 2 * 1024;
 
-const forbidden = (): Response => new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } });
+const forbidden = (): Response =>
+  new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } });
 
 const redirect = (location: string): Response =>
   new Response(null, {
@@ -41,23 +42,36 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
   const db = getDb();
   const session = await verifySession(cookies, db);
-  if (!session.ok) return new Response(null, { status: 401, headers: { 'cache-control': 'no-store' } });
+  if (!session.ok)
+    return new Response(null, { status: 401, headers: { 'cache-control': 'no-store' } });
 
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
   }
 
-  let raw: Record<string, string> = {};
-  try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) {
-      return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
+  /*
+   * CUERPO → OBJETO, SIN ASIGNACIÓN QUE NADIE LEE.
+   * Antes: `let raw = {}; try { raw = ... } catch { return ... }`. El linter
+   * tiene razón: la asignación inicial nunca se usa. Quitarla rompe el tipo
+   * (raw podría ser undefined). Una función que devuelve el valor de una vez
+   * resuelve las dos cosas, y de paso queda claro que el cuerpo se lee AQUÍ y
+   * en ningún otro sitio.
+   */
+  const body = await (async (): Promise<Record<string, string> | 'too_large' | 'unreadable'> => {
+    try {
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) return 'too_large';
+      return Object.fromEntries(new URLSearchParams(text));
+    } catch {
+      return 'unreadable';
     }
-    raw = Object.fromEntries(new URLSearchParams(text));
-  } catch {
-    return forbidden();
+  })();
+  if (body === 'too_large') {
+    return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
   }
+  if (body === 'unreadable') return forbidden();
+  const raw = body;
 
   const parsed = z
     .object({
@@ -91,7 +105,5 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   }
 
   /* El resultado refleja el ESTADO: si con esta ya son tres, se dice. */
-  return redirect(
-    `/ca/admin/?approve=ok&have=${result.state.valid}&need=${result.state.required}`,
-  );
+  return redirect(`/ca/admin/?approve=ok&have=${result.state.valid}&need=${result.state.required}`);
 };

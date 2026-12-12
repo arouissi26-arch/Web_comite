@@ -62,8 +62,14 @@ beforeEach(() => {
 describe('el chat NUNCA llama a DeepSeek, pase lo que pase', () => {
   const escenarios: Array<[string, () => Promise<Response> | Response]> = [
     ['Groq responde 200 válido', () => okJson(VALID)],
-    ['Groq responde 429', () => ({ ok: false, status: 429, json: async () => ({}) }) as unknown as Response],
-    ['Groq responde 500', () => ({ ok: false, status: 500, json: async () => ({}) }) as unknown as Response],
+    [
+      'Groq responde 429',
+      () => ({ ok: false, status: 429, json: async () => ({}) }) as unknown as Response,
+    ],
+    [
+      'Groq responde 500',
+      () => ({ ok: false, status: 500, json: async () => ({}) }) as unknown as Response,
+    ],
     [
       'Groq hace timeout',
       () => {
@@ -72,7 +78,10 @@ describe('el chat NUNCA llama a DeepSeek, pase lo que pase', () => {
         throw e;
       },
     ],
-    ['Groq devuelve basura', () => ({ ok: true, status: 200, json: async () => ({}) }) as unknown as Response],
+    [
+      'Groq devuelve basura',
+      () => ({ ok: true, status: 200, json: async () => ({}) }) as unknown as Response,
+    ],
   ];
 
   for (const [nombre, handler] of escenarios) {
@@ -84,7 +93,9 @@ describe('el chat NUNCA llama a DeepSeek, pase lo que pase', () => {
   }
 
   it('modelo inexistente (Groq 404) → cero peticiones a deepseek', async () => {
-    const { impl, urls } = spyFetch(() => ({ ok: false, status: 404, json: async () => ({}) }) as unknown as Response);
+    const { impl, urls } = spyFetch(
+      () => ({ ok: false, status: 404, json: async () => ({}) }) as unknown as Response,
+    );
     await answerWithModel({ ...BASE, fetchImpl: impl });
     expect(urls.filter((u) => /deepseek/i.test(u))).toEqual([]);
   });
@@ -111,7 +122,9 @@ describe('el chat NUNCA llama a DeepSeek, pase lo que pase', () => {
   it('con DeepSeek TOTALMENTE habilitado en el entorno, el chat sigue sin usarlo', async () => {
     /* Esta es la prueba que importa: las variables están puestas y aun así el
        chat no tiene ninguna vía hacia DeepSeek. */
-    const { impl, urls } = spyFetch(() => ({ ok: false, status: 500, json: async () => ({}) }) as unknown as Response);
+    const { impl, urls } = spyFetch(
+      () => ({ ok: false, status: 500, json: async () => ({}) }) as unknown as Response,
+    );
     await answerWithModel({ ...BASE, fetchImpl: impl });
     expect(urls.filter((u) => /deepseek/i.test(u))).toEqual([]);
   });
@@ -161,7 +174,8 @@ describe('DeepSeek: solo el redactor, y solo con todas las condiciones', () => {
 
 describe('ningún identificador de modelo Groq está escrito en el código', () => {
   /** Modelos reales de Groq que NO deben aparecer hardcodeados. */
-  const CONOCIDOS = /(llama-?3|llama-?4|mixtral|gemma-?[27]|qwen-?[23]|deepseek-r1|whisper-?large|compound-beta)/i;
+  const CONOCIDOS =
+    /(llama-?3|llama-?4|mixtral|gemma-?[27]|qwen-?[23]|deepseek-r1|whisper-?large|compound-beta)/i;
 
   function sources(dir: string, out: string[] = []): string[] {
     for (const name of readdirSync(dir)) {

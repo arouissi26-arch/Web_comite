@@ -28,6 +28,7 @@ const hasExamples = comunicats.some((c) => c.data.example);
   routeKey="statements"
   title={`${dict.statements.title} — ${dict.meta.shortName}`}
   description={dict.statements.intro}
+  demoContent={hasExamples}
 >
   <section class="st-open">
     <div class="container">

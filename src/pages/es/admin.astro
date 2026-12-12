@@ -45,15 +45,32 @@ const csrfToken = session.ok ? (Astro.cookies.get(CSRF_COOKIE)?.value ?? '') : '
  * valores conocidos, así que no hay forma de inyectar texto desde el enlace.
  */
 const rawMembers = Astro.url.searchParams.get('members') ?? '';
-const memberState = ['added', 'reactivated', 'revoked', 'exists', 'self', 'last_admin', 'not_admin', 'no_member', 'invalid'].includes(rawMembers)
+const memberState = [
+  'added',
+  'reactivated',
+  'revoked',
+  'exists',
+  'self',
+  'last_admin',
+  'not_admin',
+  'no_member',
+  'invalid',
+].includes(rawMembers)
   ? rawMembers
   : null;
 
 const rawPublish = Astro.url.searchParams.get('publish') ?? '';
 const publishState = [
-  'published', 'not_enough', 'already_published', 'already_publishing',
-  'stale_branch', 'numbering_conflict', 'github_error', 'not_configured',
-  'no_member', 'not_found',
+  'published',
+  'not_enough',
+  'already_published',
+  'already_publishing',
+  'stale_branch',
+  'numbering_conflict',
+  'github_error',
+  'not_configured',
+  'no_member',
+  'not_found',
 ].includes(rawPublish)
   ? rawPublish
   : null;
@@ -96,14 +113,21 @@ const SECTIONS = [
  * Se pregunta sin sesión a propósito: es la única forma de que alguien pueda
  * entrar por primera vez.
  */
-let noMembersYet = false;
-try {
-  const c = await db.execute({ sql: 'SELECT COUNT(*) AS n FROM committee_members' });
-  noMembersYet = Number(c.rows[0]?.['n'] ?? 0) === 0;
-} catch {
-  /* Si la tabla no existe (migraciones sin aplicar), no se ofrece nada. */
-  noMembersYet = false;
-}
+/*
+ * Un `let` con `catch` que asigna false es una trampa: si la consulta va bien
+ * y luego se entra en el catch por cualquier motivo, el formulario desaparece
+ * sin decir nada. Se resuelve con una función que devuelve el valor de una
+ * sola vez.
+ */
+const noMembersYet = await (async () => {
+  try {
+    const c = await db.execute({ sql: 'SELECT COUNT(*) AS n FROM committee_members' });
+    return Number(c.rows[0]?.['n'] ?? 0) === 0;
+  } catch {
+    /* Si la tabla no existe (migraciones sin aplicar), no se ofrece nada. */
+    return false;
+  }
+})();
 
 let me: { readonly id: string; readonly name: string; readonly role: string } | null = null;
 let members: Awaited<ReturnType<typeof listMembers>> = [];
@@ -170,26 +194,34 @@ if (session.ok) {
           <input id="email" name="email" type="email" autocomplete="email" required />
           <button type="submit">Envíame el enlace</button>
         </form>
-        <p class="admin-note" role="status" data-link-status hidden></p>
+        <p class="admin-note" role="status" data-link-status hidden />
 
         <details class="admin-fallback">
           <summary>Acceso de emergencia con contraseña</summary>
           <form method="post" action="/api/admin/login">
             <label for="password">Contraseña</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
             <button type="submit">Entrar</button>
           </form>
           <p class="admin-note">
-            Esta vía no puede aprobar comunicados: una aprobación debe llevar el nombre de quien la hace.
+            Esta vía no puede aprobar comunicados: una aprobación debe llevar el nombre de quien la
+            hace.
           </p>
         </details>
 
         {Astro.url.searchParams.get('link') === 'invalid' && (
           <p class="admin-error" role="alert">
-            El enlace no es válido o ha caducado (dura 15 minutos y solo sirve una vez). Pide uno nuevo.
+            El enlace no es válido o ha caducado (dura 15 minutos y solo sirve una vez). Pide uno
+            nuevo.
           </p>
         )}
-      
+
         {noMembersYet && (
           <div class="admin-seed">
             <h2>Primer administrador</h2>
@@ -203,7 +235,13 @@ if (session.ok) {
               <label for="seed-email">Correo</label>
               <input id="seed-email" name="email" type="email" required maxlength="200" />
               <label for="seed-pass">Contraseña de emergencia</label>
-              <input id="seed-pass" name="password" type="password" autocomplete="current-password" required />
+              <input
+                id="seed-pass"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
               <button type="submit">Crear el primer administrador</button>
             </form>
             <p class="admin-note">
@@ -217,15 +255,20 @@ if (session.ok) {
       <>
         {publishState && (
           <p class="admin-note" role="status">
-            {publishState === 'published' && `Publicado. Commit ${Astro.url.searchParams.get('sha') ?? ''}.`}
+            {publishState === 'published' &&
+              `Publicado. Commit ${Astro.url.searchParams.get('sha') ?? ''}.`}
             {publishState === 'not_enough' &&
               `Todavía no se puede publicar: faltan síes (${Astro.url.searchParams.get('have') ?? '0'} de ${Astro.url.searchParams.get('need') ?? '3'}).`}
             {publishState === 'already_published' && 'Ya estaba publicado.'}
-            {publishState === 'already_publishing' && 'Alguien lo está publicando ahora mismo. Espera un momento.'}
+            {publishState === 'already_publishing' &&
+              'Alguien lo está publicando ahora mismo. Espera un momento.'}
             {publishState === 'stale_branch' && 'La rama ha cambiado. Vuelve a intentarlo.'}
-            {publishState === 'numbering_conflict' && 'El número ya está ocupado. Hay que regenerar el borrador.'}
-            {publishState === 'github_error' && 'GitHub ha rechazado la publicación. Mira los registros.'}
-            {publishState === 'not_configured' && 'Faltan GITHUB_CONTENT_TOKEN o GITHUB_REPO en el entorno.'}
+            {publishState === 'numbering_conflict' &&
+              'El número ya está ocupado. Hay que regenerar el borrador.'}
+            {publishState === 'github_error' &&
+              'GitHub ha rechazado la publicación. Mira los registros.'}
+            {publishState === 'not_configured' &&
+              'Faltan GITHUB_CONTENT_TOKEN o GITHUB_REPO en el entorno.'}
             {publishState === 'no_member' && 'Esta sesión no es de un miembro: no puede publicar.'}
             {publishState === 'not_found' && 'Este comunicado ya no existe.'}
           </p>
@@ -235,7 +278,8 @@ if (session.ok) {
             {approveState === 'ok' &&
               `Sí registrado. Van ${Astro.url.searchParams.get('have') ?? '?'} de ${Astro.url.searchParams.get('need') ?? '3'}.`}
             {approveState === 'already' && 'Ya habías dado tu sí en este comunicado.'}
-            {approveState === 'no_member' && 'Esta sesión no es de un miembro: no puede aprobar. Entra con tu enlace.'}
+            {approveState === 'no_member' &&
+              'Esta sesión no es de un miembro: no puede aprobar. Entra con tu enlace.'}
             {approveState === 'not_found' && 'Este comunicado ya no existe.'}
             {approveState === 'rejected' && 'Este comunicado ya no se puede aprobar.'}
           </p>
@@ -287,13 +331,16 @@ if (session.ok) {
                         <input type="hidden" name="draft" value={String(d['id'])} />
                         <button type="submit">Doy mi sí</button>
                       </form>
-                      {d['approvers'] ? <small>Han dicho sí: {String(d['approvers'])}</small> : null}
+                      {d['approvers'] ? (
+                        <small>Han dicho sí: {String(d['approvers'])}</small>
+                      ) : null}
                       <form method="post" action="/api/admin/publish">
                         <input type="hidden" name="csrf" value={csrfToken} />
                         <input type="hidden" name="draft" value={String(d['id'])} />
-                        <button type="submit" disabled={!d['canPublish']}>Publicar</button>
+                        <button type="submit" disabled={!d['canPublish']}>
+                          Publicar
+                        </button>
                       </form>
-
                     </td>
                   </tr>
                 ))}
@@ -326,9 +373,9 @@ if (session.ok) {
             <strong>Criterio de la comisión, no normativa publicada.</strong> El NOF del centro no
             contiene ningún procedimiento específico sobre el derecho de huelga. El bloque que se
             inyecta en los comunicados recoge el criterio que ha aportado la comisión y lo dice
-            expresamente en el primer punto: 3º y 4º de ESO y 1º y 2º de bachillerato (1º y 2º de ESO quedan fuera), aviso con 48 horas de
-            antelación y aviso de la familia cuando el alumno no viene a clase para que la falta
-            quede justificada.
+            expresamente en el primer punto: 3º y 4º de ESO y 1º y 2º de bachillerato (1º y 2º de
+            ESO quedan fuera), aviso con 48 horas de antelación y aviso de la familia cuando el
+            alumno no viene a clase para que la falta quede justificada.
           </p>
           <p>
             Si el centro llega a publicar el procedimiento por escrito, se sustituye este bloque y
@@ -340,9 +387,14 @@ if (session.ok) {
           <h2>Miembros del comité</h2>
           <p>
             {me ? (
-              <>Has entrado como <strong>{me.name}</strong> ({me.role}).</>
+              <>
+                Has entrado como <strong>{me.name}</strong> ({me.role}).
+              </>
             ) : (
-              <>Has entrado con la contraseña de emergencia: puedes administrar, pero no aprobar comunicados.</>
+              <>
+                Has entrado con la contraseña de emergencia: puedes administrar, pero no aprobar
+                comunicados.
+              </>
             )}
           </p>
           <p>
@@ -352,7 +404,13 @@ if (session.ok) {
           {members.length > 0 ? (
             <table>
               <thead>
-                <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Última entrada</th><th></th></tr>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Última entrada</th>
+                  <th />
+                </tr>
               </thead>
               <tbody>
                 {members.map((m) => (
@@ -365,7 +423,11 @@ if (session.ok) {
                       <form method="post" action="/api/admin/members">
                         <input type="hidden" name="csrf" value={csrfToken} />
                         <input type="hidden" name="id" value={m.id} />
-                        <input type="hidden" name="action" value={m.revokedAt ? 'reactivate' : 'revoke'} />
+                        <input
+                          type="hidden"
+                          name="action"
+                          value={m.revokedAt ? 'reactivate' : 'revoke'}
+                        />
                         <button type="submit">{m.revokedAt ? 'Reactivar' : 'Dar de baja'}</button>
                       </form>
                     </td>
@@ -374,7 +436,9 @@ if (session.ok) {
               </tbody>
             </table>
           ) : (
-            <p class="admin-note">Todavía no hay ningún miembro dado de alta. Añádelos aquí abajo.</p>
+            <p class="admin-note">
+              Todavía no hay ningún miembro dado de alta. Añádelos aquí abajo.
+            </p>
           )}
 
           {me?.role === 'admin' ? (
@@ -404,7 +468,8 @@ if (session.ok) {
               {memberState === 'revoked' && 'Miembro dado de baja. No puede volver a entrar.'}
               {memberState === 'exists' && 'Ese correo ya es de un miembro activo.'}
               {memberState === 'self' && 'No puedes darte de baja a ti mismo.'}
-              {memberState === 'last_admin' && 'No puedes dejar el comité sin ningún administrador.'}
+              {memberState === 'last_admin' &&
+                'No puedes dejar el comité sin ningún administrador.'}
               {memberState === 'not_admin' && 'Esta acción es solo para administradores.'}
               {memberState === 'invalid' && 'Faltan datos o el correo no es válido.'}
             </p>
@@ -414,19 +479,23 @@ if (session.ok) {
         <section id="migraciones">
           <h2>Migraciones de la base de datos</h2>
           <p>
-            Crea las tablas en la base de datos. Es seguro pulsarlo más de una vez: solo se aplica lo
-            que falta. <strong>Hazlo una vez después del primer despliegue.</strong>
+            Crea las tablas en la base de datos. Es seguro pulsarlo más de una vez: solo se aplica
+            lo que falta. <strong>Hazlo una vez después del primer despliegue.</strong>
           </p>
           <form method="post" action="/api/admin/migrate">
             <input type="hidden" name="csrf" value={csrfToken} />
-            <button type="submit" class="btn btn--solid">Aplica las migraciones</button>
+            <button type="submit" class="btn btn--solid">
+              Aplica las migraciones
+            </button>
           </form>
           {migrateState && (
             <p class="migrate-note" role="status">
               {migrateState === 'ok' && 'Migraciones aplicadas. Ya puedes usar el panel.'}
               {migrateState === 'uptodate' && 'Ya estaban aplicadas: no había nada pendiente.'}
-              {migrateState === 'error' && 'No se han podido aplicar. Mira los registros del servidor.'}
-              {migrateState === 'disabled' && 'Las migraciones están desactivadas por configuración.'}
+              {migrateState === 'error' &&
+                'No se han podido aplicar. Mira los registros del servidor.'}
+              {migrateState === 'disabled' &&
+                'Las migraciones están desactivadas por configuración.'}
             </p>
           )}
         </section>
@@ -508,7 +577,8 @@ if (session.ok) {
       });
       if (linkStatus) {
         if (res.status === 429) {
-          linkStatus.textContent = 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
+          linkStatus.textContent =
+            'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
         } else {
           const body = (await res.json().catch(() => ({}))) as { delivery?: string };
           linkStatus.textContent =

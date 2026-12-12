@@ -44,25 +44,32 @@ const redirect = (location: string, cookies?: string | string[]): Response => {
 const failure = (): Response => redirect('/ca/admin/?error=1');
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!originAllowed(request)) return new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } });
+  if (!originAllowed(request))
+    return new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } });
 
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
   }
 
-  /* El formulario es un <form> HTML: urlencoded. Se lee limitado. */
-  let password = '';
-  try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) {
-      return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
+  /*
+   * El formulario es un <form> HTML: urlencoded y con tope de tamaño.
+   * La contraseña se extrae con un valor de retorno único (antes: `let
+   * password = ''` que el linter señala como asignación no usada).
+   */
+  const password = await (async (): Promise<string | 'too_large' | 'unreadable'> => {
+    try {
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) return 'too_large';
+      return String(new URLSearchParams(text).get('password') ?? '');
+    } catch {
+      return 'unreadable';
     }
-    const form = new URLSearchParams(text);
-    password = String(form.get('password') ?? '');
-  } catch {
-    return failure();
+  })();
+  if (password === 'too_large') {
+    return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
   }
+  if (password === 'unreadable') return failure();
 
   const parsed = input.safeParse({ password });
   if (!parsed.success) return failure();

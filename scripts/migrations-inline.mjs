@@ -74,5 +74,28 @@ ${entries
 ];
 `;
 
+/*
+ * SE FORMATEA AL ESCRIBIR.
+ *
+ * El archivo se genera en cada build (`prebuild`). Si nace sin formato, el
+ * `prettier --check` de `npm run verify` falla SIEMPRE: el formateo manual
+ * desaparece en el siguiente build. Se formatea aquí, en el generador, que es
+ * el único sitio donde el arreglo dura.
+ *
+ * Si Prettier no está disponible (no es el caso: es dependencia de
+ * desarrollo), se escribe sin formatear y se avisa. Mejor un archivo feo que
+ * un build roto.
+ */
+import { execFileSync } from 'node:child_process';
+
 writeFileSync(OUT, body, 'utf8');
+
+try {
+  execFileSync(process.execPath, ['node_modules/prettier/bin/prettier.cjs', '--write', OUT], {
+    stdio: 'pipe',
+  });
+} catch {
+  console.warn('[migraciones] aviso: no se pudo formatear (Prettier no disponible)');
+}
+
 console.log(`[migraciones] ${entries.length} inlineadas en migrations.generated.ts`);

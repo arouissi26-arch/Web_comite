@@ -65,13 +65,11 @@ export const POST: APIRoute = async ({ request }) => {
   const db = getDb();
 
   /* La IP nunca se guarda en claro: `consume` la usa seudonimizada con HMAC. */
-  const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip =
+    request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for') ?? 'unknown';
   const limit = await consume(db, ip, { scope: 'admin_link', limit: 5, windowSeconds: 15 * 60 });
   if (!limit.allowed) {
-    return json(
-      { ok: false, code: 'rate_limited' },
-      429,
-    );
+    return json({ ok: false, code: 'rate_limited' }, 429);
   }
 
   const email = parsed.data.email.toLowerCase();

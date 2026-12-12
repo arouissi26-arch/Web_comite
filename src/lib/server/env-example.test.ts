@@ -41,17 +41,17 @@ const PENDIENTES = new Map<string, string>([
   ],
   [
     'TOKEN_HMAC_SECRET',
-    'Se lee con `secret(\'TOKEN_HMAC_SECRET\')`, forma indirecta que el detector ' +
+    "Se lee con `secret('TOKEN_HMAC_SECRET')`, forma indirecta que el detector " +
       'de este test no reconoce. SÍ se usa: es el secreto del token de baja.',
   ],
   [
     'EMAIL_HMAC_SECRET',
-      'No se lee en ningún sitio. O se usa para hashear el correo (hoy se usa ' +
+    'No se lee en ningún sitio. O se usa para hashear el correo (hoy se usa ' +
       'sha256 sin sal) o se borra de .env.example. Decisión pendiente.',
   ],
   [
     'RATE_LIMIT_PEPPER',
-    'Se lee con `secret(\'RATE_LIMIT_PEPPER\')`, forma indirecta. SÍ se usa: es ' +
+    "Se lee con `secret('RATE_LIMIT_PEPPER')`, forma indirecta. SÍ se usa: es " +
       'el pepper de las IPs seudonimizadas del rate limit.',
   ],
 ]);

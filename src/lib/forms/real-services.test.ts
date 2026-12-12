@@ -14,7 +14,11 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createApiChatProvider, createApiContactService, createSubscriptionService } from './real-services';
+import {
+  createApiChatProvider,
+  createApiContactService,
+  createSubscriptionService,
+} from './real-services';
 import { errorKey, postJson } from './http';
 
 const realFetch = globalThis.fetch;
@@ -63,7 +67,8 @@ describe('postJson: nunca lanza, siempre devuelve un valor', () => {
   });
 
   it('una respuesta que no es JSON no rompe nada', async () => {
-    globalThis.fetch = (async () => new Response('<html>502</html>', { status: 502 })) as typeof fetch;
+    globalThis.fetch = (async () =>
+      new Response('<html>502</html>', { status: 502 })) as typeof fetch;
     const out = await postJson('/api/x', {});
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.code).toBe('bad_response');

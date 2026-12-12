@@ -27,6 +27,7 @@ import {
   pickHeroVaga,
   toEdict,
   nowFrom,
+  allExamples,
 } from '../../lib/content';
 import { SIMULATE_STATE } from '../../lib/site';
 
@@ -45,17 +46,47 @@ const chosen = pickHeroVaga(vagues, now);
 const next = nextVaga(vagues, now);
 const last = comunicats[0] ?? null;
 
+/*
+ * ¿La convocatoria del cartel es inventada? Se comprueba el dato que se pinta,
+ * no la colección entera: si hubiera una real y una de ejemplo, sólo se avisa
+ * cuando se enseña la de ejemplo.
+ */
+const heroIsExample = chosen ? Boolean(chosen.data.example) : false;
+/* Si no hay convocatoria pero sí comunicados de ejemplo, también hay que
+   decirlo: la portada muestra una nota que no existe. */
+const anyExample = heroIsExample || allExamples(comunicats);
+
 const title = `${dict.meta.siteName} — ${dict.meta.tagline}`;
 ---
 
-<PageLayout locale={locale} routeKey="home" title={title} description={dict.meta.description}>
+<PageLayout
+  locale={locale}
+  routeKey="home"
+  title={title}
+  description={dict.meta.description}
+  demoContent={anyExample}
+>
   <HeroCartell
     locale={locale}
     edict={chosen ? toEdict(chosen) : null}
     now={now}
     heroState={hero}
     verifiedAt={hero.kind === 'none' ? hero.verifiedAt : null}
+    isExample={heroIsExample}
   />
+
+  {
+    /* Sin cartel (no hay convocatoria) el aviso iría en el hero, que en ese
+       estado no pinta número; se pinta aquí para que la portada nunca muestre
+       contenido inventado sin decirlo. */
+    !heroIsExample && anyExample && (
+      <div class="container">
+        <p class="example-note">
+          <strong>{dict.common.exampleData}</strong> — {dict.common.exampleDataBody}
+        </p>
+      </div>
+    )
+  }
 
   <QuickIndex locale={locale} nextVaga={next} lastComunicat={last} now={now} />
 

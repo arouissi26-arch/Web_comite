@@ -221,7 +221,8 @@ export const es: Dict = {
       'Las respuestas salen solo de lo que está publicado en esta web y se revisan antes de publicarse. Si no lo sé, te lo digo.',
     unavailable: 'El servicio no está disponible en este momento. Vuelve a intentarlo más tarde.',
     rateLimited: 'Has hecho muchas preguntas seguidas. Espera un rato y vuelve a intentarlo.',
-    captcha: 'No se ha podido verificar que eres una persona. Recarga la página y vuelve a intentarlo.',
+    captcha:
+      'No se ha podido verificar que eres una persona. Recarga la página y vuelve a intentarlo.',
     aboutTitle: 'Cómo funciona',
     aboutBody:
       'Cuando esté conectado, el modelo recibirá solo el texto publicado en esta web. La clave de la API vive en el servidor y nunca llega al navegador.',
@@ -253,7 +254,8 @@ export const es: Dict = {
     sent: 'Mensaje enviado. La comisión responderá al correo indicado.',
     sendError:
       'No se ha podido enviar. Inténtalo de nuevo o escribe directamente al correo de la comisión.',
-    captcha: 'No se ha podido verificar que eres una persona. Recarga la página y vuelve a intentarlo.',
+    captcha:
+      'No se ha podido verificar que eres una persona. Recarga la página y vuelve a intentarlo.',
     rate: 'Has hecho demasiados envíos seguidos. Espera un rato y vuelve a intentarlo.',
     unavailable: 'El servicio no está disponible en este momento. Vuelve a intentarlo más tarde.',
     network: 'No hay conexión con el servidor. Comprueba tu conexión y vuelve a intentarlo.',

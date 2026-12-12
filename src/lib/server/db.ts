@@ -148,7 +148,6 @@ export async function migrate(
   const skipped: string[] = [];
 
   for (const { name: file, sql, sum } of entries) {
-
     if (applied.has(file)) {
       /* Ya aplicada: lo único que hay que comprobar es que nadie la editó. */
       if (known.get(file) !== sum) {

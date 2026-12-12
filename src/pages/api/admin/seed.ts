@@ -42,14 +42,26 @@ export const POST: APIRoute = async ({ request }) => {
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return json({ ok: false }, 413);
 
-  let raw: Record<string, string> = {};
-  try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) return json({ ok: false }, 413);
-    raw = Object.fromEntries(new URLSearchParams(text));
-  } catch {
-    return json({ ok: false, code: 'forbidden' }, 403);
-  }
+  /*
+   * CUERPO → OBJETO, SIN ASIGNACIÓN QUE NADIE LEE.
+   * Antes: `let raw = {}; try { raw = ... } catch { return ... }`. El linter
+   * tiene razón: la asignación inicial nunca se usa. Quitarla rompe el tipo
+   * (raw podría ser undefined). Una función que devuelve el valor de una vez
+   * resuelve las dos cosas, y de paso queda claro que el cuerpo se lee AQUÍ y
+   * en ningún otro sitio.
+   */
+  const body = await (async (): Promise<Record<string, string> | 'too_large' | 'unreadable'> => {
+    try {
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) return 'too_large';
+      return Object.fromEntries(new URLSearchParams(text));
+    } catch {
+      return 'unreadable';
+    }
+  })();
+  if (body === 'too_large') return json({ ok: false }, 413);
+  if (body === 'unreadable') return json({ ok: false, code: 'forbidden' }, 403);
+  const raw = body;
 
   const parsed = z
     .object({

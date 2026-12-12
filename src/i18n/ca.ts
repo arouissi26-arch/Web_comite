@@ -223,7 +223,8 @@ export const ca = {
       'Les respostes surten només del que està publicat en aquesta web i es revisen abans de publicar-se. Si no ho sé, t’ho dic.',
     unavailable: 'El servei no està disponible en aquest moment. Torna-ho a provar més tard.',
     rateLimited: 'Has fet moltes preguntes seguides. Espera una estona i torna-ho a provar.',
-    captcha: 'No s’ha pogut verificar que ets una persona. Recarrega la pàgina i torna-ho a provar.',
+    captcha:
+      'No s’ha pogut verificar que ets una persona. Recarrega la pàgina i torna-ho a provar.',
     aboutTitle: 'Com funciona',
     aboutBody:
       'Quan estigui connectat, el model rebrà només el text publicat en aquesta web. La clau de l’API viu al servidor i mai arriba al navegador.',
@@ -255,7 +256,8 @@ export const ca = {
     sent: 'Missatge enviat. La comissió el respondrà al correu indicat.',
     sendError:
       'No s’ha pogut enviar. Torna-ho a provar o escriu directament al correu de la comissió.',
-    captcha: 'No s’ha pogut verificar que ets una persona. Recarrega la pàgina i torna-ho a provar.',
+    captcha:
+      'No s’ha pogut verificar que ets una persona. Recarrega la pàgina i torna-ho a provar.',
     rate: 'Has fet massa enviaments seguits. Espera una estona i torna-ho a provar.',
     unavailable: 'El servei no està disponible en aquest moment. Torna-ho a provar més tard.',
     network: 'No hi ha connexió amb el servidor. Comprova la teva connexió i torna-ho a provar.',

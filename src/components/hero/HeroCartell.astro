@@ -58,9 +58,26 @@ interface Props {
   displayDate?: string;
   /** Verificación a mostrar en el estado «sin convocatoria». */
   verifiedAt?: string | null;
+  /**
+   * La fecha que se está anunciando es de EJEMPLO.
+   *
+   * Es el dato más peligroso del sitio: «11 de març del 2027» en un cartel
+   * grande delante de todo el mundo. Si es inventado, TIENE que decirlo al
+   * lado, no en letra pequeña del pie. Antes no lo decía y la portada
+   * anunciaba una huelga que no existía.
+   */
+  isExample?: boolean;
 }
 
-const { locale, edict, now = new Date(), heroState, displayDate, verifiedAt } = Astro.props;
+const {
+  locale,
+  edict,
+  now = new Date(),
+  heroState,
+  displayDate,
+  verifiedAt,
+  isExample = false,
+} = Astro.props;
 const dict: Dict = useTranslations(locale);
 
 const derived: StrikeState = getStrikeState(edict, now);
@@ -148,6 +165,13 @@ const ariaCountdown = parts
     )
   }
   <div class="hero__inner container">
+    {
+      isExample && (
+        <p class="hero__example">
+          <strong>{dict.common.exampleData}</strong> — {dict.common.exampleDataBody}
+        </p>
+      )
+    }
     <!-- ── COLUMNA IZQUIERDA: el CARTEL ─────────────────────────────────── -->
     <div class="hero__poster">
       {
@@ -324,6 +348,26 @@ const ariaCountdown = parts
 </section>
 
 <style>
+  /*
+    AVISO DE EJEMPLO EN EL CARTEL.
+    Va en el flujo, ARRIBA del número, y con borde: si la fecha es inventada
+    no se puede confundir con un dato. No usa --ink-mute (demasiado suave):
+    usa el color de aviso del sistema.
+  */
+  .hero__example {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    color: var(--ink);
+    background-color: var(--paper-sunk);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-ui);
+    padding: var(--space-2) var(--space-3);
+    margin-block-end: var(--space-4);
+    max-width: var(--measure);
+    align-self: start;
+  }
+
   /* ---------------------------------------------------------------------------
      HERO — todo el estilo vive aquí porque el cartel es un componente único y
      sus medidas dependen de su propio contenedor (container queries).

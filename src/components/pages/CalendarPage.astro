@@ -65,6 +65,7 @@ const hasExamples = vagues.some((v) => v.data.example);
   routeKey="calendar"
   title={`${dict.calendar.title} — ${dict.meta.shortName}`}
   description={dict.calendar.intro}
+  demoContent={hasExamples}
 >
   <section class="cal-open" aria-labelledby="cal-title">
     <div class="container">
