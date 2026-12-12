@@ -139,6 +139,18 @@ export function createApiChatProvider(opts: { hints: ChatHints }): ChatProvider 
     simulated: false,
 
     async send(input: string): Promise<ChatReply> {
+      /*
+       * PASE NUEVO EN CADA MENSAJE.
+       *
+       * El pase de Turnstile es de un solo uso: el que gastó el mensaje
+       * anterior ya no vale. Antes no se renovaba y el segundo mensaje se
+       * rechazaba siempre. Se renueva ANTES de la petición y no se espera
+       * bloqueando la interfaz a ciegas: `renovarTurnstile` mira el campo.
+       *
+       * Si no hay widget (clave sin poner), devuelve `false` al instante y se
+       * sigue: el servidor responderá lo que corresponda con su mensaje.
+       */
+      await renovarTurnstile();
       /* El segundo parámetro (`history`) existía en el contrato pero no se usa:
          el historial real se construye AQUÍ abajo, con lo que de verdad se ha
          enviado y recibido. Se deja fuera de la firma en vez de ignorarlo. */
@@ -212,4 +224,56 @@ export function readTurnstileToken(): string {
   if (typeof document === 'undefined') return '';
   const el = document.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]');
   return el?.value?.trim() ?? '';
+}
+
+/** Lo que hace falta de `window.turnstile`; se declara para no usar `any`. */
+interface TurnstileApi {
+  reset: (container?: string | HTMLElement) => void;
+}
+
+function apiTurnstile(): TurnstileApi | null {
+  const w = window as unknown as { turnstile?: TurnstileApi };
+  return w.turnstile ?? null;
+}
+
+/**
+ * Pide un pase NUEVO a Turnstile y espera a que llegue.
+ *
+ * ── EL FALLO QUE ESTO CORRIGE ─────────────────────────────────────────────
+ * Un pase de Turnstile sirve UNA sola vez. El chat lo leía al enviar y no
+ * pedía otro: el primer mensaje pasaba y el segundo se rechazaba con
+ * `captcha_failed`. Desde fuera parecía «solo puedes mandar un mensaje y
+ * tienes que recargar la página», que es exactamente lo que se reportó.
+ *
+ * `reset()` hace que el widget vuelva a resolver el reto y escriba un pase
+ * nuevo en el campo oculto. Se espera a que EL CAMPO CAMBIE, no a un tiempo
+ * fijo: esperar «un segundo y medio» funcionaría en un portátil rápido y
+ * fallaría en un móvil lento.
+ *
+ * Si no hay widget (falta la clave, o el script no cargó), devuelve `false`
+ * sin bloqueos: el servidor dirá lo que falte con su propio mensaje.
+ */
+export async function renovarTurnstile(esperaMs = 8000): Promise<boolean> {
+  if (typeof document === 'undefined') return false;
+  const api = apiTurnstile();
+  if (!api) return false;
+
+  const campo = (): HTMLInputElement | null =>
+    document.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]');
+  const antes = campo()?.value ?? '';
+
+  try {
+    api.reset();
+  } catch {
+    return false;
+  }
+
+  const inicio = Date.now();
+  while (Date.now() - inicio < esperaMs) {
+    const ahora = campo()?.value ?? '';
+    /* Un pase nuevo es distinto del anterior y no está vacío. */
+    if (ahora && ahora !== antes) return true;
+    await new Promise((listo) => setTimeout(listo, 100));
+  }
+  return false;
 }

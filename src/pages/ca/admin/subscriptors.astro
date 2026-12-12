@@ -1,0 +1,44 @@
+---
+/**
+ * /ca/admin/subscriptors/ — «Subscriptors».
+ *
+ * Datos reales de la base, sin leer ni un correo. Si no hay base o la tabla
+ * no está migrada, `cargarSuscriptores` devuelve un objeto con `error` en
+ * llano y la página lo enseña en vez de romperse.
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionSubscriptors from '../../../components/admin/SeccionSubscriptors.astro';
+import {
+  cargarPanel,
+  cargarSuscriptores,
+  guardiaDeAcceso,
+} from '../../../components/admin/panel-datos';
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+const subs = datos.estadoDb.ok
+  ? await cargarSuscriptores(datos.estadoDb.db)
+  : {
+      total: 0,
+      pendientes: 0,
+      supresiones: 0,
+      porIdioma: [],
+      pedidas: [],
+      confirmadas: [],
+      envios: [],
+      recientes: [],
+      error: 'No hi ha connexió amb la base de dades.',
+    };
+
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+---
+
+<PanelPagina activa="subscribers" titulo="Subscriptors" quien={quien}>
+  <SeccionSubscriptors datos={subs} />
+</PanelPagina>

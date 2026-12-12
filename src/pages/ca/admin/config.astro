@@ -25,6 +25,7 @@ export const prerender = false;
 import PageLayout from '../../../layouts/PageLayout.astro';
 import { tryGetDb, tablasCreadas } from '../../../lib/server/db';
 import { verifySession } from '../../../lib/server/admin-auth';
+import { diagnosticarTurnstile } from '../../../lib/turnstile-estado';
 import {
   VARIABLES,
   revisar,
@@ -45,6 +46,16 @@ if (dbResult.ok && !faltanTablas) {
    devuelve un booleano: el valor no sale de esta función. */
 const hallazgos = sessionOk ? revisar((nombre) => Boolean(process.env[nombre]?.trim())) : [];
 const faltan = hallazgos.filter((h) => h.gravedad === 'falta');
+
+/*
+ * El diagnóstico vive en `src/lib/turnstile-estado.ts`, con sus pruebas: así
+ * cada caso (falta una, es de prueba, está copiada a medias) se comprueba sin
+ * abrir la web. Aquí solo se le pasan los dos valores.
+ */
+const turnstile = diagnosticarTurnstile(
+  process.env['PUBLIC_TURNSTILE_SITE_KEY'],
+  Boolean(process.env['TURNSTILE_SECRET_KEY']?.trim()),
+);
 const avisos = hallazgos.filter((h) => h.gravedad === 'aviso');
 
 const GRUPOS: ReadonlyArray<{ id: Grupo; titulo: string; nota: string }> = [
@@ -130,6 +141,30 @@ const GRUPOS: ReadonlyArray<{ id: Grupo; titulo: string; nota: string }> = [
                 </ul>
               </>
             )}
+
+            {/*
+              DIAGNÓSTICO DEL CAPTCHA, EN LLANO.
+              Es el fallo que más tiempo hace perder: parece que has puesto la
+              clave y no funciona. Casi siempre es que falta volver a desplegar.
+            */}
+            <section class="cfg-turnstile" data-estado={turnstile.estado}>
+              <h2>{turnstile.titulo}</h2>
+              <p>{turnstile.detalle}</p>
+              {turnstile.pasos.length > 0 && (
+                <ol>
+                  {turnstile.pasos.map((paso) => (
+                    <li>{paso}</li>
+                  ))}
+                </ol>
+              )}
+              {turnstile.estado !== 'ok' && (
+                <p class="cfg-note">
+                  <strong>Lo más importante:</strong> guardar la variable en Vercel no cambia la web
+                  que ya está publicada. Hay que pulsar <em>Redeploy</em> para que se construya otra
+                  vez con la clave dentro. Es el error más común.
+                </p>
+              )}
+            </section>
 
             {avisos.length > 0 && (
               <p class="cfg-note">
@@ -304,5 +339,42 @@ const GRUPOS: ReadonlyArray<{ id: Grupo; titulo: string; nota: string }> = [
   }
   .cfg-row-bad .cfg-state {
     color: var(--alert);
+  }
+  /* Diagnóstico del captcha: se ve como un aviso, no como una tabla más. */
+  .cfg-turnstile {
+    margin-block: var(--space-6);
+    padding: var(--space-4);
+    border: var(--rule) solid var(--ink);
+    border-inline-start: 8px solid var(--ink-mute);
+  }
+
+  .cfg-turnstile[data-estado='ok'] {
+    border-inline-start-color: var(--mark);
+  }
+
+  .cfg-turnstile:not([data-estado='ok']) {
+    border-inline-start-color: var(--mark);
+    background: var(--paper-sunk);
+  }
+
+  .cfg-turnstile h2 {
+    font-size: var(--step-0);
+    margin-block: 0 var(--space-2);
+  }
+
+  .cfg-turnstile p {
+    margin-block: 0 var(--space-3);
+    max-width: var(--measure);
+  }
+
+  .cfg-turnstile ol {
+    margin: 0 0 var(--space-3);
+    padding-inline-start: var(--space-6);
+    max-width: var(--measure);
+  }
+
+  .cfg-turnstile li {
+    margin-block-end: var(--space-2);
+    line-height: 1.5;
   }
 </style>

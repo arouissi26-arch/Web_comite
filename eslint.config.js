@@ -50,7 +50,16 @@ export default tseslint.config(
        cuerpos que se pasan a page.evaluate()/addInitScript() se ejecutan DENTRO
        del navegador y usan document, window y los observers de Performance. Se
        les dan los dos juegos de globals, igual que a render-og.mjs. */
-    files: ['scripts/auditoria-*.{mjs,cjs}', 'scripts/captura-*.mjs'],
+    /*
+     * `chat-multimensaje.mjs` entra aquí por la misma razón: su
+     * `addInitScript` se ejecuta DENTRO de la página y usa `document`/`window`
+     * para hacer de Cloudflare. Sin estos globals, el lint lo daba por roto.
+     */
+    files: [
+      'scripts/auditoria-*.{mjs,cjs}',
+      'scripts/captura-*.mjs',
+      'scripts/chat-multimensaje.mjs',
+    ],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: {
       'no-console': 'off',

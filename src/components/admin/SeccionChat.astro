@@ -1,0 +1,32 @@
+---
+/**
+ * SeccionChat.astro — el interruptor del xat.
+ *
+ * Sin JavaScript: dos formularios POST con su token CSRF. Si el xat está
+ * dando problemas, apagarlo desde el móvil tiene que funcionar aunque el
+ * navegador tenga una extensión que bloquea scripts.
+ */
+interface Props {
+  readonly csrfToken: string;
+}
+const { csrfToken } = Astro.props;
+---
+
+<p class="adm-lead">
+  L’estat es llegeix de la base de dades a cada petició: no hi ha res desplegat que
+  <em>s’hagi</em> d’actualitzar. Si el xat falla, apagar-lo té efecte immediat.
+</p>
+
+<form method="post" action="/api/admin/toggle" class="adm-form--inline">
+  <input type="hidden" name="csrf" value={csrfToken} />
+  <input type="hidden" name="key" value="chat_enabled" />
+  <button type="submit" name="value" value="0" class="adm-btn adm-btn--solid">Apagar el xat</button>
+  <button type="submit" name="value" value="1" class="adm-btn adm-btn--ghost"
+    >Encendre el xat</button
+  >
+</form>
+
+<p class="adm-note">
+  Apagar-lo <strong>no esborra res</strong>: les preguntes sense resposta es queden on són i el xat
+  torna a funcionar quan el tornes a encendre.
+</p>

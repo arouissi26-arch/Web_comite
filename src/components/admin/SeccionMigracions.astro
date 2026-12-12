@@ -1,0 +1,40 @@
+---
+/**
+ * SeccionMigracions.astro — preparar la base de datos.
+ *
+ * Se usa en dos momentos: la primera vez, cuando la base está vacía, y cuando
+ * una migración falló a medias. El botón es un formulario POST con CSRF, no
+ * JavaScript: tiene que funcionar incluso si algo está roto.
+ */
+interface Props {
+  readonly csrfToken: string;
+  readonly migrateState: string | null;
+}
+const { csrfToken, migrateState } = Astro.props;
+---
+
+<p class="adm-lead">
+  Crea les taules a la base de dades. És segur prémer-ho més d’una vegada: només s’aplica el que
+  falta.{' '}
+  <strong>Fes-ho una vegada després del primer desplegament.</strong>
+</p>
+<form method="post" action="/api/admin/migrate" class="adm-form">
+  <input type="hidden" name="csrf" value={csrfToken} />
+  <button type="submit" class="adm-btn"> Aplica les migracions </button>
+</form>
+{
+  migrateState && (
+    <p
+      class:list={[
+        'adm-msg',
+        migrateState === 'error' || migrateState === 'disabled' ? 'adm-msg--error' : 'adm-msg--ok',
+      ]}
+      role="status"
+    >
+      {migrateState === 'ok' && 'Migracions aplicades. Ja pots fer servir el panel.'}
+      {migrateState === 'uptodate' && 'Ja estaven aplicades: no hi havia res pendent.'}
+      {migrateState === 'error' && 'No s’han pogut aplicar. Mira els registres del servidor.'}
+      {migrateState === 'disabled' && 'Les migracions estan desactivades per configuració.'}
+    </p>
+  )
+}

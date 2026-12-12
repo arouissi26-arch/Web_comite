@@ -1,0 +1,24 @@
+---
+/**
+ * /ca/admin/configuracio/ — la puerta del menú hacia «¿Qué le falta a la web?».
+ *
+ * La página de verdad es `/ca/admin/config/`, que ya existía y funciona. Se
+ * crea este alias en vez de duplicarla porque duplicar una página que lee 37
+ * variables significa dos sitios donde arreglar el mismo fallo.
+ *
+ * Es una redirección, no una copia: si algún día cambia la lista de variables,
+ * cambia en un solo sitio.
+ */
+export const prerender = false;
+
+/* Solo tiene sentido redirigir a quien ya puede ver la página de destino.
+   Sin sesión, se va al índice, que pide entrar. */
+import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+return Astro.redirect('/ca/admin/config/', 302);
+---
+
+<!-- No se llega a pintar: la redirección corta arriba. -->

@@ -6,7 +6,7 @@
   "scripts": {
     "admin:hash": "node scripts/admin-hash.mjs",
     "botones": "tsx scripts/botones.mjs",
-    "build": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts && astro build && node scripts/static-out.mjs && node scripts/robots.mjs && node scripts/sitemap.mjs && node scripts/check-budget.mjs && node scripts/csp-hashes.mjs",
+    "build": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts && astro build && node scripts/static-out.mjs && node scripts/robots.mjs && node scripts/sitemap.mjs && node scripts/check-budget.mjs && node scripts/csp-hashes.mjs && node scripts/check-turnstile.mjs",
     "build:index": "node --experimental-strip-types --no-warnings scripts/build-chat-index.mts",
     "captura-config": "tsx scripts/captura-config.mjs",
     "check": "astro check",
@@ -22,7 +22,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "astro check",
-    "verify": "npm run check:tokens && npm run check && npm run lint && npm run build && node scripts/check-demo.mjs"
+    "verify": "npm run check:tokens && npm run check && npm run lint && npm run build && node scripts/check-demo.mjs",
+    "chat:multi": "tsx scripts/chat-multimensaje.mjs"
   },
   "dependencies": {
     "@astrojs/vercel": "^12.0.1",
