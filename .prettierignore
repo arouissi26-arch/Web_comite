@@ -8,3 +8,7 @@ auditoria/index.html
 capturas/index.html
 # Artefacto generado en cada build: su formato lo fija scripts/build-chat-index.mts
 src/data/chat-index.json
+
+# Informe de verificación generado por un script: las imágenes van dentro en
+# base64 y su formato no es código.
+verificacion-panel.html

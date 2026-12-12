@@ -18,7 +18,11 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getDb } from '../../../lib/server/db';
-import { createSession, verifyPassword, originAllowed } from '../../../lib/server/admin-auth';
+import {
+  createSession,
+  originAllowed,
+  verificarContrasenaDeEmergencia,
+} from '../../../lib/server/admin-auth';
 import { consume } from '../../../lib/server/rate-limit';
 
 export const prerender = false;
@@ -40,8 +44,19 @@ const redirect = (location: string, cookies?: string | string[]): Response => {
   return new Response(null, { status: 303, headers });
 };
 
-/** Igual que el panel: si falla, se vuelve al formulario. Nunca se explica por qué. */
-const failure = (): Response => redirect('/ca/admin/?error=1');
+/**
+ * Vuelta al formulario, EN EL IDIOMA EN EL QUE SE ESTABA.
+ * Antes estaba fijo a `/ca/admin/`: quien entraba desde `/es/admin/` acababa en
+ * catalán, y encima sin ningún aviso. El idioma sale del campo `lang` del
+ * formulario (lo pinta el panel), no de la cabecera `Referer`, que puede no
+ * venir.
+ */
+const failure = (lang: string): Response => redirect(`${prefijo(lang)}/admin/?error=1`);
+
+/** `/ca` o `/es`, y nada más: el valor llega de un formulario y no se confía. */
+function prefijo(lang: string): string {
+  return lang === 'es' ? '/es' : '/ca';
+}
 
 export const POST: APIRoute = async ({ request }) => {
   if (!originAllowed(request))
@@ -57,22 +72,26 @@ export const POST: APIRoute = async ({ request }) => {
    * La contraseña se extrae con un valor de retorno único (antes: `let
    * password = ''` que el linter señala como asignación no usada).
    */
-  const password = await (async (): Promise<string | 'too_large' | 'unreadable'> => {
+  const campos = await (async (): Promise<Record<string, string> | 'too_large' | 'unreadable'> => {
     try {
-      const text = await request.text();
-      if (text.length > MAX_BODY_BYTES) return 'too_large';
-      return String(new URLSearchParams(text).get('password') ?? '');
+      const texto = await request.text();
+      if (texto.length > MAX_BODY_BYTES) return 'too_large';
+      return Object.fromEntries(new URLSearchParams(texto));
     } catch {
       return 'unreadable';
     }
   })();
-  if (password === 'too_large') {
+  if (campos === 'too_large') {
     return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
   }
-  if (password === 'unreadable') return failure();
+  if (campos === 'unreadable') return failure('ca');
+
+  /* El idioma viene del formulario; cualquier otra cosa cae en catalán. */
+  const lang = campos['lang'] === 'es' ? 'es' : 'ca';
+  const password = String(campos['password'] ?? '');
 
   const parsed = input.safeParse({ password });
-  if (!parsed.success) return failure();
+  if (!parsed.success) return failure(lang);
 
   const db = getDb();
   const ip = request.headers.get('x-real-ip') ?? 'unknown';
@@ -87,11 +106,13 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  const stored = process.env['ADMIN_PASSWORD_HASH']?.trim();
-  /* Sin hash configurado, NADIE entra. Fallar cerrado, no abierto. */
-  if (!stored) return failure();
-
-  if (!(await verifyPassword(parsed.data.password, stored))) return failure();
+  /*
+   * EL HASH PUEDE VENIR DEL ENTORNO O DE LA TABLA `settings`.
+   * Antes solo del entorno, y ese hash solo se podía generar con un script de
+   * terminal: quien no la usa no podía configurar esta contraseña nunca, y el
+   * botón no hacía nada. Sin ninguno de los dos, NADIE entra (fallar cerrado).
+   */
+  if (!(await verificarContrasenaDeEmergencia(db, parsed.data.password))) return failure(lang);
 
   const session = await createSession(db);
   const cookie = [
@@ -128,5 +149,5 @@ export const POST: APIRoute = async ({ request }) => {
     `Max-Age=${session.options.maxAge}`,
   ].join('; ');
 
-  return redirect('/ca/admin/', [cookie, csrfCookie]);
+  return redirect(`${prefijo(lang)}/admin/`, [cookie, csrfCookie]);
 };

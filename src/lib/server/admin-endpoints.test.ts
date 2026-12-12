@@ -54,21 +54,35 @@ describe('login: el ÚNICO endpoint de admin sin sesión', () => {
 
   it('tiene rate limit ANTES de verificar la contraseña', () => {
     /* Se busca la LLAMADA (`await consume(`), no la mención en un comentario:
-       el comentario de cabecera nombra la función y daba un falso negativo. */
+       el comentario de cabecera nombra la función y daba un falso negativo.
+       La verificación vive ahora en `verificarContrasenaDeEmergencia`, que
+       prueba el hash del entorno o el de la base; el orden importa igual. */
     const limitIdx = src.indexOf('await consume(');
-    const verifyIdx = src.indexOf('await verifyPassword(');
+    const verifyIdx = src.indexOf('await verificarContrasenaDeEmergencia(');
     expect(limitIdx).toBeGreaterThan(-1);
     expect(verifyIdx).toBeGreaterThan(-1);
     expect(limitIdx).toBeLessThan(verifyIdx);
   });
 
-  it('usa scrypt en tiempo constante (verifyPassword)', () => {
-    expect(src).toMatch(/verifyPassword\(/);
+  it('usa scrypt en tiempo constante (a través de verifyPassword)', () => {
+    /* El login ya no llama a `verifyPassword` directamente: lo hace
+       `verificarContrasenaDeEmergencia`, que elige el hash (entorno o base) y
+       usa la misma comparación en tiempo constante. Se comprueban las dos
+       piezas, para que nadie cambie una y rompa la otra en silencio. */
+    expect(src).toMatch(/verificarContrasenaDeEmergencia/);
+    const auth = read('src/lib/server/admin-auth.ts');
+    expect(auth).toMatch(
+      /export async function verificarContrasenaDeEmergencia[\s\S]{0,300}verifyPassword\(/,
+    );
   });
 
-  it('falla CERRADO si no hay ADMIN_PASSWORD_HASH', () => {
-    expect(src).toMatch(/ADMIN_PASSWORD_HASH/);
-    expect(src).toMatch(/if \(!stored\) return failure/);
+  it('falla CERRADO si no hay contraseña de emergencia configurada', () => {
+    /* Antes solo miraba `ADMIN_PASSWORD_HASH` del entorno. Ahora la contraseña
+       puede vivir en la base (creada desde el panel), pero SIN ninguna de las
+       dos NADIE entra: eso es lo que se blinda aquí. */
+    const auth = read('src/lib/server/admin-auth.ts');
+    expect(auth).toMatch(/const hash = await hashDeEmergencia\(db\);/);
+    expect(auth).toMatch(/if \(!hash\) return false;/);
   });
 
   it('la cookie es HttpOnly, Secure, SameSite=Strict, Path=/', () => {
@@ -83,9 +97,13 @@ describe('login: el ÚNICO endpoint de admin sin sesión', () => {
   });
 
   it('no distingue contraseña mala de falta de configuración', () => {
-    /* Un solo camino de fallo, para no filtrar el estado del sistema. */
-    const failures = [...src.matchAll(/return failure\(\)/g)].length;
+    /* Un solo camino de fallo, para no filtrar el estado del sistema.
+       `failure` recibe ahora el idioma (`failure(lang)`), pero sigue siendo
+       UNA sola función y todos los rechazos pasan por ella. */
+    const failures = [...src.matchAll(/return failure\(/g)].length;
     expect(failures).toBeGreaterThanOrEqual(3);
+    /* Y no hay respuestas de error distintas para «mala» y «no configurada». */
+    expect(src).not.toMatch(/no_configurada|sin_configurar/);
   });
 
   it('tiene límite de cuerpo', () => {

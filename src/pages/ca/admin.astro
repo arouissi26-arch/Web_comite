@@ -19,7 +19,12 @@ export const prerender = false;
 
 import PageLayout from '../../layouts/PageLayout.astro';
 import { tryGetDb, tablasCreadas } from '../../lib/server/db';
-import { verifySession, CSRF_COOKIE, nuevoCsrfSuelto } from '../../lib/server/admin-auth';
+import {
+  verifySession,
+  CSRF_COOKIE,
+  nuevoCsrfSuelto,
+  hashDeEmergencia,
+} from '../../lib/server/admin-auth';
 import { approvalState } from '../../lib/server/approvals';
 import { listMembers, findMemberById } from '../../lib/server/members';
 
@@ -50,12 +55,44 @@ const dbFallo = dbResult.ok ? null : dbResult.reason;
 const faltanTablas = dbResult.ok ? !(await tablasCreadas(dbResult.db)) : false;
 
 /*
+ * ESTADO DE LA CONTRASEÑA DE EMERGENCIA.
+ * `hashDeEmergencia` mira primero la variable de entorno y después la tabla
+ * `settings`. Antes SOLO miraba la variable, que se genera con un script de
+ * terminal: quien no puede usar la terminal no podía configurarla nunca y el
+ * botón «Entrar» no hacía nada, sin aviso. Ahora se puede crear aquí.
+ */
+const CONTRASENA = dbResult.ok ? await hashDeEmergencia(dbResult.db) : null;
+const hayContrasena = CONTRASENA !== null;
+const errorLogin = Astro.url.searchParams.get('error') === '1';
+/* Un intento fallido con contraseña ya guardada: se dice, no se calla. */
+const errorConContrasena = errorLogin && hayContrasena;
+
+/*
+ * Resultado de crear o cambiar la contraseña. Solo se aceptan estos cuatro
+ * valores: el parámetro viene de la URL y no se pinta en crudo nunca.
+ */
+const rawPass = Astro.url.searchParams.get('pass') ?? '';
+const passState = ['ok', 'short', 'mismatch', 'error'].includes(rawPass) ? rawPass : null;
+
+/*
  * TOKEN CSRF PARA LA PRIMERA PUESTA EN MARCHA.
  * Sin sesión no hay token guardado en la base, pero el formulario de crear
  * tablas necesita uno. Se emite aquí y se guarda en la cookie; el endpoint lo
  * compara con la cookie, no con la base.
  */
-if (faltanTablas && !Astro.cookies.get(CSRF_COOKIE)) {
+
+/* Sin base no hay sesión posible: se trata como «no configurado», no como
+   «no autenticado», para no pedir un correo que no se podría comprobar. */
+const session = dbFallo
+  ? ({ ok: false } as Awaited<ReturnType<typeof verifySession>>)
+  : await verifySession(Astro.cookies, db);
+
+/*
+ * Hace falta en la pantalla de tablas Y en la de acceso: el formulario de
+ * crear la contraseña de emergencia (primera vez) también lo exige. Sin él, la
+ * creación fallaba con 403 en silencio y la contraseña no se guardaba nunca.
+ */
+if ((faltanTablas || !session.ok) && !Astro.cookies.get(CSRF_COOKIE)) {
   Astro.cookies.set(CSRF_COOKIE, nuevoCsrfSuelto(), {
     httpOnly: true,
     secure: true,
@@ -64,12 +101,6 @@ if (faltanTablas && !Astro.cookies.get(CSRF_COOKIE)) {
     maxAge: 3600,
   });
 }
-
-/* Sin base no hay sesión posible: se trata como «no configurado», no como
-   «no autenticado», para no pedir un correo que no se podría comprobar. */
-const session = dbFallo
-  ? ({ ok: false } as Awaited<ReturnType<typeof verifySession>>)
-  : await verifySession(Astro.cookies, db);
 
 /*
  * TOKEN CSRF PARA LOS FORMULARIOS.
@@ -314,6 +345,18 @@ if (session.ok && !dbFallo) {
     ) : !session.ok ? (
       <section class="adm-login container">
         <h1 class="adm-login__title">Administració</h1>
+        {passState && (
+          <p
+            class:list={['adm-msg', passState === 'ok' ? 'adm-msg--ok' : 'adm-msg--error']}
+            role="status"
+          >
+            {passState === 'ok' &&
+              'Contrasenya d’emergència creada. Ja pots entrar amb ella aquí sota.'}
+            {passState === 'short' && 'La contrasenya ha de tenir com a mínim 12 caràcters.'}
+            {passState === 'mismatch' && 'Les dues contrasenyes no coincideixen.'}
+            {passState === 'error' && 'No s’ha pogut desar. Torna-ho a provar.'}
+          </p>
+        )}
         {/*
           ENTRADA POR ENLACE, NO POR CONTRASEÑA.
           El miembro escribe su correo, recibe un enlace y entra. No hay
@@ -356,29 +399,102 @@ if (session.ok && !dbFallo) {
           el dominio no está verificado, sin esto no habría forma de entrar.
           No puede aprobar nada (no tiene nombre), solo administrar.
         */}
+        {errorConContrasena && (
+          <p class="adm-msg adm-msg--error" role="alert">
+            La contrasenya no és correcta. Torna-ho a provar. Si l’has oblidada, entra amb l’enllaç
+            del correu o demana a un altre administrador que la canviï.
+          </p>
+        )}
+
         <details class="adm-fallback">
           <summary>Accés d’emergència amb contrasenya</summary>
-          <form method="post" action="/api/admin/login" class="adm-form">
-            <div class="adm-field">
-              <label class="adm-label" for="password">
-                Contrasenya
-              </label>
-              <input
-                class="adm-input"
-                id="password"
-                name="password"
-                type="password"
-                autocomplete="current-password"
-                required
-              />
-            </div>
-            <button type="submit" class="adm-btn adm-btn--ghost">
-              Entrar
-            </button>
-          </form>
-          <p class="adm-note">
-            Aquesta via no pot aprovar comunicats: una aprovació ha de portar el nom de qui la fa.
-          </p>
+          {hayContrasena ? (
+            <>
+              {/*
+                HAY CONTRASEÑA: se pide. El campo `lang` sirve para volver a
+                ESTA página si falla; antes el servidor devolvía siempre a la
+                versión catalana, aunque estuvieras en la castellana.
+              */}
+              <form method="post" action="/api/admin/login" class="adm-form">
+                <input type="hidden" name="lang" value="ca" />
+                <div class="adm-field">
+                  <label class="adm-label" for="password">
+                    Contrasenya
+                  </label>
+                  <input
+                    class="adm-input"
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                  />
+                </div>
+                <button type="submit" class="adm-btn adm-btn--ghost">
+                  Entrar
+                </button>
+              </form>
+              <p class="adm-note">
+                Aquesta via no pot aprovar comunicats: una aprovació ha de portar el nom de qui la
+                fa.
+              </p>
+            </>
+          ) : (
+            <>
+              {/*
+                NO HAY CONTRASEÑA TODAVÍA. Antes aquí había un campo que no
+                podía funcionar: el servidor no tenía ningún hash con el que
+                comparar. Se explica y se deja crear, sin terminal.
+              */}
+              <p class="adm-msg adm-msg--error" role="status">
+                Encara no hi ha cap contrasenya d’emergència configurada. Per això aquesta porta no
+                s’obre: no és que la teva contrasenya sigui dolenta, és que encara no n’hi ha cap.
+              </p>
+              <p class="adm-note">
+                Crea-la aquí sota. Serveix per entrar si el correu falla. No pot aprovar comunicats
+                (una aprovació ha de portar el nom de qui la fa), però sí administrar.
+              </p>
+              <form method="post" action="/api/admin/contrasenya" class="adm-form">
+                <input type="hidden" name="lang" value="ca" />
+                <input type="hidden" name="csrf" value={csrfToken} />
+                <div class="adm-field">
+                  <label class="adm-label" for="nueva-pass">
+                    Contrasenya nova
+                  </label>
+                  <input
+                    class="adm-input"
+                    id="nueva-pass"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                  />
+                  <p class="adm-help">
+                    Com a mínim 12 caràcters. Una frase llarga que recordis és millor que una
+                    paraula curta amb símbols.
+                  </p>
+                </div>
+                <div class="adm-field">
+                  <label class="adm-label" for="nueva-pass2">
+                    Repeteix-la
+                  </label>
+                  <input
+                    class="adm-input"
+                    id="nueva-pass2"
+                    name="password2"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                  />
+                </div>
+                <button type="submit" class="adm-btn">
+                  Crear la contrasenya d’emergència
+                </button>
+              </form>
+            </>
+          )}
         </details>
 
         {Astro.url.searchParams.get('link') === 'invalid' && (

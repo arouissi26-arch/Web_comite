@@ -349,3 +349,77 @@ export function originAllowed(request: Request, expectedOriginParam?: string): b
 
   return false;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * CONTRASEÑA DE EMERGENCIA CONFIGURABLE DESDE EL PANEL.
+ * ══════════════════════════════════════════════════════════════════════════
+ *
+ * QUÉ ESTABA MAL
+ * `ADMIN_PASSWORD_HASH` solo se podía generar con `npm run admin:hash`, un
+ * script de terminal. Quien no puede usar la terminal (que es justo quien usa
+ * este panel) no podía configurarla NUNCA: escribía su contraseña, el servidor
+ * no tenía con qué compararla y devolvía al formulario sin decir nada.
+ *
+ * ORDEN DE LECTURA
+ *   1. `ADMIN_PASSWORD_HASH` del entorno. Manda, para no romper instalaciones
+ *      que ya la tengan puesta en Vercel.
+ *   2. El hash guardado en la tabla `settings` desde el panel.
+ *   3. Si no hay ninguno de los dos: la puerta está cerrada (no abierta).
+ */
+
+/** Clave de la tabla `settings` donde vive el hash. */
+export const CLAVE_HASH_PANEL = 'admin_password_hash';
+
+/**
+ * Hash efectivo: primero el entorno, después la base.
+ * Devuelve `null` si no hay ninguna contraseña de emergencia configurada.
+ */
+export async function hashDeEmergencia(db: Db): Promise<string | null> {
+  const entorno = process.env['ADMIN_PASSWORD_HASH']?.trim();
+  if (entorno) return entorno;
+
+  try {
+    const res = await db.execute({
+      sql: 'SELECT value FROM settings WHERE key = ?',
+      args: [CLAVE_HASH_PANEL],
+    });
+    const guardado = res.rows[0]?.['value'];
+    return typeof guardado === 'string' && guardado.startsWith('scrypt$') ? guardado : null;
+  } catch {
+    /* Sin tabla `settings` (migraciones pendientes) no hay contraseña. */
+    return null;
+  }
+}
+
+/** ¿Hay contraseña de emergencia utilizable? */
+export async function hayContrasenaDeEmergencia(db: Db): Promise<boolean> {
+  return (await hashDeEmergencia(db)) !== null;
+}
+
+/** Guarda una contraseña de emergencia nueva (la hashea antes). */
+export async function guardarContrasenaDeEmergencia(db: Db, contrasena: string): Promise<void> {
+  const hash = await hashPassword(contrasena);
+  await db.execute({
+    sql: `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+          ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    args: [CLAVE_HASH_PANEL, hash, new Date().toISOString()],
+  });
+}
+
+/** Borra la contraseña de emergencia guardada en la base. */
+export async function borrarContrasenaDeEmergencia(db: Db): Promise<void> {
+  await db.execute({ sql: 'DELETE FROM settings WHERE key = ?', args: [CLAVE_HASH_PANEL] });
+}
+
+/**
+ * Comprueba una contraseña de emergencia contra el hash que corresponda.
+ * Si no hay ninguna configurada devuelve `false` (fallar cerrado).
+ */
+export async function verificarContrasenaDeEmergencia(
+  db: Db,
+  contrasena: string,
+): Promise<boolean> {
+  const hash = await hashDeEmergencia(db);
+  if (!hash) return false;
+  return verifyPassword(contrasena, hash);
+}
