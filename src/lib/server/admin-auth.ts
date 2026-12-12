@@ -134,15 +134,46 @@ export interface SessionCookie {
 
 /** Crea la cookie de sesión y guarda el hash del CSRF en la base. */
 export async function createSession(db: Db, nowMs = Date.now()): Promise<SessionCookie> {
+  /*
+   * Sesión SIN miembro. Solo la usa el login por contraseña (la cuenta de
+   * emergencia). Con magic link, `createSessionForMember` guarda además quién
+   * es, que es lo que permite firmar una aprobación con nombre.
+   */
+  return createSessionRow(db, null, nowMs);
+}
+
+/**
+ * Sesión de un MIEMBRO concreto.
+ *
+ * Es la que se crea al consumir un enlace de entrada. `member_id` viaja con la
+ * sesión para que cada acción privilegiada (aprobar, publicar) sepa quién la
+ * hace, sin que el navegador tenga que decir su nombre.
+ */
+export async function createSessionForMember(
+  db: Db,
+  memberId: string,
+  nowMs = Date.now(),
+): Promise<SessionCookie> {
+  return createSessionRow(db, memberId, nowMs);
+}
+
+/** Fila de sesión: la parte común de los dos caminos. */
+async function createSessionRow(
+  db: Db,
+  memberId: string | null,
+  nowMs: number,
+): Promise<SessionCookie> {
   const id = randomBytes(32).toString('base64url');
   const csrfToken = randomBytes(32).toString('base64url');
   const expiresAt = new Date(nowMs + SESSION_TTL_MS).toISOString();
 
   await db.execute({
-    sql: 'INSERT INTO admin_sessions (id_hash, csrf_hash, created_at, expires_at) VALUES (?, ?, ?, ?)',
+    sql: `INSERT INTO admin_sessions (id_hash, csrf_hash, member_id, created_at, expires_at)
+          VALUES (?, ?, ?, ?, ?)`,
     args: [
       sessionIdHash(id),
       createHmac('sha256', secret()).update(csrfToken).digest('hex'),
+      memberId,
       new Date(nowMs).toISOString(),
       expiresAt,
     ],
@@ -165,7 +196,18 @@ export async function createSession(db: Db, nowMs = Date.now()): Promise<Session
   };
 }
 
-export type SessionResult = { readonly ok: true; readonly value: string } | { readonly ok: false };
+export type SessionResult =
+  | {
+      readonly ok: true;
+      readonly value: string;
+      /**
+       * Miembro dueño de la sesión. `null` en las sesiones heredadas del login
+       * por contraseña (la cuenta de emergencia), que no pueden aprobar: una
+       * aprobación tiene que llevar nombre.
+       */
+      readonly memberId: string | null;
+    }
+  | { readonly ok: false };
 
 interface CookieJar {
   get(name: string): { value: string } | undefined;
@@ -192,14 +234,33 @@ export async function verifySession(
     if (!timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return { ok: false };
 
     const res = await db.execute({
-      sql: 'SELECT expires_at FROM admin_sessions WHERE id_hash = ?',
+      sql: 'SELECT expires_at, revoked_at, member_id FROM admin_sessions WHERE id_hash = ?',
       args: [sessionIdHash(id)],
     });
-    const expiresAt = res.rows[0]?.['expires_at'];
+    const row = res.rows[0];
+    const expiresAt = row?.['expires_at'];
     if (!expiresAt) return { ok: false };
     if (new Date(String(expiresAt)).getTime() <= nowMs) return { ok: false };
 
-    return { ok: true, value: cookie.value };
+    /* Revocada a mano (logout o retirada de un miembro): no vale aunque no
+       haya caducado. */
+    if (row?.['revoked_at'] !== null && row?.['revoked_at'] !== undefined) return { ok: false };
+
+    /* Si la sesión pertenece a un miembro, se comprueba que SIGUE activo. Un
+       miembro revocado no puede conservar la sesión abierta. */
+    const memberId = row?.['member_id'];
+    if (typeof memberId === 'string' && memberId.length > 0) {
+      const m = await db.execute({
+        sql: 'SELECT revoked_at FROM committee_members WHERE id = ?',
+        args: [memberId],
+      });
+      const mrow = m.rows[0];
+      if (!mrow) return { ok: false };
+      if (mrow['revoked_at'] !== null && mrow['revoked_at'] !== undefined) return { ok: false };
+      return { ok: true, value: cookie.value, memberId };
+    }
+
+    return { ok: true, value: cookie.value, memberId: null };
   } catch {
     return { ok: false };
   }

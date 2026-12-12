@@ -23,6 +23,7 @@
  * honesta: el usuario ve el comunicado publicado, que es la verdad.
  */
 import type { Db } from './db';
+import { assertPublishable } from './approvals';
 
 export type PublishOutcome =
   | {
@@ -35,7 +36,16 @@ export type PublishOutcome =
   | { readonly kind: 'stale_branch'; readonly expected: string; readonly actual: string }
   | { readonly kind: 'numbering_conflict'; readonly expected: number; readonly actual: number }
   | { readonly kind: 'github_error'; readonly status: number }
-  | { readonly kind: 'config_error'; readonly missing: string };
+  | { readonly kind: 'config_error'; readonly missing: string }
+  /**
+   * El bloqueo de los tres síes. Sin esto, UNA sesión bastaba para publicar.
+   * Se devuelve el estado para que el panel diga cuántos faltan.
+   */
+  | {
+      readonly kind: 'not_enough_approvals';
+      readonly have: number;
+      readonly need: number;
+    };
 
 export interface GitHubDeps {
   /** `owner/repo`. */
@@ -202,6 +212,33 @@ export interface PublishOptions {
  */
 export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome> {
   const { db, draftId, github } = opts;
+
+  /*
+   * 0 · TRES APROBACIONES ANTES DE NADA.
+   *
+   * Se comprueba ANTES de reclamar el borrador: si se reclamara primero y luego
+   * fallara la comprobación, el borrador se quedaría en `publishing` sin que
+   * nadie hubiera publicado, y habría que liberarlo a mano.
+   *
+   * Se compara contra el `content_hash` ACTUAL: las aprobaciones de una versión
+   * anterior no cuentan.
+   */
+  const gate = await assertPublishable(db, draftId);
+  if (!gate.ok) {
+    /* Si el borrador no existe, el gate no puede saberlo: se deja pasar para
+       que el reclamo de abajo devuelva `not_found` con su mensaje propio. */
+    const exists = await db.execute({
+      sql: 'SELECT 1 FROM comunicat_drafts WHERE id = ?',
+      args: [draftId],
+    });
+    if (exists.rows.length > 0) {
+      return {
+        kind: 'not_enough_approvals',
+        have: gate.state.valid,
+        need: gate.state.required,
+      };
+    }
+  }
 
   /* 1 · Reclamar el borrador. Atómico: solo uno gana. */
   const claim = await db.execute({

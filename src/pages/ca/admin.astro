@@ -20,6 +20,8 @@ export const prerender = false;
 import PageLayout from '../../layouts/PageLayout.astro';
 import { getDb } from '../../lib/server/db';
 import { verifySession, CSRF_COOKIE } from '../../lib/server/admin-auth';
+import { approvalState } from '../../lib/server/approvals';
+import { listMembers, findMemberById } from '../../lib/server/members';
 
 const db = getDb();
 const session = await verifySession(Astro.cookies, db);
@@ -42,6 +44,25 @@ const csrfToken = session.ok ? (Astro.cookies.get(CSRF_COOKIE)?.value ?? '') : '
  * Se lee de `searchParams` y NUNCA se pinta en crudo: solo se comparan cuatro
  * valores conocidos, así que no hay forma de inyectar texto desde el enlace.
  */
+const rawMembers = Astro.url.searchParams.get('members') ?? '';
+const memberState = ['added', 'reactivated', 'revoked', 'exists', 'self', 'last_admin', 'not_admin', 'no_member', 'invalid'].includes(rawMembers)
+  ? rawMembers
+  : null;
+
+const rawPublish = Astro.url.searchParams.get('publish') ?? '';
+const publishState = [
+  'published', 'not_enough', 'already_published', 'already_publishing',
+  'stale_branch', 'numbering_conflict', 'github_error', 'not_configured',
+  'no_member', 'not_found',
+].includes(rawPublish)
+  ? rawPublish
+  : null;
+
+const rawApprove = Astro.url.searchParams.get('approve') ?? '';
+const approveState = ['ok', 'already', 'no_member', 'not_found', 'rejected'].includes(rawApprove)
+  ? rawApprove
+  : null;
+
 const rawMigrate = Astro.url.searchParams.get('migrate') ?? '';
 const migrateState = ['ok', 'uptodate', 'error', 'disabled'].includes(rawMigrate)
   ? rawMigrate
@@ -61,17 +82,52 @@ const SECTIONS = [
   { id: 'quota', label: 'Quota de correu' },
   { id: 'requirements', label: 'Requisits del centre' },
   { id: 'audit', label: 'Registre' },
+  { id: 'members', label: 'Membres del comitè' },
   { id: 'session', label: 'Sessió' },
 ] as const;
+
+/*
+ * Quién ha entrado y con qué rol. `me` es null en la cuenta de emergencia
+ * (login por contraseña), que puede administrar pero no aprobar ni gestionar
+ * miembros.
+ */
+let me: { readonly id: string; readonly name: string; readonly role: string } | null = null;
+let members: Awaited<ReturnType<typeof listMembers>> = [];
+if (session.ok) {
+  if (session.memberId) {
+    const m = await findMemberById(db, session.memberId);
+    if (m) me = { id: m.id, name: m.name, role: m.role };
+  }
+  if (me?.role === 'admin') members = await listMembers(db);
+}
 
 /* Solo se consulta la base si hay sesión: sin ella, ni una query. */
 let pendingDrafts: Array<Record<string, unknown>> = [];
 if (session.ok) {
   const res = await db.execute({
-    sql: "SELECT id, title_ca, number, year, created_at, expires_at FROM comunicat_drafts WHERE status = 'pending_approval' ORDER BY created_at DESC LIMIT 20",
+    sql: "SELECT id, title_ca, number, year, created_at, expires_at, content_hash FROM comunicat_drafts WHERE status = 'pending_approval' ORDER BY created_at DESC LIMIT 20",
     args: [],
   });
-  pendingDrafts = res.rows.map((r) => ({ ...r }));
+  /*
+   * Se pide el estado de aprobación de cada borrador pendiente. Es una consulta
+   * por borrador, y como mucho hay 20: cabe de sobra.
+   *
+   * Sin esto, el panel no puede decir cuántos síes faltan, y el botón
+   * «Publicar» estaría habilitado siempre aunque no se pudiera publicar.
+   */
+  pendingDrafts = await Promise.all(
+    res.rows.map(async (r) => {
+      const st = await approvalState(db, String(r['id']), String(r['content_hash'] ?? ''));
+      return {
+        ...r,
+        valid: st.valid,
+        required: st.required,
+        stale: st.stale,
+        canPublish: st.canPublish,
+        approvers: st.approvers.map((a) => a.name).join(', '),
+      };
+    }),
+  );
 }
 ---
 
@@ -88,25 +144,70 @@ if (session.ok) {
     !session.ok ? (
       <section class="admin-login">
         <h1>Administració</h1>
-        <p>Cal iniciar sessió per accedir al panell.</p>
-        <form method="post" action="/api/admin/login">
-          <label for="password">Contrasenya</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-          />
-          <button type="submit">Entrar</button>
+        {/*
+          ENTRADA POR ENLACE, NO POR CONTRASEÑA.
+          El miembro escribe su correo, recibe un enlace y entra. No hay
+          contraseñas que recordar ni que filtrar, y cuando alguien deja el
+          comité se revoca su correo y deja de poder entrar al instante.
+        */}
+        <p>Escriu el teu correu de membre del comitè. Rebràs un enllaç per entrar.</p>
+        <form method="post" action="/api/admin/request-link" data-link-form>
+          <label for="email">Correu</label>
+          <input id="email" name="email" type="email" autocomplete="email" required />
+          <button type="submit">Envia'm l'enllaç</button>
         </form>
-        <p class="admin-note">
-          Si has oblidat la contrasenya, genera'n una de nova amb
-          <code>npm run admin:hash</code> i desa el hash a la base de dades.
-        </p>
+        <p class="admin-note" role="status" data-link-status hidden></p>
+
+        {/*
+          CUENTA DE EMERGENCIA. Se deja abajo y discreta: si el correo falla o
+          el dominio no está verificado, sin esto no habría forma de entrar.
+          No puede aprobar nada (no tiene nombre), solo administrar.
+        */}
+        <details class="admin-fallback">
+          <summary>Accés d'emergència amb contrasenya</summary>
+          <form method="post" action="/api/admin/login">
+            <label for="password">Contrasenya</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <button type="submit">Entrar</button>
+          </form>
+          <p class="admin-note">
+            Aquesta via no pot aprovar comunicats: una aprovació ha de portar el nom de qui la fa.
+          </p>
+        </details>
+
+        {Astro.url.searchParams.get('link') === 'invalid' && (
+          <p class="admin-error" role="alert">
+            L'enllaç no és vàlid o ha caducat (dura 15 minuts i només serveix una vegada). Demana'n un de nou.
+          </p>
+        )}
       </section>
     ) : (
       <>
+        {publishState && (
+          <p class="admin-note" role="status">
+            {publishState === 'published' && `Publicat. Commit ${Astro.url.searchParams.get('sha') ?? ''}.`}
+            {publishState === 'not_enough' &&
+              `Encara no es pot publicar: falten síes (${Astro.url.searchParams.get('have') ?? '0'} de ${Astro.url.searchParams.get('need') ?? '3'}).`}
+            {publishState === 'already_published' && 'Ja estava publicat.'}
+            {publishState === 'already_publishing' && 'Algú l’està publicant ara mateix. Espera un moment.'}
+            {publishState === 'stale_branch' && 'La branca ha canviat. Torna-ho a provar.'}
+            {publishState === 'numbering_conflict' && 'El número ja està ocupat. Cal regenerar el borrador.'}
+            {publishState === 'github_error' && 'GitHub ha rebutjat la publicació. Mira els registres.'}
+            {publishState === 'not_configured' && 'Falten GITHUB_CONTENT_TOKEN o GITHUB_REPO a l’entorn.'}
+            {publishState === 'no_member' && 'Aquesta sessió no és d’un membre: no pot publicar.'}
+            {publishState === 'not_found' && 'Aquest comunicat ja no existeix.'}
+          </p>
+        )}
+        {approveState && (
+          <p class="admin-note" role="status">
+            {approveState === 'ok' &&
+              `Sí registrat. Van ${Astro.url.searchParams.get('have') ?? '?'} de ${Astro.url.searchParams.get('need') ?? '3'}.`}
+            {approveState === 'already' && 'Ja havies donat el teu sí en aquest comunicat.'}
+            {approveState === 'no_member' && 'Aquesta sessió no és d’un membre: no pot aprovar. Entra amb el teu enllaç.'}
+            {approveState === 'not_found' && 'Aquest comunicat ja no existeix.'}
+            {approveState === 'rejected' && 'Aquest comunicat ja no es pot aprovar.'}
+          </p>
+        )}
         <h1>Administració</h1>
         <nav aria-label="Seccions" class="admin-nav">
           <ul>
@@ -138,8 +239,39 @@ if (session.ok) {
                   <tr>
                     <td>{String(d['number'] ?? '—')}</td>
                     <td>{String(d['title_ca'] ?? '')}</td>
+                    <td>
+                      {String(d['valid'] ?? 0)}/{String(d['required'] ?? 3)}
+                      {Number(d['stale'] ?? 0) > 0 && (
+                        <span class="admin-stale" title="Aprovacions d'una versió anterior">
+                          ({String(d['stale'])} antiga/es)
+                        </span>
+                      )}
+                    </td>
                     <td>{String(d['created_at'] ?? '').slice(0, 16)}</td>
                     <td>{String(d['expires_at'] ?? '').slice(0, 16)}</td>
+                    <td>
+                      <form method="post" action="/api/admin/approve">
+                        <input type="hidden" name="csrf" value={csrfToken} />
+                        <input type="hidden" name="draft" value={String(d['id'])} />
+                        <button type="submit">Dona el meu sí</button>
+                      </form>
+                      {d['approvers'] ? <small>Han dit sí: {String(d['approvers'])}</small> : null}
+                      {/*
+                        PUBLICAR SOLO CON LOS 3 SÍES. El botón se pinta
+                        `disabled` hasta que el servidor dice que se puede, y
+                        aunque alguien lo fuerce desde fuera, `/api/admin/publish`
+                        vuelve a comprobarlo: el botón es comodidad, el servidor
+                        es la barrera.
+                      */}
+                      <form method="post" action="/api/admin/publish">
+                        <input type="hidden" name="csrf" value={csrfToken} />
+                        <input type="hidden" name="draft" value={String(d['id'])} />
+                        <button type="submit" disabled={!d['canPublish']}>
+                          Publicar
+                        </button>
+                      </form>
+
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -178,6 +310,83 @@ if (session.ok) {
             Si el centre arriba a publicar el procediment per escrit, se substitueix aquest bloc i
             se'n retira l'advertència.
           </p>
+        </section>
+
+        <section id="members">
+          <h2>Membres del comitè</h2>
+          <p>
+            {me ? (
+              <>Has entrat com a <strong>{me.name}</strong> ({me.role}).</>
+            ) : (
+              <>Has entrat amb la contrasenya d'emergència: pots administrar, però no aprovar comunicats.</>
+            )}
+          </p>
+          <p>
+            Per publicar un comunicat calen <strong>3 síes de membres diferents</strong>. Aquests són
+            els membres actius:
+          </p>
+          {members.length > 0 ? (
+            <table>
+              <thead>
+                <tr><th>Nom</th><th>Correu</th><th>Rol</th><th>Última entrada</th><th></th></tr>
+              </thead>
+              <tbody>
+                {members.map((m) => (
+                  <tr>
+                    <td>{m.name}</td>
+                    <td>{m.email}</td>
+                    <td>{m.role}</td>
+                    <td>{m.lastLoginAt ? m.lastLoginAt.slice(0, 16) : 'mai'}</td>
+                    <td>
+                      <form method="post" action="/api/admin/members">
+                        <input type="hidden" name="csrf" value={csrfToken} />
+                        <input type="hidden" name="id" value={m.id} />
+                        <input type="hidden" name="action" value={m.revokedAt ? 'reactivate' : 'revoke'} />
+                        <button type="submit">{m.revokedAt ? 'Reactivar' : 'Donar de baixa'}</button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p class="admin-note">
+              Encara no hi ha cap membre donat d'alta. Afegeix-los aquí sota.
+            </p>
+          )}
+
+          {me?.role === 'admin' ? (
+            <form method="post" action="/api/admin/members">
+              <h3>Afegir un membre</h3>
+              <input type="hidden" name="csrf" value={csrfToken} />
+              <input type="hidden" name="action" value="add" />
+              <label for="m-name">Nom i cognoms</label>
+              <input id="m-name" name="name" type="text" required maxlength="80" />
+              <label for="m-email">Correu</label>
+              <input id="m-email" name="email" type="email" required maxlength="200" />
+              <label for="m-role">Rol</label>
+              <select id="m-role" name="role">
+                <option value="member">Membre (aprova)</option>
+                <option value="admin">Administrador (a més, gestiona membres)</option>
+              </select>
+              <button type="submit">Afegir</button>
+            </form>
+          ) : (
+            <p class="admin-note">Només un administrador pot afegir o treure membres.</p>
+          )}
+
+          {memberState && (
+            <p class="admin-note" role="status">
+              {memberState === 'added' && 'Membre afegit. Ja pot entrar amb el seu correu.'}
+              {memberState === 'reactivated' && 'Membre reactivat.'}
+              {memberState === 'revoked' && 'Membre donat de baixa. No pot tornar a entrar.'}
+              {memberState === 'exists' && 'Aquest correu ja és d’un membre actiu.'}
+              {memberState === 'self' && 'No pots donar-te de baixa a tu mateix.'}
+              {memberState === 'last_admin' && 'No pots deixar el comitè sense cap administrador.'}
+              {memberState === 'not_admin' && 'Aquesta acció és només per a administradors.'}
+              {memberState === 'invalid' && 'Falten dades o el correu no és vàlid.'}
+            </p>
+          )}
         </section>
 
         <section id="migracions">
@@ -250,3 +459,40 @@ if (session.ok) {
     padding: var(--space-2);
   }
 </style>
+
+<script>
+  /*
+   * Formulario de enlace: se envía por fetch para poder decir «si ese correo es
+   * de un miembro, te llegará» sin recargar. La respuesta es SIEMPRE la misma,
+   * exista o no el correo: el formulario no sirve para averiguar quién está en
+   * el comité.
+   */
+  const linkForm = document.querySelector<HTMLFormElement>('[data-link-form]');
+  const linkStatus = document.querySelector<HTMLElement>('[data-link-status]');
+  linkForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = String(new FormData(linkForm).get('email') ?? '').trim();
+    if (!email) return;
+    if (linkStatus) {
+      linkStatus.hidden = false;
+      linkStatus.textContent = 'Enviant…';
+    }
+    try {
+      const res = await fetch('/api/admin/request-link', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+        credentials: 'omit',
+      });
+      if (linkStatus) {
+        linkStatus.textContent =
+          res.status === 429
+            ? 'Massa intents. Espera uns minuts i torna-ho a provar.'
+            : 'Si aquest correu és d’un membre del comitè, rebràs un enllaç en uns segons. Mira també la carpeta de correu brossa.';
+      }
+      linkForm.reset();
+    } catch {
+      if (linkStatus) linkStatus.textContent = 'No hi ha connexió. Torna-ho a provar.';
+    }
+  });
+</script>

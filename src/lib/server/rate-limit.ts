@@ -26,7 +26,9 @@ export type RateLimitScope =
   /** Freno global del sitio: no va por IP, protege el presupuesto. */
   | 'chat-global'
   | 'confirm'
-  | 'admin_login';
+  | 'admin_login'
+  /** Pedir un enlace de entrada: limita el envío de correos. */
+  | 'admin_link';
 
 export interface RateLimitResult {
   readonly allowed: boolean;

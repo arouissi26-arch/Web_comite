@@ -23,18 +23,32 @@ process.env['SESSION_HMAC_SECRET'] = 'secreto-de-prueba-sesiones-0123456789abcde
 
 /** Base que guarda sesiones de verdad (hash del id → csrf_hash). */
 function sessionDb() {
-  const rows = new Map<string, { csrf_hash: string; expires_at: string }>();
+  /*
+   * El doble imita la tabla REAL. `member_id` y `revoked_at` están aquí porque
+   * `verifySession` los consulta: una sesión heredada (login por contraseña)
+   * tiene member_id nulo, y una revocada no vale aunque no haya caducado.
+   */
+  const rows = new Map<string, { csrf_hash: string; expires_at: string; revoked_at: string | null; member_id: string | null }>();
   const db: Db = {
     execute: async (stmt: { sql: string; args?: readonly unknown[] }) => {
       const sql = stmt.sql.replace(/\s+/g, ' ').trim();
       const args = stmt.args ?? [];
       if (sql.startsWith('INSERT INTO admin_sessions')) {
-        rows.set(String(args[0]), { csrf_hash: String(args[1]), expires_at: String(args[3]) });
+        /* Columnas nuevas: (id_hash, csrf_hash, member_id, created_at, expires_at). */
+        rows.set(String(args[0]), {
+          csrf_hash: String(args[1]),
+          member_id: args[2] === null || args[2] === undefined ? null : String(args[2]),
+          expires_at: String(args[4]),
+          revoked_at: null,
+        });
         return { rows: [], rowsAffected: 1 };
       }
-      if (sql.startsWith('SELECT expires_at FROM admin_sessions')) {
+      if (sql.startsWith('SELECT expires_at, revoked_at, member_id FROM admin_sessions')) {
         const row = rows.get(String(args[0]));
-        return { rows: row ? [{ expires_at: row.expires_at }] : [], rowsAffected: 0 };
+        return {
+          rows: row ? [{ expires_at: row.expires_at, revoked_at: row.revoked_at, member_id: row.member_id }] : [],
+          rowsAffected: 0,
+        };
       }
       if (sql.startsWith('SELECT csrf_hash FROM admin_sessions')) {
         const row = rows.get(String(args[0]));
@@ -143,6 +157,8 @@ describe('CSRF', () => {
         .update(token)
         .digest('hex'),
       expires_at: new Date(Date.now() + 60_000).toISOString(),
+      revoked_at: null,
+      member_id: null,
     });
 
     expect(await verifyCsrf(db, cookie.value, token)).toBe(true);

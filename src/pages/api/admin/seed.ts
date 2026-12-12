@@ -1,0 +1,91 @@
+/**
+ * POST /api/admin/seed — crea el PRIMER administrador del comité.
+ *
+ * EL PROBLEMA DEL HUEVO Y LA GALLINA
+ * Para añadir miembros hace falta ser admin. Para ser admin, alguien tiene que
+ * añadirte. Y no hay terminal para insertar la primera fila a mano.
+ *
+ * CÓMO SE RESUELVE SIN ABRIR UN AGUJERO
+ * Este endpoint SOLO funciona si NO EXISTE NINGÚN MIEMBRO TODAVÍA. En cuanto
+ * hay uno, se cierra para siempre y responde 409. Así:
+ *
+ *   · Antes del primer uso, cualquiera podría crear el primer admin. Pero la
+ *     web acaba de desplegarse y no la conoce nadie: es una ventana de minutos.
+ *   · Después del primer admin, la ventana está cerrada y no se puede reabrir
+ *     desde fuera. Para reabrirla haría falta borrar la tabla a mano.
+ *
+ * SE RECOMIENDA HACERLO EN CUANTO SE DESPLIEGUE, Y NADA MÁS DESPLEGAR.
+ *
+ * Además exige `ADMIN_PASSWORD_HASH` configurado y la contraseña correcta: no
+ * basta con llegar primero, hay que tener la contraseña de emergencia.
+ */
+import type { APIRoute } from 'astro';
+import { z } from 'zod';
+import { getDb } from '../../../lib/server/db';
+import { originAllowed, verifyPassword } from '../../../lib/server/admin-auth';
+import { normalizeEmail } from '../../../lib/server/members';
+import { sha256 } from '../../../lib/server/crypto';
+
+export const prerender = false;
+
+const MAX_BODY_BYTES = 4 * 1024;
+
+const json = (body: unknown, status = 200): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  });
+
+export const POST: APIRoute = async ({ request }) => {
+  if (!originAllowed(request)) return json({ ok: false, code: 'forbidden' }, 403);
+
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return json({ ok: false }, 413);
+
+  let raw: Record<string, string> = {};
+  try {
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) return json({ ok: false }, 413);
+    raw = Object.fromEntries(new URLSearchParams(text));
+  } catch {
+    return json({ ok: false, code: 'forbidden' }, 403);
+  }
+
+  const parsed = z
+    .object({
+      name: z.string().trim().min(2).max(80),
+      email: z.string().trim().max(200),
+      password: z.string().min(1).max(200),
+    })
+    .safeParse(raw);
+  if (!parsed.success) return json({ ok: false, code: 'invalid' }, 400);
+
+  const db = getDb();
+
+  /* La puerta: si ya hay CUALQUIER miembro, no se puede sembrar. */
+  const count = await db.execute({ sql: 'SELECT COUNT(*) AS n FROM committee_members' });
+  if (Number(count.rows[0]?.['n'] ?? 0) > 0) {
+    return json({ ok: false, code: 'already_initialized' }, 409);
+  }
+
+  /* Y hay que saber la contraseña de emergencia: no basta con llegar primero. */
+  const stored = process.env['ADMIN_PASSWORD_HASH'];
+  if (!stored) return json({ ok: false, code: 'not_configured' }, 503);
+  if (!(await verifyPassword(parsed.data.password, stored))) {
+    return json({ ok: false, code: 'forbidden' }, 403);
+  }
+
+  const email = normalizeEmail(parsed.data.email);
+  if (!email.includes('@')) return json({ ok: false, code: 'invalid' }, 400);
+
+  const now = new Date().toISOString();
+  const id = `m_${sha256(`${email}:${now}`).slice(0, 16)}`;
+
+  await db.execute({
+    sql: `INSERT INTO committee_members (id, email, name, role, created_at)
+          VALUES (?, ?, ?, 'admin', ?)`,
+    args: [id, email, parsed.data.name, now],
+  });
+
+  return json({ ok: true, id });
+};
