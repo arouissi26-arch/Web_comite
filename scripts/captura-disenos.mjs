@@ -85,6 +85,29 @@ for (const n of [1, 2, 3, 4]) {
   }
   const secciones = await p.locator('.adm-section').count();
   const selector = await p.locator('.adm-skins__opt').count();
+
+  /*
+   * ENLACES DEL MENÚ QUE APUNTAN A LA NADA.
+   *
+   * El menú anunciaba catorce secciones y la página solo tenía siete: ocho
+   * enlaces no llevaban a ninguna parte. Esto no se veía en la captura porque
+   * solo fotografiaba la primera pantalla. Aquí se comprueba de verdad, y si
+   * alguno está roto el script FALLA en lugar de seguir como si nada.
+   */
+  const rotos = await p.evaluate(() =>
+    [...document.querySelectorAll('a[href^="#"]')]
+      .map((a) => a.getAttribute('href').slice(1))
+      .filter((id) => id && !document.getElementById(id)),
+  );
+  if (rotos.length > 0) {
+    throw new Error(`diseño ${n}: ${rotos.length} enlace(s) a la nada: ${rotos.join(', ')}`);
+  }
+  const anclaMenu = await p.locator('.adm-nav a').count();
+  if (anclaMenu !== secciones) {
+    throw new Error(
+      `diseño ${n}: el menú tiene ${anclaMenu} enlaces y hay ${secciones} secciones. Sobra o falta alguno.`,
+    );
+  }
   await p.screenshot({ path: `capturas/diseno-${n}.png`, fullPage: false });
   console.log(
     `diseño ${n}: class="${clase}" · secciones: ${secciones} · selector: ${selector} botones`,

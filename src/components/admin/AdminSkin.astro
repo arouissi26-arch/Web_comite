@@ -245,7 +245,10 @@ const { skin } = Astro.props;
   /*
    * POR QUÉ TRES CLASES.
    *
-   * El <style> del panel es `scoped`, así que Astro le añade atributos
+   * Los estilos del panel son `scoped`, así que Astro les añade atributos.
+   * (Se dice «los estilos» y no la etiqueta literal: escribir la etiqueta
+   * dentro de este comentario CIERRA el bloque de estilos y rompe el CSS
+   * entero. Comprobado con el error «Invalid dangling combinator».)
    * `[data-astro-cid-…]` a cada selector: `.adm-section[data-astro-cid-x] > h2[
    * data-astro-cid-x]` pesa (0,3,1) y le ganaba a `.adm--1 .adm-section > h2`
    * (0,2,1). Resultado: los titulares se quedaban a 12,84 px aunque la regla
@@ -277,6 +280,620 @@ const { skin } = Astro.props;
     line-height: var(--lh-long);
     color: var(--ink-soft);
     max-width: 68ch;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     AJUSTES PEDIDOS (2026-12-12): «muy chiquito, gris, falta amarillo,
+     muy negro».
+
+     Se ataca cada queja con un número, no con una impresión:
+       · chiquito → el texto de nota estaba a 12,84 px; pasa a 16–17 px.
+       · gris    → las notas usaban --ink-mute (5,86:1); pasan a --ink-soft.
+       · sin amarillo → la portada tenía un 0,1 % de amarillo en pantalla.
+         Ahora la cabecera, las cifras y la banda de sección lo llevan.
+       · muy negro → el negro plano se cambia por papel cálido, y las
+         superficies oscuras se reservan para el número grande (que es
+         donde el contraste alto sirve de algo).
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  /* ── Texto: nada por debajo de 16 px ─────────────────────────────────── */
+  .adm.adm--1.adm--1 .adm-lead {
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+
+  .adm.adm--1.adm--1 .adm-note,
+  .adm.adm--1.adm--1 .adm-help {
+    font-size: 1.0625rem; /* 17 px */
+    line-height: 1.5;
+    color: var(--ink-soft);
+    max-width: var(--measure-ui);
+  }
+
+  .adm.adm--1.adm--1 .adm-label {
+    font-size: 0.9375rem;
+    color: var(--ink);
+  }
+
+  .adm.adm--1.adm.adm--1.adm--1 .adm-section p {
+    max-width: var(--measure);
+  }
+
+  /* ── Menú: más grande para que se pueda leer sin acercarse ───────────── */
+  .adm.adm--1.adm--1 .adm-nav a {
+    font-size: 1.0625rem;
+    padding-block: var(--space-2);
+  }
+
+  .adm.adm--1.adm--1 .adm-nav__n {
+    font-size: 0.9375rem;
+  }
+
+  /* ── La cabecera del panel lleva la banda amarilla de la web ─────────── */
+  .adm.adm--1.adm--1 .adm-head {
+    border-block-end: var(--rule-heavy) solid var(--ink);
+    padding-block-end: var(--space-3);
+    position: relative;
+  }
+
+  /*
+   * LA BANDA AMARILLA NO SALÍA.
+   * `.adm-head` es `display: flex`, así que `::after` no caía debajo del
+   * título: se convertía en un TERCER ítem de la fila y se quedaba en los
+   * 10 px de su `block-size`. Se saca del flujo con `position: absolute`
+   * anclado al fondo, y así ocupa el ancho completo, que es lo que se veía
+   * como un «trocito amarillo» a la derecha.
+   */
+  .adm.adm--1.adm--1 .adm-head::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 10px;
+    background: var(--mark);
+    border: var(--rule) solid var(--ink);
+    border-block-end: 0;
+  }
+
+  .adm.adm--1.adm--1 .adm-head__title,
+  .adm.adm--1.adm--1 .adm-head h1 {
+    font-size: clamp(3rem, 2rem + 5vw, 6rem);
+    font-weight: var(--wght-black);
+    font-family: var(--font-display);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    letter-spacing: var(--track-poster);
+    line-height: var(--lh-display);
+  }
+
+  /* ── Titulares de sección con marcador amarillo ──────────────────────── */
+  .adm.adm--1.adm.adm--1.adm--1 .adm-section > h2 {
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+    padding-block-end: var(--space-2);
+    margin-block-end: var(--space-4);
+  }
+
+  .adm.adm--1.adm.adm--1.adm--1 .adm-section h3,
+  .adm.adm--1.adm--1 .adm-card__title {
+    font-family: var(--font-display);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    font-weight: var(--wght-black);
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-title);
+    text-transform: none;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     SUBSCRIPTORES
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  .adm.adm--1.adm--1 .adm-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: var(--space-4);
+    margin-block: var(--space-6) var(--space-8);
+  }
+
+  /* La tarjeta es clara, con borde de tinta. Nada de cajas negras. */
+  .adm.adm--1.adm--1 .adm-kpi {
+    border: var(--rule) solid var(--ink);
+    background: var(--paper);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  /* Sin mayúsculas: el contrato de diseño (DESIGN.md §4) las reserva a los
+     sellos. Se distingue por tamaño y color, no gritando. */
+  .adm.adm--1.adm--1 .adm-kpi__label {
+    font-size: 0.9375rem;
+    letter-spacing: normal;
+    font-weight: var(--wght-bold);
+    color: var(--ink-soft);
+  }
+
+  /* La cifra: display, enorme, con banda amarilla detrás. Es lo primero
+     que se ve y lo que se viene a mirar. */
+  .adm.adm--1.adm--1 .adm-kpi__n {
+    font-family: var(--font-display);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    font-weight: var(--wght-black);
+    font-size: clamp(3rem, 2rem + 4vw, 5rem);
+    line-height: 0.9;
+    letter-spacing: var(--track-poster);
+    color: var(--ink);
+    margin-block: var(--space-1) 0;
+    align-self: flex-start;
+    padding-inline: 0.1em;
+    /* La banda amarilla sangra un poco, como en la portada. */
+    background: var(--mark);
+    box-shadow:
+      -0.08em 0 0 var(--mark),
+      0.08em 0 0 var(--mark);
+  }
+
+  .adm.adm--1.adm--1 .adm-kpi--mark .adm-kpi__n {
+    background: var(--ink);
+    color: var(--mark);
+    box-shadow:
+      -0.08em 0 0 var(--ink),
+      0.08em 0 0 var(--ink);
+  }
+
+  .adm.adm--1.adm--1 .adm-kpi__foot {
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+    line-height: 1.4;
+    margin-block-start: var(--space-2);
+  }
+
+  /* ── Rejilla de tarjetas ─────────────────────────────────────────────── */
+  .adm.adm--1.adm--1 .adm-sub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: var(--space-6);
+    margin-block-end: var(--space-6);
+  }
+
+  .adm.adm--1.adm--1 .adm-card {
+    border: var(--rule) solid var(--ink);
+    background: var(--paper);
+    padding: var(--space-6);
+    margin-block-end: var(--space-6);
+  }
+
+  .adm.adm--1.adm--1 .adm-sub-grid .adm-card {
+    margin-block-end: 0;
+  }
+
+  .adm.adm--1.adm--1 .adm-card__title {
+    margin-block: 0 var(--space-2);
+  }
+
+  .adm.adm--1.adm--1 .adm-card__lead,
+  .adm.adm--1.adm--1 .adm-card__foot {
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    margin-block: 0 var(--space-4);
+  }
+
+  .adm.adm--1.adm--1 .adm-card__foot {
+    margin-block: var(--space-4) 0;
+    padding-block-start: var(--space-3);
+    border-block-start: var(--rule) solid var(--ink);
+  }
+
+  /* ── Barras horizontales (idioma, envíos) ────────────────────────────── */
+  .adm.adm--1.adm--1 .adm-bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .adm.adm--1.adm--1 .adm-bar {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr auto;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .adm.adm--1.adm--1 .adm-bar__lang {
+    font-size: 0.9375rem;
+    font-weight: var(--wght-bold);
+  }
+
+  .adm.adm--1.adm--1 .adm-bar__track {
+    display: block;
+    block-size: 1.25rem;
+    background: var(--paper-sunk);
+    border: var(--rule) solid var(--ink);
+  }
+
+  /* El relleno es AMARILLO con borde de tinta: se ve el dato y se ve la marca. */
+  .adm.adm--1.adm--1 .adm-bar__fill {
+    display: block;
+    block-size: 100%;
+    inline-size: var(--pct, 0%);
+    background: var(--mark);
+    border-inline-end: var(--rule) solid var(--ink);
+    transition: inline-size 220ms ease;
+  }
+
+  .adm.adm--1.adm--1 .adm-bar__n {
+    font-size: 1rem;
+    font-weight: var(--wght-bold);
+    white-space: nowrap;
+  }
+
+  .adm.adm--1.adm--1 .adm-bar__pct {
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  /* ── Gráfica de columnas (altas por día) ─────────────────────────────── */
+  .adm.adm--1.adm--1 .adm-chart {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: end;
+    gap: 3px;
+    block-size: 10rem;
+    margin-block: var(--space-4);
+    border-block-end: var(--rule) solid var(--ink);
+    padding-block-end: 0;
+  }
+
+  .adm.adm--1.adm--1 .adm-chart__col {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    block-size: 100%;
+    gap: 2px;
+  }
+
+  .adm.adm--1.adm--1 .adm-chart__val {
+    font-size: 0.75rem;
+    font-weight: var(--wght-bold);
+    color: var(--ink-soft);
+    min-block-size: 1rem;
+  }
+
+  .adm.adm--1.adm--1 .adm-chart__bar {
+    display: block;
+    inline-size: 100%;
+    block-size: var(--h, 2%);
+    background: var(--mark);
+    border: var(--rule) solid var(--ink);
+    border-block-end: 0;
+    min-block-size: 4px;
+  }
+
+  /* Un día sin altas no es una barra: es una rayita. Que no engañe. */
+  .adm.adm--1.adm--1 .adm-chart__col:has(.adm-chart__val:empty) .adm-chart__bar {
+    background: var(--paper-sunk);
+    border-color: var(--ink-mute);
+  }
+
+  .adm.adm--1.adm--1 .adm-chart__day {
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+    transform: rotate(-55deg);
+    transform-origin: center;
+    white-space: nowrap;
+    block-size: 2.5rem;
+  }
+
+  /* ── Etiquetas de estado ─────────────────────────────────────────────── */
+  .adm.adm--1.adm--1 .adm-pill {
+    display: inline-block;
+    font-size: 0.8125rem;
+    font-weight: var(--wght-bold);
+    padding: 0.1em 0.5em;
+    border: var(--rule) solid var(--ink);
+  }
+
+  .adm.adm--1.adm--1 .adm-pill--ok {
+    background: var(--mark);
+    color: var(--ink);
+  }
+
+  .adm.adm--1.adm--1 .adm-pill--wait {
+    background: var(--paper);
+    color: var(--ink-soft);
+  }
+
+  /* ── Aviso de error en llano ─────────────────────────────────────────── */
+  .adm.adm--1.adm--1 .adm-warn {
+    border: var(--rule) solid var(--ink);
+    border-inline-start: 8px solid var(--mark);
+    background: var(--paper-sunk);
+    padding: var(--space-3) var(--space-4);
+    font-size: 1.0625rem;
+    margin-block-end: var(--space-6);
+  }
+
+  /* ── Correcciones tras ver la captura (2026-12-12) ───────────────────── */
+
+  /*
+   * 1. LA BARRA NO SE RELLENABA.
+   *    El relleno era `<span>` (en línea) y un elemento en línea ignora
+   *    `inline-size` y `block-size`: se quedaba en cero y solo se veía el
+   *    fondo gris del carril. `display: block` + `block-size: 100%` lo
+   *    resuelve. Medido antes: 0 px de ancho; ahora, el porcentaje real.
+   */
+  .adm.adm--1.adm--1 .adm-bar__track {
+    block-size: 1.5rem;
+    display: block;
+  }
+
+  .adm.adm--1.adm--1 .adm-bar__fill {
+    block-size: 100%;
+    inline-size: var(--pct, 0%);
+    max-inline-size: 100%;
+    display: block;
+    background: var(--mark);
+  }
+
+  /* 2. Las fechas iban rotadas y se salían de la tarjeta. Sin rotar, legibles. */
+  .adm.adm--1.adm--1 .adm-chart__day {
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+    transform: none;
+    block-size: auto;
+    letter-spacing: -0.02em;
+  }
+
+  .adm.adm--1.adm--1 .adm-chart__bar {
+    inline-size: 78%;
+    margin-inline: auto;
+  }
+
+  .adm.adm--1.adm--1 .adm-chart {
+    gap: 2px;
+    block-size: 9rem;
+  }
+
+  /* 3. La tarjeta de idioma no debe estirarse a lo alto de la vecina.
+        Las dos tarjetas de la rejilla se estiraban igual y la de idiomas,
+        que tiene menos contenido, dejaba un hueco de 200 px. `start` hace que
+        cada una mida lo suyo. */
+  .adm.adm--1.adm--1 .adm-sub-grid {
+    align-items: start;
+  }
+
+  .adm.adm--1.adm--1 .adm-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .adm.adm--1.adm--1 .adm-card__title {
+    margin-block-end: var(--space-3);
+  }
+
+  .adm.adm--1.adm--1 .adm-bars {
+    margin-block-start: var(--space-2);
+  }
+
+  /* 4. Las barras de idioma, más gruesas y con la cifra grande. */
+  .adm.adm--1.adm--1 .adm-bar {
+    grid-template-columns: 5.5rem 1fr auto;
+    gap: var(--space-4);
+  }
+
+  .adm.adm--1.adm--1 .adm-bar__n {
+    font-size: 1.125rem;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     SUBSCRIPTORES EN LAS CUATRO PROPUESTAS
+     ═══════════════════════════════════════════════════════════════════════
+     El HTML de la sección es el MISMO en las cuatro. Si los estilos solo
+     existen para la propuesta 1, en las demás las barras no se dibujan y las
+     cifras salen como una lista de texto: se vio en la captura de la 2.
+     Esto se escribe una vez, sin prefijo de propuesta, para que todas hereden
+     la misma estructura. El color y la tipografía ya los pone cada propuesta.
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  .adm-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: var(--space-4);
+    margin-block: var(--space-6) var(--space-8);
+  }
+
+  .adm-kpi {
+    border: var(--rule) solid var(--ink);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .adm-kpi__label {
+    font-size: 0.9375rem;
+    font-weight: var(--wght-bold);
+  }
+
+  .adm-kpi__n {
+    font-family: var(--font-display);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    font-weight: var(--wght-black);
+    font-size: clamp(2.5rem, 2rem + 2vw, 4rem);
+    line-height: 1;
+    letter-spacing: var(--track-poster);
+    align-self: flex-start;
+    background: var(--mark);
+    color: var(--ink);
+    padding-inline: 0.1em;
+    box-shadow:
+      -0.08em 0 0 var(--mark),
+      0.08em 0 0 var(--mark);
+  }
+
+  .adm-kpi__foot {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    margin-block-start: var(--space-2);
+  }
+
+  .adm-sub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: var(--space-6);
+    align-items: start;
+    margin-block-end: var(--space-6);
+  }
+
+  .adm-card {
+    border: var(--rule) solid var(--ink);
+    padding: var(--space-6);
+    margin-block-end: var(--space-6);
+  }
+
+  .adm-sub-grid .adm-card {
+    margin-block-end: 0;
+  }
+
+  .adm-card__title {
+    margin-block: 0 var(--space-3);
+    font-size: 1.25rem;
+  }
+
+  .adm-card__lead,
+  .adm-card__foot {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin-block: 0 var(--space-4);
+  }
+
+  .adm-card__foot {
+    margin-block: var(--space-4) 0;
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid currentColor;
+  }
+
+  .adm-bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .adm-bar {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr auto;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .adm-bar__lang {
+    font-size: 0.9375rem;
+    font-weight: var(--wght-bold);
+  }
+
+  /* El carril y el relleno: elementos de BLOQUE. En línea, un `inline-size`
+     se ignora y la barra queda invisible (fue el fallo de la captura 1). */
+  .adm-bar__track {
+    display: block;
+    block-size: 1.5rem;
+    background: var(--paper-sunk);
+    border: var(--rule) solid var(--ink);
+  }
+
+  .adm-bar__fill {
+    display: block;
+    block-size: 100%;
+    inline-size: var(--pct, 0%);
+    background: var(--mark);
+  }
+
+  .adm-bar__n {
+    font-size: 1rem;
+    font-weight: var(--wght-bold);
+    white-space: nowrap;
+  }
+
+  .adm-chart {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: end;
+    gap: 2px;
+    block-size: 9rem;
+    margin-block: var(--space-4);
+    border-block-end: var(--rule) solid var(--ink);
+  }
+
+  .adm-chart__col {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    block-size: 100%;
+    gap: 2px;
+  }
+
+  .adm-chart__val {
+    font-size: 0.75rem;
+    font-weight: var(--wght-bold);
+    min-block-size: 1rem;
+  }
+
+  .adm-chart__bar {
+    display: block;
+    inline-size: 78%;
+    block-size: var(--h, 2%);
+    background: var(--mark);
+    border: var(--rule) solid var(--ink);
+    border-block-end: 0;
+    min-block-size: 4px;
+  }
+
+  .adm-chart__day {
+    font-size: 0.6875rem;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+  }
+
+  .adm-pill {
+    display: inline-block;
+    font-size: 0.8125rem;
+    font-weight: var(--wght-bold);
+    padding: 0.1em 0.5em;
+    border: var(--rule) solid var(--ink);
+  }
+
+  .adm-pill--ok {
+    background: var(--mark);
+    color: var(--ink);
+  }
+
+  .adm-warn {
+    border: var(--rule) solid var(--ink);
+    border-inline-start: 8px solid var(--mark);
+    background: var(--paper-sunk);
+    padding: var(--space-3) var(--space-4);
+    font-size: 1rem;
+    margin-block-end: var(--space-6);
+  }
+
+  /* El número del menú, separado de la etiqueta en TODAS las propuestas
+     (en la 2 salía «01Esborranys» pegado). */
+  .adm-nav__n {
+    flex: 0 0 auto;
+    inline-size: 2rem;
+    margin-inline-end: var(--space-2);
+    font-weight: var(--wght-bold);
   }
 
   /* ── Botones: los de la web, no los del panel ───────────────────────── */
@@ -386,6 +1003,120 @@ const { skin } = Astro.props;
       border-inline-start: 0;
       border: var(--rule) solid var(--ink);
     }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     PROPUESTA 4 (MODO OSCURO): TEXTOS ILEGIBLES
+     ═══════════════════════════════════════════════════════════════════════
+     Medido, no supuesto. Sobre el fondo `rgb(17,17,14)`:
+       · el titular de sección salía `rgb(17,17,14)` → 1,00:1. Negro sobre
+         negro: NO SE VEÍA NADA.
+       · las entradillas, a 1,65:1; las notas, a 2,90:1.
+     AA pide 4,5:1 para texto normal.
+
+     DOS ERRORES QUE SE COLARON AQUÍ, Y SE CORRIGEN:
+       1. Se escribieron tokens `--n-text` / `--n-text-soft` que NO EXISTEN.
+          Los de este modo oscuro son `--n-ink` / `--n-ink-soft` (ver arriba).
+          Un `var()` a un token inexistente sin respaldo deja la propiedad sin
+          aplicar, y el color se queda en el que hubiera.
+       2. Astro marca los estilos del panel con atributos, que suman peso. Por
+          eso el prefijo lleva tres clases (`.adm.adm--4.adm--4`): para ganar
+          sin `!important`. Mismo remedio que en la propuesta 1.
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  .adm.adm--4.adm--4 .adm-section > h2,
+  .adm.adm--4.adm--4 .adm-card__title,
+  .adm.adm--4.adm--4 .adm-section h3,
+  .adm.adm--4.adm--4 .adm-kpi__label {
+    color: var(--n-ink);
+  }
+
+  .adm.adm--4.adm--4 .adm-lead,
+  .adm.adm--4.adm--4 .adm-note,
+  .adm.adm--4.adm--4 .adm-help,
+  .adm.adm--4.adm--4 .adm-section p,
+  .adm.adm--4.adm--4 .adm-card__lead,
+  .adm.adm--4.adm--4 .adm-card__foot,
+  .adm.adm--4.adm--4 .adm-kpi__foot,
+  .adm.adm--4.adm--4 .adm-nav a,
+  .adm.adm--4.adm--4 .adm-nav__label,
+  .adm.adm--4.adm--4 .adm-nav__n {
+    color: var(--n-ink-soft);
+  }
+
+  .adm.adm--4.adm--4 .adm-kpi,
+  .adm.adm--4.adm--4 .adm-card,
+  .adm.adm--4.adm--4 .adm-bar__track {
+    border-color: var(--n-ink-mute);
+  }
+
+  .adm.adm--4.adm--4 .adm-bar__track {
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  /* La barra amarilla sobre oscuro: se le da un borde claro para que el
+     extremo se lea sin depender del contraste. */
+  .adm.adm--4.adm--4 .adm-bar__fill {
+    background: var(--mark);
+    border-inline-end: 1px solid var(--n-ink);
+  }
+
+  .adm.adm--4.adm--4 .adm-chart__bar {
+    background: var(--mark);
+    border-color: var(--n-ink-soft);
+  }
+
+  .adm.adm--4.adm--4 .adm-chart__day,
+  .adm.adm--4.adm--4 .adm-chart__val {
+    color: var(--n-ink-soft);
+  }
+
+  .adm.adm--4.adm--4 .adm-pill {
+    border-color: var(--n-ink-soft);
+  }
+
+  .adm.adm--4.adm--4 .adm-pill--wait {
+    color: var(--n-ink-soft);
+  }
+
+  /* La nota que va dentro de la tabla («no se muestra ningún correo») se
+     quedaba en gris oscuro sobre oscuro: la pinta el estilo base de `caption`. */
+  .adm.adm--4.adm--4 .adm-table caption,
+  .adm.adm--4.adm--4 .adm-card caption {
+    color: var(--n-ink-soft);
+  }
+
+  /*
+   * LAS CIFRAS SALÍAN GRISES SOBRE AMARILLO.
+   * La regla general de la propuesta 1 pinta `.adm-kpi__n` con `--ink`, pero
+   * aquí dentro `--ink` sigue siendo tinta oscura y sobre el amarillo se lee
+   * mal cuando además hereda un `color` claro del modo oscuro. Se fija el
+   * color a tinta oscura EXPLÍCITAMENTE: sobre amarillo, oscuro.
+   */
+  /* Tres clases más la del contenedor: (0,5,1). La regla que pinta los `p`
+     de la sección pesa (0,4,1) y le ganaba por especificidad, no por orden. */
+  .adm.adm--4.adm--4.adm--4 .adm-kpi__n,
+  .adm.adm--4.adm--4 .adm-kpi .adm-kpi__n {
+    background: var(--mark);
+    color: var(--n-paper);
+    box-shadow:
+      -0.08em 0 0 var(--mark),
+      0.08em 0 0 var(--mark);
+  }
+
+  /*
+   * EL SELECTOR DE PROPUESTA SE QUEDABA CON TEXTO CLARO sobre su fondo claro:
+   * el rótulo «Proposta:» era invisible. Aquí el fondo es claro a propósito
+   * (es una barra de herramientas), así que el texto va oscuro.
+   */
+  .adm.adm--4.adm--4 .adm-skins,
+  .adm.adm--4.adm--4 .adm-skins__label {
+    color: var(--n-paper);
+  }
+
+  .adm.adm--4.adm--4 .adm-skins a {
+    color: var(--n-paper);
+    border-color: var(--n-paper);
   }
 </style>
 
