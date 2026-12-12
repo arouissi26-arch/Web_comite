@@ -123,6 +123,56 @@ regla, así que ganaba la del panel base aunque estuviera antes. Se arregló
 dando una clase más al selector (`.adm.adm--1.adm--1`), sin `!important`.
 Queda explicado en el propio código para que no vuelva a pasar.
 
+## 4-ter. Suscriptores, tamaño y amarillo (2026-12-12, segunda tanda)
+
+### Lo que pediste
+
+«Muy chiquito, gris, falta amarillo, muy negro» y «una interfaz guapa para las
+suscripciones, con gráficas, siguiendo la estética de la web».
+
+### Lo que se midió antes de tocar nada
+
+| Queja        | Medición                                     | Ahora                                          |
+| ------------ | -------------------------------------------- | ---------------------------------------------- |
+| Muy chiquito | las notas a **12,84 px**, el menú a 12,84 px | 17 px y 17 px                                  |
+| Gris         | notas en `rgb(95,94,87)`                     | `rgb(58,58,52)`, más oscuro                    |
+| Sin amarillo | **0,1 %** de la pantalla en amarillo         | **2,7 %**                                      |
+| Muy negro    | —                                            | papel cálido; el negro solo en la cifra grande |
+
+La cabecera ahora lleva la banda amarilla de la web, y las cifras van en
+display a 80 px sobre banda amarilla.
+
+### Suscriptores
+
+Sección nueva con datos **reales** de la base: confirmados, pendientes,
+bajas, idioma, confirmaciones por día en 14 días y últimas altas. **No se
+selecciona ni un correo**: el panel solo cuenta.
+
+### Tres fallos que encontré y arreglé
+
+1. **8 de los 14 enlaces del menú no llevaban a ninguna parte.** El menú
+   anunciaba 14 secciones y la página solo tenía 7. Se pulsaba y no pasaba
+   nada. Además había 2 secciones que existían y no estaban en el menú.
+   Ahora: 8 enlaces, 8 secciones, y el script de capturas **falla** si vuelve
+   a haber un enlace a la nada.
+2. **La gráfica decía «confirmaciones» pero contaba altas.** Salía 19 donde
+   había 12. Ahora el pie dice las dos cifras por separado, sin ambigüedad.
+3. **En el modo oscuro (propuesta 4) el titular era negro sobre negro: 1,00:1.**
+   Ilegible. Corregido a 17:1. Y las cifras salían grises sobre amarillo.
+
+### Comprobado
+
+| Comprobación                        | Resultado                                                |
+| ----------------------------------- | -------------------------------------------------------- |
+| Las barras se rellenan de verdad    | 145 px de 277 (52 %) y 133/288 (46 %), que son los datos |
+| 8 enlaces del menú abren su sección | 8/8                                                      |
+| Anclas rotas en toda la página      | ninguna                                                  |
+| Estado vacío (hoy no hay nadie)     | «Encara no hi ha cap subscripció», sin gráfica muda      |
+| Contraste del modo oscuro           | peor caso 11,5:1 (AA pide 4,5:1)                         |
+| Las cuatro propuestas cargan        | 8 secciones cada una                                     |
+
+`verify` verde · **771 tests** · **15/15 botones**.
+
 ## 5. Lo que NO hemos probado todavía (y por qué)
 
 Esto es lo que pedías: la lista honesta de lo que sigue sin verificar.

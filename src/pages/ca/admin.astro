@@ -176,21 +176,32 @@ const migrateState = ['ok', 'uptodate', 'error', 'disabled'].includes(rawMigrate
   ? rawMigrate
   : null;
 
-/* Secciones del panel. Trece, con su token de traducción. */
+/*
+ * SECCIONES DEL PANEL.
+ *
+ * AQUÍ HABÍA UN FALLO GRAVE, Y SE VIO MIDIENDO, NO MIRANDO.
+ * Este menú anunciaba CATORCE secciones, pero la página solo tenía siete.
+ * Ocho enlaces («Comunicats publicats», «Supressions», «Dubtes del xat»,
+ * «Difusió», «Detector del Sindicat», «PDF», «Quota de correu», «Registre»)
+ * apuntaban a anclas que NO EXISTÍAN: se pulsaban y no pasaba nada. La
+ * captura de pantalla no lo enseñaba porque solo fotografiaba la primera
+ * pantalla.
+ *
+ * Se quitan del menú en lugar de dejarlos mintiendo. Cuando cada una de esas
+ * pantallas exista de verdad, se vuelven a poner aquí; hasta entonces, un
+ * menú corto y honesto vale más que uno largo que no lleva a ninguna parte.
+ *
+ * Y en el otro sentido: había dos secciones que existían y NO estaban en el
+ * menú («Migracions» y «Configuració»). Ahora están.
+ */
 const SECTIONS = [
   { id: 'drafts', label: 'Esborranys pendents' },
-  { id: 'published', label: 'Comunicats publicats' },
   { id: 'subscribers', label: 'Subscriptors' },
-  { id: 'suppressions', label: 'Supressions' },
-  { id: 'doubts', label: 'Dubtes del xat' },
   { id: 'chat', label: 'Interruptor del xat' },
-  { id: 'broadcast', label: 'Difusió' },
-  { id: 'sindicat', label: 'Detector del Sindicat' },
-  { id: 'pdf', label: 'PDF' },
-  { id: 'quota', label: 'Quota de correu' },
   { id: 'requirements', label: 'Requisits del centre' },
-  { id: 'audit', label: 'Registre' },
   { id: 'members', label: 'Membres del comitè' },
+  { id: 'migracions', label: 'Migracions' },
+  { id: 'config', label: 'Configuració' },
   { id: 'session', label: 'Sessió' },
 ] as const;
 
@@ -259,6 +270,137 @@ if (session.ok && !dbFallo) {
     }),
   );
 }
+
+/*
+ * ── MÉTRICAS DE SUSCRIPTORES ───────────────────────────────────────────────
+ *
+ * Todo lo que se dibuja sale de la base de datos. Si no hay datos, se dice
+ * «encara no hi ha ningú» en lugar de dibujar una gráfica vacía que parezca
+ * un fallo.
+ *
+ * PRIVACIDAD: no se selecciona NI UN correo. Solo agregados (cuántos, en qué
+ * idioma, en qué día). Ni siquiera se traen los hashes: el panel no necesita
+ * saber quién es quién para dibujar una barra.
+ */
+type DiaSerie = { dia: string; total: number };
+let subsTotal = 0;
+let subsPendientes = 0;
+let subsPorIdioma: Array<{ lang: string; total: number }> = [];
+let subsAltas14: DiaSerie[] = [];
+let subsConfirmadas14: DiaSerie[] = [];
+let subsSupresiones = 0;
+let subsEnvios: Array<{ status: string; total: number }> = [];
+let subsRecientes: Array<{
+  estado: string;
+  lang: string;
+  creado: string;
+  confirmado: string | null;
+}> = [];
+let subsError: string | null = null;
+
+if (session.ok && !dbFallo) {
+  try {
+    const [tot, idiomas, altas, confirmadas, sups, envios, recientes] = await Promise.all([
+      db.execute({
+        sql: 'SELECT status, COUNT(*) AS n FROM subscribers GROUP BY status',
+        args: [],
+      }),
+      db.execute({
+        sql: 'SELECT lang, COUNT(*) AS n FROM subscribers GROUP BY lang',
+        args: [],
+      }),
+      /*
+       * CONFIRMACIONES POR DÍA. La gráfica se titula «Altas confirmadas» y su
+       * pie dice «confirmaciones», así que tiene que contar `confirmed_at`,
+       * no `created_at`. Antes contaba altas totales y el pie decía otra cosa:
+       * 19 donde había 12. Un número que no cuadra con su propio rótulo es
+       * peor que no tener número.
+       */
+      db.execute({
+        sql: `SELECT substr(confirmed_at, 1, 10) AS dia, COUNT(*) AS n
+                FROM subscribers
+               WHERE confirmed_at IS NOT NULL AND confirmed_at >= date('now', '-13 days')
+               GROUP BY dia ORDER BY dia`,
+        args: [],
+      }),
+      db.execute({
+        sql: `SELECT substr(created_at, 1, 10) AS dia, COUNT(*) AS n
+                FROM subscribers
+               WHERE created_at >= date('now', '-13 days')
+               GROUP BY dia ORDER BY dia`,
+        args: [],
+      }),
+      db.execute({ sql: 'SELECT COUNT(*) AS n FROM suppressions', args: [] }),
+      db.execute({
+        sql: 'SELECT status, COUNT(*) AS n FROM email_sends GROUP BY status',
+        args: [],
+      }),
+      db.execute({
+        sql: `SELECT status, lang, created_at, confirmed_at
+                FROM subscribers ORDER BY created_at DESC LIMIT 8`,
+        args: [],
+      }),
+    ]);
+
+    for (const r of tot.rows) {
+      const n = Number(r['n'] ?? 0);
+      if (String(r['status']) === 'confirmed') subsTotal += n;
+      else subsPendientes += n;
+    }
+    subsPorIdioma = idiomas.rows.map((r) => ({
+      lang: String(r['lang']),
+      total: Number(r['n'] ?? 0),
+    }));
+    subsAltas14 = altas.rows.map((r) => ({ dia: String(r['dia']), total: Number(r['n'] ?? 0) }));
+    subsConfirmadas14 = confirmadas.rows.map((r) => ({
+      dia: String(r['dia']),
+      total: Number(r['n'] ?? 0),
+    }));
+    subsSupresiones = Number(sups.rows[0]?.['n'] ?? 0);
+    subsEnvios = envios.rows.map((r) => ({
+      status: String(r['status']),
+      total: Number(r['n'] ?? 0),
+    }));
+    subsRecientes = recientes.rows.map((r) => ({
+      estado: String(r['status']),
+      lang: String(r['lang']),
+      creado: String(r['created_at']),
+      confirmado: r['confirmed_at'] ? String(r['confirmed_at']) : null,
+    }));
+  } catch {
+    /*
+     * Si la tabla no existe (base a medio migrar) se avisa en llano, no se
+     * revienta la página entera por una gráfica.
+     */
+    subsError = 'No s’han pogut llegir les subscripcions. Potser falta aplicar una migració.';
+  }
+}
+
+/*
+ * Se rellenan los días que falten con cero, para que una serie de dos días no
+ * se dibuje como si fueran dos meses seguidos. La gráfica miente si el eje
+ * salta días en silencio.
+ */
+function serie14(dias: DiaSerie[]): DiaSerie[] {
+  const mapa = new Map(dias.map((d) => [d.dia, d.total]));
+  const salida: DiaSerie[] = [];
+  const hoy = new Date();
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(hoy);
+    d.setUTCDate(d.getUTCDate() - i);
+    const clave = d.toISOString().slice(0, 10);
+    salida.push({ dia: clave, total: mapa.get(clave) ?? 0 });
+  }
+  return salida;
+}
+/* Altas pedidas (todas) y altas confirmadas (las que completan el doble paso).
+   Son dos cosas distintas y el panel no debe confundirlas. */
+const seriePedidas = serie14(subsAltas14);
+const altasSerie = serie14(subsConfirmadas14);
+const totalPedidas = seriePedidas.reduce((t, d) => t + d.total, 0);
+const totalConfirmadas = altasSerie.reduce((t, d) => t + d.total, 0);
+const maxAltas = Math.max(1, ...altasSerie.map((d) => d.total));
+const diaCorto = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 ---
 
 <PageLayout
@@ -788,6 +930,186 @@ if (session.ok && !dbFallo) {
                   </div>
                 </>
               )}
+            </section>
+
+            {/*
+              ── SUBSCRIPTORES ─────────────────────────────────────────────
+              Antes esta sección NO EXISTÍA: el menú la anunciaba y el enlace
+              no llevaba a ninguna parte. Ahora tiene contenido real, sacado
+              de la tabla `subscribers` sin traer ni un correo.
+            */}
+            <section class="adm-section" id="subscribers">
+              <h2>Subscriptors</h2>
+              <p class="adm-lead">
+                Quantes persones volen rebre el que publica la comissió. Ningú no veu el correu de
+                ningú des d’aquí: aquesta pàgina només compta.
+              </p>
+
+              <div class="adm-kpis">
+                <div class="adm-kpi">
+                  <p class="adm-kpi__label">Confirmats</p>
+                  <p class="adm-kpi__n u-tabular">{subsTotal}</p>
+                  <p class="adm-kpi__foot">poden rebre correus</p>
+                </div>
+
+                <div class="adm-kpi">
+                  <p class="adm-kpi__label">Pendent de confirmar</p>
+                  <p class="adm-kpi__n u-tabular">{subsPendientes}</p>
+                  <p class="adm-kpi__foot">han demanat entrar i no han confirmat</p>
+                </div>
+
+                <div class="adm-kpi adm-kpi--mark">
+                  <p class="adm-kpi__label">Baixes i supressions</p>
+                  <p class="adm-kpi__n u-tabular">{subsSupresiones}</p>
+                  <p class="adm-kpi__foot">no se’ls escriurà mai més</p>
+                </div>
+              </div>
+
+              {/* Idioma: dos barras. Se lee de un vistazo qué mitad de la web crece. */}
+              <div class="adm-sub-grid">
+                <div class="adm-card">
+                  <h3 class="adm-card__title">En quin idioma s’apunt en</h3>
+                  <p class="adm-card__lead">
+                    Compta les persones confirmades i les pendents, perquè totes dues volen rebre el
+                    correu.
+                  </p>
+                  {subsPorIdioma.length === 0 ? (
+                    <p class="adm-note">Encara no hi ha cap subscripció.</p>
+                  ) : (
+                    <ul class="adm-bars">
+                      {subsPorIdioma
+                        .sort((a, b) => b.total - a.total)
+                        .map((l) => {
+                          const total = subsPorIdioma.reduce((t, x) => t + x.total, 0);
+                          const pct = total === 0 ? 0 : Math.round((l.total / total) * 100);
+                          return (
+                            <li class="adm-bar">
+                              <span class="adm-bar__lang">
+                                {l.lang === 'ca' ? 'Català' : 'Castellà'}
+                              </span>
+                              <span class="adm-bar__track">
+                                <span class="adm-bar__fill" style={`--pct: ${pct}%`} />
+                              </span>
+                              <span class="adm-bar__n u-tabular">
+                                {l.total} <span class="adm-bar__pct">({pct}%)</span>
+                              </span>
+                            </li>
+                          );
+                        })}
+                    </ul>
+                  )}
+                </div>
+
+                <div class="adm-card">
+                  <h3 class="adm-card__title">Altas confirmadas · últimos 14 días</h3>
+                  <p class="adm-card__lead">
+                    Cada barra es un día. Si un día no hay barra, no se apuntó nadie.
+                  </p>
+                  {/*
+                    Con cero altas, una gráfica de catorce rayitas parece un
+                    error de la página. Se dice la verdad en una frase, que es
+                    más útil que un dibujo vacío.
+                  */}
+                  {maxAltas <= 1 && altasSerie.every((d) => d.total === 0) ? (
+                    <p class="adm-note">
+                      Encara no s’ha confirmat cap alta en els últims 14 dies. Quan algú confirmi,
+                      la primera columna apareixerà aquí.
+                    </p>
+                  ) : (
+                    <>
+                      <div
+                        class="adm-chart"
+                        role="img"
+                        aria-label={`Altas por día en los últimos 14 días: ${altasSerie.map((d) => `${diaCorto(d.dia)}: ${d.total}`).join(', ')}`}
+                      >
+                        {altasSerie.map((d) => (
+                          <div class="adm-chart__col">
+                            <span class="adm-chart__val u-tabular">
+                              {d.total > 0 ? d.total : ''}
+                            </span>
+                            <span
+                              class="adm-chart__bar"
+                              style={`--h: ${Math.max(d.total === 0 ? 2 : 8, (d.total / maxAltas) * 100)}%`}
+                              title={`${d.dia}: ${d.total}`}
+                            />
+                            <span class="adm-chart__day">{diaCorto(d.dia)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <p class="adm-card__foot">
+                        En el periodo: <strong class="u-tabular">{totalPedidas}</strong> persones
+                        van demanar entrar i <strong class="u-tabular">{totalConfirmadas}</strong>{' '}
+                        van confirmar el correu.
+                      </p>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {subsError ? <p class="adm-warn">{subsError}</p> : null}
+
+              {/* Últimas altas: sin correo, solo el estado y el día. */}
+              {subsRecientes.length > 0 ? (
+                <div class="adm-card">
+                  <h3 class="adm-card__title">Últimas altas</h3>
+                  <div class="adm-table-wrap">
+                    <table class="adm-table">
+                      <caption>
+                        Se muestran 8 como máximo. No se muestra ningún correo: no hace falta.
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Estado</th>
+                          <th scope="col">Idioma</th>
+                          <th scope="col">Se apuntó</th>
+                          <th scope="col">Confirmó</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {subsRecientes.map((r) => (
+                          <tr>
+                            <td>
+                              <span
+                                class:list={[
+                                  'adm-pill',
+                                  r.estado === 'confirmed' ? 'adm-pill--ok' : 'adm-pill--wait',
+                                ]}
+                              >
+                                {r.estado === 'confirmed' ? 'Confirmado' : 'Pendiente'}
+                              </span>
+                            </td>
+                            <td>{r.lang === 'ca' ? 'Català' : 'Castellà'}</td>
+                            <td class="adm-num">{r.creado.slice(0, 10)}</td>
+                            <td class="adm-num">
+                              {r.confirmado ? r.confirmado.slice(0, 10) : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+
+              {subsEnvios.length > 0 ? (
+                <div class="adm-card">
+                  <h3 class="adm-card__title">Envíos de correo</h3>
+                  <ul class="adm-bars">
+                    {subsEnvios.map((e) => (
+                      <li class="adm-bar">
+                        <span class="adm-bar__lang">{e.status}</span>
+                        <span class="adm-bar__track">
+                          <span
+                            class="adm-bar__fill"
+                            style={`--pct: ${Math.round((e.total / Math.max(1, ...subsEnvios.map((x) => x.total))) * 100)}%`}
+                          />
+                        </span>
+                        <span class="adm-bar__n u-tabular">{e.total}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </section>
 
             <section class="adm-section" id="chat">
