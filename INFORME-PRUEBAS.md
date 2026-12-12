@@ -229,3 +229,138 @@ publica. Ahora mismo:
 Los **802** incluyen 9 que comprueban el diagnóstico del captcha caso por caso
 y 19 que fijan lo que el chat debe entender (la vaga, los saludos, «¿y
 cuándo?», «¿quién sois?»).
+
+| Comprobación                                      | Resultado                                          |
+| ------------------------------------------------- | -------------------------------------------------- |
+| Al entrar, el menú está ABIERTO y se puede plegar | Sí (cambió: antes salía plegado y no se veía nada) |
+| Enlaces del menú, cada uno a su página            | Sí, 8 enlaces a 8 páginas                          |
+| Vuelve a plegarse                                 | Sí, y la sección en la que estás queda marcada     |
+| En las propuestas 2, 3 y 4 el menú sigue abierto  | Sí                                                 |
+| Titulares a tamaño display                        | 40 px, peso 900, Archivo                           |
+| El menú no se esconde al bajar                    | Queda a 74 px, justo bajo la cabecera (74 px)      |
+| Modo oscuro (propuesta 4)                         | Fondo `rgb(17, 17, 14)`                            |
+| Las cuatro propuestas cargan                      | Sí, las 8 páginas en cada una                      |
+
+### Un fallo que costó encontrar
+
+Los titulares del panel se quedaban a 12,84 px aunque la regla que los agranda
+estaba escrita y presente en el HTML. La causa: los estilos del panel base los
+genera Astro con una marca interna (`[data-astro-cid-…]`) que suma peso a la
+regla, así que ganaba la del panel base aunque estuviera antes. Se arregló
+dando una clase más al selector (`.adm.adm--1.adm--1`), sin `!important`.
+Queda explicado en el propio código para que no vuelva a pasar.
+
+## 4-ter. Suscriptores, tamaño y amarillo (2026-12-12, segunda tanda)
+
+### Lo que pediste
+
+«Muy chiquito, gris, falta amarillo, muy negro» y «una interfaz guapa para las
+suscripciones, con gráficas, siguiendo la estética de la web».
+
+### Lo que se midió antes de tocar nada
+
+| Queja        | Medición                                     | Ahora                                          |
+| ------------ | -------------------------------------------- | ---------------------------------------------- |
+| Muy chiquito | las notas a **12,84 px**, el menú a 12,84 px | 17 px y 17 px                                  |
+| Gris         | notas en `rgb(95,94,87)`                     | `rgb(58,58,52)`, más oscuro                    |
+| Sin amarillo | **0,1 %** de la pantalla en amarillo         | **2,7 %**                                      |
+| Muy negro    | —                                            | papel cálido; el negro solo en la cifra grande |
+
+La cabecera ahora lleva la banda amarilla de la web, y las cifras van en
+display a 80 px sobre banda amarilla.
+
+### Suscriptores
+
+Sección nueva con datos **reales** de la base: confirmados, pendientes,
+bajas, idioma, confirmaciones por día en 14 días y últimas altas. **No se
+selecciona ni un correo**: el panel solo cuenta.
+
+### Tres fallos que encontré y arreglé
+
+1. **8 de los 14 enlaces del menú no llevaban a ninguna parte.** El menú
+   anunciaba 14 secciones y la página solo tenía 7. Se pulsaba y no pasaba
+   nada. Además había 2 secciones que existían y no estaban en el menú.
+   Ahora: 8 enlaces, 8 secciones, y el script de capturas **falla** si vuelve
+   a haber un enlace a la nada.
+2. **La gráfica decía «confirmaciones» pero contaba altas.** Salía 19 donde
+   había 12. Ahora el pie dice las dos cifras por separado, sin ambigüedad.
+3. **En el modo oscuro (propuesta 4) el titular era negro sobre negro: 1,00:1.**
+   Ilegible. Corregido a 17:1. Y las cifras salían grises sobre amarillo.
+
+### Comprobado
+
+| Comprobación                        | Resultado                                                |
+| ----------------------------------- | -------------------------------------------------------- |
+| Las barras se rellenan de verdad    | 145 px de 277 (52 %) y 133/288 (46 %), que son los datos |
+| 8 enlaces del menú abren su sección | 8/8                                                      |
+| Anclas rotas en toda la página      | ninguna                                                  |
+| Estado vacío (hoy no hay nadie)     | «Encara no hi ha cap subscripció», sin gráfica muda      |
+| Contraste del modo oscuro           | peor caso 11,5:1 (AA pide 4,5:1)                         |
+| Las cuatro propuestas cargan        | 8 secciones cada una                                     |
+
+`verify` verde · **802 tests** · **17/17 botones** · chat multi-mensaje 3/3.
+
+## 5. Lo que NO hemos probado todavía (y por qué)
+
+Esto es lo que pedías: la lista honesta de lo que sigue sin verificar.
+
+### No se puede probar sin las cuentas
+
+1. **Un correo real de Brevo.** Ni una entrega, ni un rebote, ni una queja.
+   Sin dominio no hay forma: no se ha llamado a Brevo ni una vez.
+2. **El captcha de Cloudflare** de verdad. Nunca se ha resuelto un desafío real.
+3. **Una respuesta real de Groq** con `openai/gpt-oss-120b`. El código llama y
+   valida el modelo, pero **nunca se ha ejecutado contra el servicio**.
+4. **DeepSeek** (el redactor de reserva). Está desactivado a propósito.
+5. **Telegram de punta a punta**: bot, webhook, botones de aprobar.
+6. **La publicación en GitHub** desde el panel: nunca se ha hecho un commit real
+   desde ahí.
+
+### No se puede probar sin personas
+
+7. **El enlace mágico completo.** Se envía y responde, pero **nadie ha recibido
+   el correo y pulsado el enlace**, porque no hay correo.
+8. **La triple aprobación con tres personas distintas.** El código existe y hay
+   tests, pero **tres personas no lo han usado**.
+9. **La baja de un suscriptor** por el enlace del correo. Sin correo, no hay
+   enlace.
+
+### No se ha probado en condiciones reales
+
+10. **Móvil de verdad.** Todo se ha mirado en un navegador de escritorio
+    automatizado. No se ha usado un teléfono.
+11. **Lector de pantalla.** Hay comprobaciones automáticas de contraste y
+    estructura, pero **nadie con lector de pantalla lo ha usado**.
+12. **Navegadores distintos de Chromium.** No se ha probado en Safari ni en
+    Firefox.
+13. **Carga alta.** No se ha lanzado nada con mucha gente a la vez.
+14. **Vercel en producción real.** Los despliegues pasan los controles, pero no
+    se ha navegado por la versión publicada con datos de verdad.
+
+### Decisiones que dependen de ti o del centro
+
+15. **Quién es el responsable legal de los datos** (la comisión no es una
+    persona jurídica).
+16. **Autorización de las familias** para apellidos y fotos de menores.
+17. **Revisión del aviso legal** por parte del centro.
+18. **Quién es el adulto titular** de las cuentas y del dominio.
+19. **Idioma inglés**: existe en otras ramas, no aquí. Decidir si se quiere.
+
+---
+
+## 6. Qué te recomiendo hacer ahora
+
+1. **Entra en `admin-1` a `admin-4` y elige.** Es lo único que bloquea al
+   siguiente paso. Tarda cinco minutos.
+2. **Pásame el ganador** y dejo el panel con ese aspecto (y quito el selector).
+3. Lo siguiente con más impacto real es **el dominio**, porque desbloquea
+   correo, avisos y suscripciones de golpe.
+
+---
+
+## 7. La frase corta
+
+> Funciona todo lo que no necesita a nadie más: la web, el panel, la base de
+> datos, los 17 botones y la primera puesta en marcha. **No funciona nada que
+> necesite correo, y no funciona porque falta el dominio.** Lo no probado está
+> en la lista de arriba, sin adornos.
