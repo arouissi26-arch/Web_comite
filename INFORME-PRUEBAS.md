@@ -123,6 +123,7 @@ regla, así que ganaba la del panel base aunque estuviera antes. Se arregló
 dando una clase más al selector (`.adm.adm--1.adm--1`), sin `!important`.
 Queda explicado en el propio código para que no vuelva a pasar.
 
+<<<<<<< HEAD
 ## 4-ter. Suscriptores, tamaño y amarillo (2026-12-12, segunda tanda)
 
 ### Lo que pediste
@@ -173,6 +174,8 @@ selecciona ni un correo**: el panel solo cuenta.
 
 `verify` verde · **771 tests** · **15/15 botones**.
 
+=======
+>>>>>>> origin/main
 ## 5. Lo que NO hemos probado todavía (y por qué)
 
 Esto es lo que pedías: la lista honesta de lo que sigue sin verificar.
