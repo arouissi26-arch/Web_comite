@@ -205,7 +205,7 @@ Y arriba del todo, el resumen: «Faltan 2 de las 9 imprescindibles».
 
 ## 5. Orden recomendado
 
-1. **Hoy**: las 10 de la sección 1, con `PUBLIC_SITE_URL` y `SITE_URL` a
+1. **Hoy**: las 9 de la sección 1, con `PUBLIC_SITE_URL` y `SITE_URL` a
    `https://cefa.cat`. El panel ya se puede usar creando la contraseña desde él.
 2. **Cuando compres `cefa.cat`**: apuntar el dominio en Vercel, y después Brevo
    (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_WEBHOOK_SECRET`).
