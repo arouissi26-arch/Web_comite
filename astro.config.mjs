@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 
 /**
- * Configuració d'Astro — CCV.
+ * Configuració d'Astro — CEFA.
  * Sortida 100% estàtica (allotjament gratuït: Cloudflare Pages / Netlify).
  * CSS en un sol fitxer: menys peticions i menys bytes crítics en 3G mòbil.
  *
@@ -25,8 +25,8 @@ import vercel from '@astrojs/vercel';
  * Destino del build.
  *
  * `PUBLIC_SITE_URL` permite construir para un dominio real (o para una demo en
- * GitHub Pages) sin editar el archivo. Sin variable, todo queda como el
- * contrato: ccv.example.org y raíz `/`.
+ * GitHub Pages) sin editar el archivo. Sin variable, todo queda en el
+ * dominio del proyecto: cefa.cat y raíz `/`.
  *
  * `BASE_PATH` existe por un motivo concreto: GitHub Pages sirve un repositorio
  * en `https://usuario.github.io/<repo>/`, no en la raíz. Sin esta base, todas
@@ -36,7 +36,7 @@ import vercel from '@astrojs/vercel';
 /**
  * URL DEL SITIO, A PRUEBA DE VALORES MALOS.
  *
- * Antes: `process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org'`.
+ * Antes: `process.env.PUBLIC_SITE_URL ?? 'https://cefa.cat'`.
  * Eso parecía razonable y rompía el build en Vercel con «! Invalid URL»,
  * porque `??` sólo cae al valor por defecto si la variable NO EXISTE. En
  * Vercel se crea la variable y se deja vacía (o se escribe sin `https://`):
@@ -52,9 +52,9 @@ function urlDelSitio() {
   if (crudo === '') {
     console.warn(
       '[config] PUBLIC_SITE_URL está vacía o no existe: el sitio se construye con ' +
-        'https://ccv.example.org. Los enlaces del correo NO funcionarán hasta que la pongas.',
+        'https://cefa.cat. Los enlaces del correo NO funcionarán hasta que la pongas.',
     );
-    return 'https://ccv.example.org';
+    return 'https://cefa.cat';
   }
   try {
     const u = new URL(crudo);
@@ -72,9 +72,9 @@ function urlDelSitio() {
     } catch {
       console.warn(
         `[config] PUBLIC_SITE_URL no es una URL («${crudo}»): se construye con ` +
-          'https://ccv.example.org. Revísala en Vercel.',
+          'https://cefa.cat. Revísala en Vercel.',
       );
-      return 'https://ccv.example.org';
+      return 'https://cefa.cat';
     }
   }
 }

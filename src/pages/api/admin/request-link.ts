@@ -134,7 +134,7 @@ export const POST: APIRoute = async ({ request }) => {
    */
   const sent = await sendEmail({
     to: { email: member.email },
-    subject: 'Enllaç d’accés al panell de la CCV',
+    subject: 'Enllaç d’accés al panell de la CEFA',
     text: [
       `Hola ${member.name},`,
       '',

@@ -55,7 +55,7 @@ const vagues = defineCollection({
     /** Causas y objetivos, tal como los publica quien convoca. */
     causes: bilingual,
     points: z.array(point).default([]),
-    /** Nº de comunicado asociado (sin ceros: 3 → CCV-2027-003). */
+    /** Nº de comunicado asociado (sin ceros: 3 → CEFA-2027-003). */
     statStatement: z.number().int().positive().optional(),
     /** true = dato de muestra. El build de producción falla si queda alguno. */
     example: z.boolean().default(false),

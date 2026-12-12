@@ -1,4 +1,4 @@
-# ARCHITECTURE.md — Contrato de arquitectura de la CCV
+# ARCHITECTURE.md — Contrato de arquitectura de la CEFA
 
 > **Estado:** Mensaje 1 de 3 (inspección, contratos y módulos fundacionales).
 > **No implementado todavía:** endpoints, workflows, panel de administración,
@@ -248,8 +248,8 @@ POST /api/chat
    ├─(2) kill switch (app_config 'chat.enabled') ──off──► service_unavailable
    ├─(3) rate limit HMAC(ip|día|'chat') ≥ 20/día ──► 429
    ├─(4) GUARDARRAÍLES (deterministas, ANTES de la IA)
-   │       legal      → «La CCV no pot assessorar-te…»
-   │       persuasió  → «La CCV no dona opinions…»
+   │       legal      → «La CEFA no pot assessorar-te…»
+   │       persuasió  → «La CEFA no dona opinions…»
    │       (si duda, no responde: falla del lado seguro)
    ├─(5) MINIMIZACIÓN (pii-sanitizer)
    │       email · teléfono · DNI/NIE · URL · handle · «em dic X»
@@ -371,7 +371,7 @@ cambios, identidades de miembros, aprobación editorial.
 **Plantilla determinista** (`comunicat-assembler.ts`):
 
 1. `nextNumber()` → `max(números del año) + 1`, sin huecos ni reutilización.
-2. `formatNumber()` → `CCV-2027-003`.
+2. `formatNumber()` → `CEFA-2027-003`.
 3. Secciones fijas en CA y ES; lo que no tiene evidencia se escribe
    **«No consta a la font original.»** / **«No consta en la fuente original.»**
 4. Requisitos del centro: `CENTER_REQUIREMENTS`, congelado con `Object.freeze`.

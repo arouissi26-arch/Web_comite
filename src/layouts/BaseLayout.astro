@@ -65,11 +65,11 @@ const dict = useTranslations(locale);
  * «https://…//ca/calendari/»: `new URL` normaliza y no deja pasar el caso.
  */
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const canonical = new URL(`${base}/${locale}${path}`, Astro.site ?? 'https://ccv.example.org').href;
+const canonical = new URL(`${base}/${locale}${path}`, Astro.site ?? 'https://cefa.cat').href;
 /* Sin `altPath`, el otro idioma usa la misma ruta (correcto sólo cuando las
    rutas coinciden, p. ej. /mapa/). Las páginas reales siempre lo pasan. */
 const otherPath = altPath ?? path;
-const siteUrl = Astro.site ?? new URL('https://ccv.example.org');
+const siteUrl = Astro.site ?? new URL('https://cefa.cat');
 /* siteUrl es una URL con barra final: se usa como base, no como prefijo.
    Las rutas que llegan aquí ya empiezan por «/», así que hay que reponer el
    prefijo de subdirectorio (`base`) a mano. */

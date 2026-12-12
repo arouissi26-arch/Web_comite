@@ -79,9 +79,9 @@ describe('numeración correlativa', () => {
   });
 
   it('formatea con tres dígitos', () => {
-    expect(formatNumber(2027, 3)).toBe('CCV-2027-003');
-    expect(formatNumber(2027, 12)).toBe('CCV-2027-012');
-    expect(formatNumber(2027, 1234)).toBe('CCV-2027-1234');
+    expect(formatNumber(2027, 3)).toBe('CEFA-2027-003');
+    expect(formatNumber(2027, 12)).toBe('CEFA-2027-012');
+    expect(formatNumber(2027, 1234)).toBe('CEFA-2027-1234');
   });
 
   it('rechaza números inválidos', () => {
@@ -211,7 +211,7 @@ describe('ensamblado del documento', () => {
   });
 
   it('produce el número para mostrar', () => {
-    expect(assembled.displayNumber).toBe('CCV-2027-003');
+    expect(assembled.displayNumber).toBe('CEFA-2027-003');
   });
 
   it('genera CA y ES', () => {

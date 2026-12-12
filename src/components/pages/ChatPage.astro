@@ -39,7 +39,7 @@ const context = {
   emptyInput: dict.chat.emptyInput,
   lastStatement: last ? (last.data.title[locale] ?? last.data.title.ca) : null,
   lastStatementRef: last
-    ? `CCV-${last.data.year}-${String(last.data.number).padStart(3, '0')}`
+    ? `CEFA-${last.data.year}-${String(last.data.number).padStart(3, '0')}`
     : null,
   nextDate: next
     ? formatDate(next.data.startsAt, locale, { weekday: 'long', day: 'numeric', month: 'long' })

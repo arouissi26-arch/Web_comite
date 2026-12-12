@@ -24,10 +24,10 @@ export type MailPageLang = 'ca' | 'es';
 const T = {
   ca: {
     confirmTitle: 'Confirma la subscripció',
-    confirmIntro: 'Has demanat rebre avisos de la CCV. Prem el botó per confirmar-ho.',
+    confirmIntro: 'Has demanat rebre avisos de la CEFA. Prem el botó per confirmar-ho.',
     confirmButton: 'Confirmar',
     unsubTitle: 'Donar-se de baixa',
-    unsubIntro: 'Deixaràs de rebre avisos de la CCV.',
+    unsubIntro: 'Deixaràs de rebre avisos de la CEFA.',
     unsubButton: 'Donar-me de baixa',
     done: 'Fet',
     expired: 'Aquest enllaç ha caducat o ja s’ha utilitzat.',
@@ -35,14 +35,14 @@ const T = {
     already: 'Ja estaves donat de baixa.',
     unsubscribed: 'T’has donat de baixa. No rebràs més avisos.',
     confirmed: 'Subscripció confirmada. Gràcies.',
-    note: 'La CCV és una comissió informativa d’estudiants. No és un sindicat ni una organització política i no convoca vagues.',
+    note: 'La CEFA és una comissió informativa d’estudiants. No és un sindicat ni una organització política i no convoca vagues.',
   },
   es: {
     confirmTitle: 'Confirma la suscripción',
-    confirmIntro: 'Has pedido recibir avisos de la CCV. Pulsa el botón para confirmarlo.',
+    confirmIntro: 'Has pedido recibir avisos de la CEFA. Pulsa el botón para confirmarlo.',
     confirmButton: 'Confirmar',
     unsubTitle: 'Darse de baja',
-    unsubIntro: 'Dejarás de recibir avisos de la CCV.',
+    unsubIntro: 'Dejarás de recibir avisos de la CEFA.',
     unsubButton: 'Darme de baja',
     done: 'Hecho',
     expired: 'Este enlace ha caducado o ya se ha utilizado.',
@@ -50,7 +50,7 @@ const T = {
     already: 'Ya estabas dado de baja.',
     unsubscribed: 'Te has dado de baja. No recibirás más avisos.',
     confirmed: 'Suscripción confirmada. Gracias.',
-    note: 'La CCV es una comisión informativa de estudiantes. No es un sindicato ni una organización política y no convoca huelgas.',
+    note: 'La CEFA es una comisión informativa de estudiantes. No es un sindicato ni una organización política y no convoca huelgas.',
   },
 } as const;
 
@@ -103,7 +103,7 @@ export function mailPage(input: MailPageInput): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>${escapeHtml(title)} — CCV</title>
+<title>${escapeHtml(title)} — CEFA</title>
 <style>${STYLE}</style>
 </head>
 <body>

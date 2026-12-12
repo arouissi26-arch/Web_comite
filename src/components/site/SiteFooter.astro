@@ -41,8 +41,8 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
 <footer class="site-footer">
   <div class="site-footer__inner container">
     <div class="site-footer__brand">
-      <p class="site-footer__wordmark">CCV</p>
-      <p class="site-footer__name">{SITE.name}</p>
+      <p class="site-footer__wordmark">{SITE.shortName}</p>
+      <p class="site-footer__name">{locale === 'es' ? SITE.nameEs : SITE.name}</p>
       <p class="site-footer__disclaimer">{dict.footer.disclaimer}</p>
     </div>
 

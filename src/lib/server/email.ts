@@ -143,7 +143,7 @@ function readApiKey(deps: SendDeps): string {
 function sender(): EmailAddress {
   const email = process.env['BREVO_SENDER_EMAIL']?.trim();
   if (!email) throw new Error('Falta BREVO_SENDER_EMAIL.');
-  return { email, name: process.env['BREVO_SENDER_NAME']?.trim() ?? 'CCV' };
+  return { email, name: process.env['BREVO_SENDER_NAME']?.trim() ?? 'CEFA' };
 }
 
 /**
@@ -236,16 +236,16 @@ export function confirmEmail(input: ConfirmEmailInput): {
 } {
   const ca = input.lang === 'ca';
   const subject = ca
-    ? 'Confirma la teva subscripció als avisos de la CCV'
-    : 'Confirma tu suscripción a los avisos de la CCV';
+    ? 'Confirma la teva subscripció als avisos de la CEFA'
+    : 'Confirma tu suscripción a los avisos de la CEFA';
 
   const text = ca
-    ? `Has demanat rebre avisos de la CCV.\n\nPer confirmar-ho, obre aquest enllaç:\n${input.confirmUrl}\n\nCaduca en 48 hores. Si no ho has demanat tu, ignora aquest correu.\n\nBaja: ${input.unsubUrl}`
-    : `Has pedido recibir avisos de la CCV.\n\nPara confirmarlo, abre este enlace:\n${input.confirmUrl}\n\nCaduca en 48 horas. Si no lo has pedido tú, ignora este correo.\n\nBaja: ${input.unsubUrl}`;
+    ? `Has demanat rebre avisos de la CEFA.\n\nPer confirmar-ho, obre aquest enllaç:\n${input.confirmUrl}\n\nCaduca en 48 hores. Si no ho has demanat tu, ignora aquest correu.\n\nBaja: ${input.unsubUrl}`
+    : `Has pedido recibir avisos de la CEFA.\n\nPara confirmarlo, abre este enlace:\n${input.confirmUrl}\n\nCaduca en 48 horas. Si no lo has pedido tú, ignora este correo.\n\nBaja: ${input.unsubUrl}`;
 
   const html = `<!doctype html><html lang="${input.lang}"><head><meta charset="utf-8"><title>${escapeHtml(subject)}</title></head>
 <body style="font-family:Georgia,serif;line-height:1.5;color:#111;max-width:34rem;margin:2rem auto;padding:0 1rem">
-<p>${ca ? 'Has demanat rebre avisos de la CCV.' : 'Has pedido recibir avisos de la CCV.'}</p>
+<p>${ca ? 'Has demanat rebre avisos de la CEFA.' : 'Has pedido recibir avisos de la CEFA.'}</p>
 <p><a href="${escapeHtml(input.confirmUrl)}">${ca ? 'Confirmar la subscripció' : 'Confirmar la suscripción'}</a></p>
 <p style="font-size:.9em;color:${MAIL_PALETTE.muted}">${ca ? 'Caduca en 48 hores. Si no ho has demanat tu, ignora aquest correu.' : 'Caduca en 48 horas. Si no lo has pedido tú, ignora este correo.'}</p>
 <p style="font-size:.85em"><a href="${escapeHtml(input.unsubUrl)}" style="color:${MAIL_PALETTE.muted}">${ca ? 'Donar-me de baixa' : 'Darme de baja'}</a></p>

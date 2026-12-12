@@ -1,4 +1,4 @@
-# FASE 2 · Entrega — web completa de la CCV
+# FASE 2 · Entrega — web completa de la CEFA
 
 Rama `arena/a822e162-web-comite`. Commits `bfe31d7`, `278b2d6`, `753ff5b`
 (fase 1 cerrada en `6df81d5` + `ca325f4`).
@@ -116,7 +116,7 @@ Todos aparecieron en captura o en medición, no en revisión teórica.
 | 8   | Menú móvil a **618 px** en ventana de 900                                                                   | `.menu-panel` · `block-size: 100dvh; margin: 0`                                      |
 | 9   | Foco perdido en `BODY` al tabular en el menú                                                                | `SiteHeader` · trampa explícita en `keydown`                                         |
 | 10  | Marca a **0 px** y nav desbordando entre 1024–1200                                                          | Nav desde **1200**, cabecera a todo el ancho                                         |
-| 11  | Referencia **«CCV- / 2027- / 003»** en tres líneas                                                          | `LatestStatement` · `nowrap` + `cqi` con `container-type` en la columna              |
+| 11  | Referencia **«CEFA- / 2027- / 003»** en tres líneas                                                         | `LatestStatement` · `nowrap` + `cqi` con `container-type` en la columna              |
 | 12  | Home **sin `h1`** en 6 de 7 estados (`aria-labelledby` a id inexistente)                                    | `HeroCartell` · h1 siempre, oculto cuando manda el cartel                            |
 | 13  | Registro de cambios a 320: nota en **4 palabras por renglón**                                               | `StatementPage` · móvil: versión+fecha arriba, nota a todo el ancho                  |
 | 14  | Ficha de calendario a 320: convocante en **6 líneas de 2 palabras**                                         | `CalendarEntry` · `max-content` en la etiqueta                                       |
@@ -154,7 +154,7 @@ regla que evita repetirlos.
   documentos de ejemplo.
 - **Plantillas** en `src/content/_plantillas/` (`vaga-exemple.md`,
   `comunicat-exemple.md`) + README de 10 minutos.
-- **Nada inventado**: correo por `PUBLIC_CCV_EMAIL` (si falta, «pendent de
+- **Nada inventado**: correo por `PUBLIC_CEFA_EMAIL` (si falta, «pendent de
   configurar»), centro pendiente, miembros ocultos por defecto.
 
 ## 7. Pendiente de probar (no verificado — no afirmo que funcione)

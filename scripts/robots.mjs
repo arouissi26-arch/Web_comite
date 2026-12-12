@@ -4,14 +4,14 @@
  * POR QUÉ NO ESTÁ EN public/
  * En `public/` sería un archivo estático con el dominio de ejemplo clavado:
  * una demo publicada en GitHub Pages anunciaría un sitemap de
- * `ccv.example.org`, que no existe para Google. Aquí se deriva del mismo
+ * `cefa.cat`, que no existe para Google. Aquí se deriva del mismo
  * `PUBLIC_SITE_URL` que usa el sitio, y si no hay variable se comporta como
  * antes (contrato).
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const site = (process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org').replace(/\/+$/, '');
+const site = (process.env.PUBLIC_SITE_URL ?? 'https://cefa.cat').replace(/\/+$/, '');
 const base = (process.env.BASE_PATH ?? '/').replace(/\/+$/, '');
 
 /*

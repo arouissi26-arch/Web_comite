@@ -42,16 +42,16 @@ export function paletteVersion(tokensCss) {
    caja natural: el contrato (DESIGN.md §4) reserva las MAYÚSCULAS a los sellos
    de estado, y una tarjeta social con versalitas de titular lo incumplía. */
 export function buildOgSvg(p) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="CCV · Comissió de Comunicació de Vagues">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="CEFA · Comissió d'Estudiants FEDAC Amílcar">
   <rect width="1200" height="630" fill="${p['--paper']}"/>
   <rect x="0" y="0" width="1200" height="18" fill="${p['--ink']}"/>
-  <text x="72" y="104" font-family="Archivo" font-size="26" font-weight="700" fill="${p['--ink-mute']}">Comissió de Comunicació de Vagues</text>
+  <text x="72" y="104" font-family="Archivo" font-size="26" font-weight="700" fill="${p['--ink-mute']}">Comissió d'Estudiants FEDAC Amílcar</text>
   <rect x="72" y="132" width="1056" height="6" fill="${p['--ink']}"/>
   <text x="72" y="336" font-family="Archivo" font-size="168" font-weight="900" font-stretch="62%" letter-spacing="-6" fill="${p['--ink']}">Vaga</text>
   <rect x="72" y="356" width="700" height="150" fill="${p['--mark']}"/>
   <text x="72" y="474" font-family="Archivo" font-size="150" font-weight="900" font-stretch="62%" letter-spacing="-5" fill="${p['--ink']}">estudiantil</text>
   <text x="72" y="576" font-family="Archivo" font-size="23" font-weight="700" fill="${p['--ink']}">Informació clara, veraç i actualitzada</text>
-  <text x="1128" y="576" text-anchor="end" font-family="Archivo" font-size="23" font-weight="700" fill="${p['--ink-mute']}">ccv.example.org</text>
+  <text x="1128" y="576" text-anchor="end" font-family="Archivo" font-size="23" font-weight="700" fill="${p['--ink-mute']}">cefa.cat</text>
 </svg>
 `;
 }

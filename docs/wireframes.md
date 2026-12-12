@@ -1,4 +1,4 @@
-# Wireframes — CCV (mobile 390 · desktop 1440)
+# Wireframes — CEFA (mobile 390 · desktop 1440)
 
 > Mapa de les pàgines FUTURES. Aquesta tanda només construeix el sistema +
 > l'espècim; aquests wireframes elanticipen la composició. Qualsevol
@@ -16,7 +16,7 @@
 
 ```
 ┌──────────────────────────────────┐
-│ ☰  CCV                    01–06 │ header sticky, h≈56 · a la dreta, número
+│ ☰  CEFA                    01–06 │ header sticky, h≈56 · a la dreta, número
 ├──────────────────────────────────┤    de secció actual (motiu 01–06)
 │ HERO-CARTEL (component Poster)   │ secció arriba a sangre (sense padding
 │ [CONVOCADA]                      │  de pàgina); vora inferior 2 px
@@ -57,7 +57,7 @@
 │  de confirmació” · 1 px          │
 ├──────────────────────────────────┤
 │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
-│ Peu: CCV · ca/es · correu genèric│
+│ Peu: CEFA · ca/es · correu genèric│
 │ 04 Mapa · 05 Xat · 06 Contacte   │ numeració repetida al peu
 └──────────────────────────────────┘
 ```
@@ -72,7 +72,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ ☰  CCV          01 Inici  02 Calendari … 06 Contacte   ca | es          │
+│ ☰  CEFA          01 Inici  02 Calendari … 06 Contacte   ca | es          │
 │ (menú inline a ≥1024; numeració 01–06 en línia, pes 600)                │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ HERO · rejilla 12 col · marges 48 · max 1360                            │
@@ -111,7 +111,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 │██ BANNER D'URGÈNCIA GLOBAL ██████│ STICKY sota l'header, fons --alert,
 │██ Vaga demà · 12/12, 09:00 h ███│ text --on-alert, 1–2 línies, --step--1
 ├──────────────────────────────────┤ (mode urgència: visible a TOTES les
-│ ☰  CCV                           │ pàgines mentre sigui <48 h)
+│ ☰  CEFA                           │ pàgines mentre sigui <48 h)
 ├──────────────────────────────────┤
 │ ██HERO INVERTIT A --alert████████│ tot el cartell: fons --alert,
 │ ██[URGENT] (contorn blanc) ██████│ text --on-alert (tinta NO passa),
@@ -147,7 +147,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 
 ```
 ┌──────────────────────────────────┐
-│ ☰  CCV                           │
+│ ☰  CEFA                           │
 ├──────────────────────────────────┤
 │ CALENDARI DE VAGUES              │ h1 --step-4, esquerra
 │ ──────────────────────────────── │ 2 px
@@ -190,7 +190,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 
 ```
 ┌──────────────────────────────────┐
-│ ☰  CCV                           │
+│ ☰  CEFA                           │
 ├──────────────────────────────────┤
 │ ← Comunicats (fletxa SVG)        │ tornada --step--1
 │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
@@ -210,7 +210,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 │ · 05/12 — Publicació inicial     │ editable en silenci
 │ ──────────────────────────────── │
 │ Font: Sindicat d'Estudiants ·    │ metadada --step--1
-│ traducció de la CCV              │
+│ traducció de la CEFA              │
 ├──────────────────────────────────┤
 ```
 
@@ -234,7 +234,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 
 ```
 ┌──────────────────────────────────┐
-│ ☰  CCV                           │
+│ ☰  CEFA                           │
 ├──────────────────────────────────┤
 │ MAPA DE PUNTS                    │ h1 --step-4
 │ ──────────────────────────────── │
@@ -249,7 +249,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 │ · Plaça de la Vila — 09:00 h     │ nom + hora (tabular) + link
 │ · Estació Sants — 09:00 h        │ “Com arribar-hi” (extern ↗)
 │ ──────────────────────────────── │
-│ El mapa és informatiu: la CCV    │ nota de neutralitat
+│ El mapa és informatiu: la CEFA    │ nota de neutralitat
 │ no organitza la concentració.    │
 ├──────────────────────────────────┤
 ```
@@ -272,7 +272,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 
 ```
 ┌──────────────────────────────────┐
-│ ☰  CCV                           │
+│ ☰  CEFA                           │
 ├──────────────────────────────────┤
 │ ▓ ETIQUETA DE TRANSPARÈNCIA ▓▓▓▓▓│ Banda de marcador (dominant d'aquesta
 │ ▓ Això és un xat automàtic.  ▓▓▓▓│ vista): “Això és un assistent automàtic
@@ -311,7 +311,7 @@ separen la regla de 6 px; calendari **m** · comunicats **l** · subscripció
 
 ```
 ┌──────────────────────────────────┐
-│ ☰→ ✕  CCV                        │ mateixa barra; l'☰ es converteix en ✕
+│ ☰→ ✕  CEFA                        │ mateixa barra; l'☰ es converteix en ✕
 ├──────────────────────────────────┤ (SVG ×, traç 2 px) · focus tancat a ✕
 │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │ 6 px
 │ 01  INICI                        │ panell a SANGRE (ocupa tot),
@@ -335,7 +335,7 @@ scroll bloquejat al body mentre obert
 ### 7b. Escriptori 1440 (perimetria del menú)
 
 ```
-│ ☰  CCV   01 Inici  02 Calendari  03 Comunicats  04 Mapa  05 Xat  06 Contacte │
+│ ☰  CEFA   01 Inici  02 Calendari  03 Comunicats  04 Mapa  05 Xat  06 Contacte │
 │ └─ a ≥1024 el menú és INLINE a l'header (mateixa numeració, pes 600,        │
 │    separadors hairline entre items; cap overlay). El panell de 7a només      │
 │    existeix <1024 px.                                                        │

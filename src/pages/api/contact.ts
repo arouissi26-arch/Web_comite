@@ -1,5 +1,5 @@
 /**
- * POST /api/contact — mensaje al buzón de la CCV.
+ * POST /api/contact — mensaje al buzón de la CEFA.
  *
  * NADA SE PERSISTE. Ni nombre, ni correo, ni mensaje, ni la IP. Lo único que
  * queda es el contador de rate limit (un HMAC) y la cuota de correo.
@@ -77,13 +77,21 @@ export const POST: APIRoute = async ({ request }) => {
 
   if (!(await reserveQuota(db))) return json({ ok: false, code: 'service_unavailable' }, 503);
 
-  const inbox = process.env['CCV_CONTACT_INBOX_EMAIL']?.trim();
+  /*
+   * BUZÓN DE CONTACTO. La variable pasó de `CCV_CONTACT_INBOX_EMAIL` a
+   * `CEFA_CONTACT_INBOX_EMAIL` con el cambio de nombre. Se lee la nueva y, si
+   * no está, la vieja: así un despliegue que ya tuviera la antigua sigue
+   * funcionando y no hay que tocar Vercel el mismo día del cambio.
+   */
+  const inbox =
+    process.env['CEFA_CONTACT_INBOX_EMAIL']?.trim() ||
+    process.env['CCV_CONTACT_INBOX_EMAIL']?.trim();
   if (!inbox) return json({ ok: false, code: 'service_unavailable' }, 503);
 
   const mail = await sendEmail({
     to: { email: inbox },
     replyTo: { email: input.email },
-    subject: `[CCV web] ${input.subject}`,
+    subject: `[CEFA web] ${input.subject}`,
     text: `${input.name} <${input.email}>\n\n${input.message}`,
     html: `<p><strong>${escapeHtml(input.name)}</strong> &lt;${escapeHtml(input.email)}&gt;</p>
 <p style="white-space:pre-wrap">${escapeHtml(input.message)}</p>`,

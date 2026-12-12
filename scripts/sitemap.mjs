@@ -36,7 +36,7 @@ if (!existsSync(join(DIST, 'ca'))) {
  * escribir a mano URLs que no existen. El <loc> sale de la canonical real del
  * HTML, así que si esa cambia, esta comprobación falla en vez de mentir.
  */
-const ORIGIN = (process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org').replace(/\/+$/, '');
+const ORIGIN = (process.env.PUBLIC_SITE_URL ?? 'https://cefa.cat').replace(/\/+$/, '');
 const EXCLUDE = ['_sistema'];
 
 function walk(dir, out = []) {
