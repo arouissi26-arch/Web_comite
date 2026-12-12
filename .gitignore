@@ -10,3 +10,8 @@ backups/
 
 # Salida del adaptador de Vercel
 .vercel/
+
+# Entorno local de pruebas: NUNCA se versiona (lleva secretos de juguete y rutas).
+.env.desarrollo
+.env.local
+.env.*.local

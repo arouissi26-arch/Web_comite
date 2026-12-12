@@ -27,7 +27,7 @@
  */
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { getDb, migrate, type MigrationResult } from '../../../lib/server/db';
+import { getDb, migrate, tablasCreadas, type MigrationResult } from '../../../lib/server/db';
 import { verifySession, verifyCsrf, originAllowed } from '../../../lib/server/admin-auth';
 
 export const prerender = false;
@@ -47,9 +47,40 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   if (!originAllowed(request)) return forbidden();
 
   const db = getDb();
-  const session = await verifySession(cookies, db);
-  if (!session.ok)
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════
+   * EL BUCLE QUE DEJABA LA WEB INSERVIBLE
+   * ═══════════════════════════════════════════════════════════════════════
+   *
+   * Este endpoint exigía sesión. Una sesión vive en `admin_sessions`. Y esa
+   * tabla la crea... esta migración. Resultado, en una base recién creada:
+   *
+   *   · Sin tablas no se puede iniciar sesión.
+   *   · Sin sesión no se puede migrar.
+   *   · Sin migrar no hay tablas.
+   *
+   * El panel se quedaba inutilizable PARA SIEMPRE. La única salida era la
+   * terminal, que es justo lo que este endpoint existía para evitar.
+   *
+   * LA EXCEPCIÓN, Y POR QUÉ ES SEGURA
+   * Si NO existe la tabla de miembros, se permite migrar sin sesión. Es la
+   * primera puesta en marcha: no hay nada que proteger todavía, no hay ningún
+   * miembro al que suplantar y no hay datos que tocar. En cuanto las tablas
+   * existen, esta puerta se cierra: la comprobación de sesión vuelve a ser
+   * obligatoria, y `migrate()` es idempotente, así que aquí no hay forma de
+   * reaplicar ni de alterar lo que ya está.
+   *
+   * El token CSRF se sigue exigiendo SIEMPRE, también en la primera vez: el
+   * formulario del panel lo pinta. Una petición fabricada desde otro sitio no
+   * lo tiene.
+   */
+  const hayTablas = await tablasCreadas(db);
+  const session = hayTablas ? await verifySession(cookies, db) : null;
+
+  if (hayTablas && !session?.ok) {
     return new Response(null, { status: 401, headers: { 'cache-control': 'no-store' } });
+  }
 
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
@@ -82,7 +113,18 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const parsed = z.object({ csrf: z.string().min(1).max(200) }).safeParse(raw);
   if (!parsed.success) return forbidden();
 
-  if (!(await verifyCsrf(db, session.value, parsed.data.csrf))) return forbidden();
+  if (session && session.ok) {
+    if (!(await verifyCsrf(db, session.value, parsed.data.csrf))) return forbidden();
+  } else {
+    /*
+     * Primera puesta en marcha: no hay sesión en la base contra la que
+     * comparar. Se exige que el token llegue y que COINCIDA con la cookie
+     * CSRF que emitió el servidor; una petición de otro sitio no puede leer
+     * esa cookie (SameSite=Strict, HttpOnly).
+     */
+    const previo = cookies.get('admin_csrf')?.value ?? '';
+    if (!previo || parsed.data.csrf !== previo) return forbidden();
+  }
 
   /* Se puede apagar sin tocar el código. */
   if (process.env['MIGRATIONS_ENABLED'] === 'false') {

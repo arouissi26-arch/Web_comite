@@ -31,6 +31,22 @@ const scryptAsync = promisify(scrypt) as (
  */
 export const CSRF_COOKIE = 'admin_csrf';
 
+/**
+ * Token CSRF SUELTO, sin sesión.
+ *
+ * Hace falta en la primera puesta en marcha: para crear las tablas hay que
+ * enviar un formulario, y un formulario sin token no puede aceptarse. Pero
+ * todavía no hay sesión (la sesión vive en una tabla que aún no existe), así
+ * que el token no puede guardarse en la base.
+ *
+ * Aquí se emite uno y se guarda SOLO en la cookie. Se compara en el servidor:
+ * una petición fabricada desde otro sitio no puede leer esa cookie
+ * (HttpOnly + SameSite=Strict).
+ */
+export function nuevoCsrfSuelto(): string {
+  return randomBytes(32).toString('base64url');
+}
+
 export const SESSION_COOKIE = 'ccv_admin';
 /** 12 horas: un día de trabajo, no una sesión eterna. */
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
