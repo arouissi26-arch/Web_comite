@@ -27,7 +27,13 @@
  */
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { getDb, migrate, tablasCreadas, type MigrationResult } from '../../../lib/server/db';
+import {
+  existeColumnaPasswordHash,
+  getDb,
+  migrate,
+  tablasCreadas,
+  type MigrationResult,
+} from '../../../lib/server/db';
 import { verifySession, verifyCsrf, originAllowed } from '../../../lib/server/admin-auth';
 
 export const prerender = false;
@@ -76,9 +82,40 @@ export const POST: APIRoute = async ({ request, cookies }) => {
    * lo tiene.
    */
   const hayTablas = await tablasCreadas(db);
-  const session = hayTablas ? await verifySession(cookies, db) : null;
 
-  if (hayTablas && !session?.ok) {
+  /*
+   * ═══════════════════════════════════════════════════════════════════════
+   * SEGUNDO BUCLE SIN SALIDA: TABLAS SÍ, COLUMNA NUEVA NO
+   * ═══════════════════════════════════════════════════════════════════════
+   *
+   * Con la migración 0006 se añadió `password_hash` a `committee_members`.
+   * Si el despliegue llega antes de que nadie pulse «aplicar migraciones», la
+   * base queda en este estado:
+   *
+   *   · `committee_members` EXISTE (así que `tablasCreadas` dice «sí»).
+   *   · `password_hash` NO existe.
+   *   · Sin esa columna, crear la cuenta de propietario falla con error.
+   *   · Este endpoint exigía sesión... y la sesión solo puede existir si ya
+   *     hay una cuenta, que es justo lo que no se puede crear.
+   *
+   * El usuario veía «No s'ha pogut crear la compte» y no había ningún botón
+   * que lo arreglara. El panel se quedaba bloqueado.
+   *
+   * LA SALIDA: si falta alguna columna que una migración añade, la base está a
+   * medias y esto es una PUESTA AL DÍA, no una operación normal. Se permite
+   * migrar sin sesión con la misma condición de antes (token CSRF contra la
+   * cookie, que una página de otro sitio no puede leer). `migrate()` es
+   * idempotente: solo añade lo que falta y no toca lo que ya está.
+   *
+   * En cuanto la base está completa, esta puerta se cierra y vuelve a exigir
+   * sesión.
+   */
+  const faltaColumnaDePropietario = hayTablas ? !(await existeColumnaPasswordHash(db)) : false;
+  const necesitaPuestaAlDia = !hayTablas || faltaColumnaDePropietario;
+
+  const session = hayTablas && !necesitaPuestaAlDia ? await verifySession(cookies, db) : null;
+
+  if (!necesitaPuestaAlDia && !session?.ok) {
     return new Response(null, { status: 401, headers: { 'cache-control': 'no-store' } });
   }
 

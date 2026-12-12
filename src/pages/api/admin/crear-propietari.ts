@@ -132,9 +132,21 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   let cuenta;
   try {
     cuenta = await crearCuentaPropietario(db, parsed.data.name, parsed.data.password);
-  } catch {
-    /* Nombres o contraseñas que zod deja pasar pero la función rechaza. */
-    return redirect(`${prefijo(lang)}/admin/?owner=error`);
+  } catch (error) {
+    /*
+     * NO TODO FALLO ES «NO S'HA POGUT CREAR LA COMPTE».
+     *
+     * El caso que bloqueó al usuario: la base tiene las tablas pero todavía no
+     * la columna `password_hash` (migración 0006 sin aplicar). Aquí se
+     * devolvía `?owner=error` y la pantalla decía «torna-ho a provar», que es
+     * un consejo inútil porque reintentar no arregla nada.
+     *
+     * Ahora se distingue: si el error es de esquema, se manda a la pantalla de
+     * puesta al día (`?owner=base`), que enseña el botón que SÍ lo arregla.
+     */
+    const mensaje = error instanceof Error ? error.message : String(error);
+    const esDeEsquema = /no column|no such column|password_hash|no such table/i.test(mensaje);
+    return redirect(`${prefijo(lang)}/admin/?owner=${esDeEsquema ? 'base' : 'error'}`);
   }
 
   /* Se entra directamente: quien acaba de crear su cuenta no tiene que repetir. */

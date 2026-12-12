@@ -127,6 +127,31 @@ const checksum = (sql: string): string => createHash('sha256').update(sql, 'utf8
  * no puede ofrecer el botón de migrar en el único momento en que hace falta:
  * antes de que exista ninguna tabla y, por tanto, sin sesión posible.
  */
+/**
+ * ¿Existe ya la columna `password_hash` de `committee_members`?
+ *
+ * Es la marca de que la migración 0006 está aplicada. Se pregunta con un
+ * `PRAGMA`: funciona con la tabla vacía y no lee ni una fila de datos.
+ *
+ * POR QUÉ HACE FALTA
+ * `tablasCreadas` responde «sí» en cuanto existe UNA tabla. Con una migración
+ * que añade una columna, hay un estado intermedio —tablas sí, columna no— en
+ * el que la web parece arrancada pero crear la cuenta falla. Sin esta pregunta
+ * el panel no sabía distinguirlo y no ofrecía ninguna salida.
+ *
+ * Ante cualquier error devuelve `false`: «no puedo asegurar que está» se trata
+ * como «falta», y eso solo abre la puesta al día (que pide CSRF), nunca la
+ * deja cerrada.
+ */
+export async function existeColumnaPasswordHash(db: Db): Promise<boolean> {
+  try {
+    const res = await db.execute({ sql: 'PRAGMA table_info(committee_members)' });
+    return res.rows.some((row) => row['name'] === 'password_hash');
+  } catch {
+    return false;
+  }
+}
+
 export async function tablasCreadas(db: Db): Promise<boolean> {
   try {
     await db.execute({ sql: 'SELECT 1 FROM committee_members LIMIT 1' });
