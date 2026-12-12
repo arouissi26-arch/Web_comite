@@ -1,0 +1,308 @@
+---
+/**
+ * /ca/admin/config — ¿QUÉ LE FALTA A LA WEB?
+ *
+ * POR QUÉ EXISTE
+ * El usuario no programa y no puede usar terminal. Comparar a ojo una lista de
+ * treinta variables contra Vercel es donde se falla: se olvida una, se escribe
+ * mal el nombre, o se pone un secreto en una variable que se ve en el navegador.
+ *
+ * Esta página hace esa comparación por él y lo dice en castellano.
+ *
+ * QUÉ NO HACE, A PROPÓSITO
+ * - NO enseña valores. Solo dice «puesta» o «falta». Un secreto no se pinta
+ *   nunca, ni los cuatro últimos caracteres: no vale la pena el riesgo.
+ * - NO llama a ningún proveedor. Dice si la variable EXISTE, no si el servicio
+ *   responde. Prometer «Brevo funciona» sin haberlo probado es mentir.
+ * - NO necesita JavaScript: son dos enlaces GET.
+ *
+ * ACCESO: hace falta sesión, como el resto del panel. La cuenta de emergencia
+ * (memberId null) también puede verla: es justo la que se usa cuando se acaba
+ * de desplegar y todavía no hay nada configurado.
+ */
+export const prerender = false;
+
+import PageLayout from '../../../layouts/PageLayout.astro';
+import { tryGetDb, tablasCreadas } from '../../../lib/server/db';
+import { verifySession } from '../../../lib/server/admin-auth';
+import {
+  VARIABLES,
+  revisar,
+  OBLIGATORIAS_AHORA,
+  type Grupo,
+} from '../../../lib/server/inventario-entorno';
+
+/* Mismo patrón que el panel: `tryGetDb` envuelve el resultado, no lanza. */
+const dbResult = tryGetDb();
+const faltanTablas = dbResult.ok ? !(await tablasCreadas(dbResult.db)) : false;
+
+let sessionOk = false;
+if (dbResult.ok && !faltanTablas) {
+  sessionOk = (await verifySession(Astro.cookies, dbResult.db)).ok;
+}
+
+/* La comprobación de qué hay y qué falta. `process.env` se lee AQUÍ y solo
+   devuelve un booleano: el valor no sale de esta función. */
+const hallazgos = sessionOk ? revisar((nombre) => Boolean(process.env[nombre]?.trim())) : [];
+const faltan = hallazgos.filter((h) => h.gravedad === 'falta');
+const avisos = hallazgos.filter((h) => h.gravedad === 'aviso');
+
+const GRUPOS: ReadonlyArray<{ id: Grupo; titulo: string; nota: string }> = [
+  {
+    id: 'base',
+    titulo: 'Lo que hace falta ahora',
+    nota: 'Sin esto, alguna parte de la web no funciona.',
+  },
+  {
+    id: 'correo',
+    titulo: 'Correo',
+    nota: 'Necesita el dominio cefa.cat comprado y verificado en Brevo.',
+  },
+  {
+    id: 'ia',
+    titulo: 'Chat con IA',
+    nota: 'Si falta, el chat responde con respuestas preparadas. No se rompe.',
+  },
+  {
+    id: 'detector',
+    titulo: 'Detector de convocatorias',
+    nota: 'Opcional: leer avisos nuevos sin copiarlos a mano.',
+  },
+  { id: 'telegram', titulo: 'Telegram', nota: 'Al final, como pediste.' },
+  {
+    id: 'github',
+    titulo: 'Publicación en GitHub',
+    nota: 'Opcional: que el panel publique comunicados solo.',
+  },
+];
+---
+
+<PageLayout
+  locale="ca"
+  routeKey="home"
+  path="/ca/admin/config/"
+  altPath="/es/admin/config/"
+  title="Configuració · CEFA"
+  description="Què li falta a la web per funcionar."
+  noindex={true}
+>
+  <div class="cfg container">
+    <header class="cfg-head">
+      <h1 class="cfg-title">¿Qué le falta a la web?</h1>
+      <p class="cfg-sub">
+        Esta página compara lo que hay configurado con lo que la web necesita. Solo dice
+        {' '}<strong>puesta</strong> o <strong>falta</strong>: nunca enseña el valor de una clave.
+      </p>
+    </header>
+
+    {
+      !sessionOk ? (
+        <section class="cfg-block">
+          <h2>Hace falta entrar</h2>
+          <p>
+            Esta página solo se puede ver con la sesión abierta.{' '}
+            <a href="/ca/admin/">Entra al panel</a> y vuelve aquí.
+          </p>
+        </section>
+      ) : (
+        <>
+          <section class="cfg-block" aria-labelledby="resumen">
+            <h2 id="resumen">Resumen</h2>
+            {faltan.length === 0 ? (
+              <p class="cfg-ok">
+                <strong>
+                  Las {OBLIGATORIAS_AHORA.length} variables imprescindibles están puestas.
+                </strong>{' '}
+                La web puede funcionar entera en lo que no depende del correo.
+              </p>
+            ) : (
+              <>
+                <p class="cfg-bad">
+                  <strong>
+                    Faltan {faltan.length} de las {OBLIGATORIAS_AHORA.length} imprescindibles.
+                  </strong>{' '}
+                  Lo que esté en rojo, no funciona.
+                </p>
+                <ul class="cfg-list">
+                  {faltan.map((h) => (
+                    <li>{h.mensaje}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            {avisos.length > 0 && (
+              <p class="cfg-note">
+                {avisos.length} variable(s) del correo están sin poner.{' '}
+                <strong>Eso no es un fallo</strong>: no se pueden configurar hasta comprar{' '}
+                <code>cefa.cat</code> y verificarlo en Brevo.
+              </p>
+            )}
+          </section>
+
+          {GRUPOS.map((g) => {
+            const lista = VARIABLES.filter((v) => v.grupo === g.id);
+            return (
+              <section class="cfg-block" aria-labelledby={g.id}>
+                <h2 id={g.id}>{g.titulo}</h2>
+                <p class="cfg-note">{g.nota}</p>
+                <table class="cfg-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Nombre exacto</th>
+                      <th scope="col">Si falta</th>
+                      <th scope="col">De dónde sale</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lista.map((v) => {
+                      const puesta = Boolean(process.env[v.nombre]?.trim());
+                      const estado = v.reservada
+                        ? 'no la uses · el código aún no la lee'
+                        : puesta
+                          ? v.publica
+                            ? 'puesta · se ve en el navegador'
+                            : 'puesta'
+                          : v.tieneDefecto
+                            ? 'sin poner · hay un valor por defecto'
+                            : v.urgencia === 'ahora'
+                              ? 'FALTA'
+                              : 'sin poner';
+                      return (
+                        <tr class={!puesta && v.urgencia === 'ahora' ? 'cfg-row-bad' : ''}>
+                          <td class="cfg-state">{estado}</td>
+                          <td>
+                            <code>{v.nombre}</code>
+                          </td>
+                          <td>{v.siFalta}</td>
+                          <td>{v.donde}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </section>
+            );
+          })}
+
+          <section class="cfg-block" aria-labelledby="como">
+            <h2 id="como">Cómo se pone una variable</h2>
+            <ol>
+              <li>Entra en Vercel y abre el proyecto.</li>
+              <li>
+                Ve a <strong>Settings → Environment Variables</strong>.
+              </li>
+              <li>
+                Pega el <strong>nombre exacto</strong> de la tabla (una letra de más y la variable
+                deja de existir) y su valor.
+              </li>
+              <li>Marca los tres entornos: Production, Preview y Development.</li>
+              <li>
+                Guarda y vuelve a desplegar. Las que se ven en el navegador no cambian hasta que se
+                vuelve a construir.
+              </li>
+            </ol>
+          </section>
+        </>
+      )
+    }
+  </div>
+</PageLayout>
+
+<style>
+  .cfg {
+    padding-block: 2.5rem 4rem;
+    max-width: 75rem;
+  }
+  .cfg-head {
+    border-block-end: var(--rule) solid var(--ink);
+    padding-block-end: 1.25rem;
+    margin-block-end: 2rem;
+  }
+  .cfg-title {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .cfg-sub {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--ink-soft);
+  }
+  .cfg-block {
+    margin-block-end: 2.5rem;
+  }
+  .cfg-block h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    border-block-end: var(--rule) solid var(--ink);
+    padding-block-end: 0.375rem;
+    margin-block-end: 0.75rem;
+  }
+  .cfg-ok,
+  .cfg-bad {
+    padding: 0.875rem 1rem;
+    border-inline-start: 4px solid var(--ink);
+  }
+  .cfg-ok {
+    background: var(--paper-sunk);
+  }
+  .cfg-bad {
+    background: color-mix(in srgb, var(--alert) 10%, transparent);
+    border-inline-start-color: var(--alert);
+  }
+  .cfg-list {
+    margin: 0.75rem 0 0;
+    padding-inline-start: 1.25rem;
+  }
+  .cfg-list li {
+    margin-block-end: 0.375rem;
+  }
+  .cfg-note {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+  }
+  .cfg-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  /* Cabeceras en caja natural: el contrato reserva las mayúsculas para los
+     sellos de estado. Se distinguen por peso y color, no gritando. */
+  .cfg-table th {
+    text-align: start;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--ink-mute);
+    border-block-end: var(--rule) solid var(--ink);
+    padding: 0.5rem;
+  }
+  .cfg-table td {
+    border-block-end: var(--hairline) solid color-mix(in srgb, var(--ink-mute) 35%, transparent);
+    padding: 0.5rem;
+    vertical-align: top;
+  }
+  .cfg-table code {
+    font-size: 0.875rem;
+    /* Los nombres se parten SOLO por el guion bajo: «TURSO_DATA_BASE_URL»
+       partido por la mitad se lee como otra variable distinta. */
+    overflow-wrap: normal;
+    word-break: keep-all;
+    hyphens: none;
+    white-space: nowrap;
+  }
+  .cfg-table td:nth-child(2) {
+    width: 1%;
+    white-space: nowrap;
+  }
+  .cfg-state {
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 0.8125rem;
+  }
+  .cfg-row-bad .cfg-state {
+    color: var(--alert);
+  }
+</style>

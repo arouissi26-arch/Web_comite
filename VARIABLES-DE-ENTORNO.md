@@ -10,7 +10,7 @@ ni tocar ningún archivo: se pega el nombre y el valor, y se pulsa **Save**.
 
 ---
 
-## 1. Las 10 que hay que poner para que la web funcione de verdad
+## 1. Las 9 que hay que poner para que la web funcione de verdad
 
 Estas son las que, sin ellas, alguna parte visible de la web no funciona.
 No son opcionales: son el mínimo.
@@ -28,9 +28,18 @@ No son opcionales: son el mínimo.
 | 9   | `PUBLIC_TURNSTILE_SITE_KEY` | El formulario de contacto no se puede verificar                                                 | Ya la tienes: `0x4AAAAAAGrgh8gFVgZoJVUf`   |
 | 10  | `TURNSTILE_SECRET_KEY`      | Turnstile rechaza todas las peticiones                                                          | Cloudflare → Turnstile → Secret Key        |
 
-**Las cuatro cadenas aleatorias** (#5–#8): 32 caracteres o más, distintas entre sí.
+**Las tres cadenas aleatorias** (#5–#6 y #8): 32 caracteres o más, distintas entre sí.
 Se pueden generar en cualquier web de «password generator». No se comparten con
 nadie y no se apuntan en el repositorio.
+
+### `EMAIL_HMAC_SECRET` — **tampoco hace falta (y esto era un error mío)**
+
+Estaba en esta lista como imprescindible. Es **falso**: el código no la lee en ningún
+sitio. El identificador de los correos se calcula con `sha256` sin secreto (es
+correcto: es un hash determinista para poder buscar, no una firma).
+
+Se queda documentada como **reservada**, por si algún día se pasa a HMAC. Mientras
+tanto: **no generes ninguna clave para ella, no cambiaría nada.**
 
 ### `ADMIN_PASSWORD_HASH` — **ya no hace falta**
 
@@ -40,6 +49,19 @@ la primera vez. Esta variable solo hace falta si alguien quiere fijar la contras
 desde fuera. Se puede dejar vacía o no ponerla.
 
 ---
+
+### Interruptores que faltaban en esta lista
+
+Al construir la página de configuración aparecieron cinco variables que el código
+lee y que no estaban documentadas. Casi siempre se dejan **vacías**:
+
+| Variable                | Para qué                                | Valor                                                    |
+| ----------------------- | --------------------------------------- | -------------------------------------------------------- |
+| `PUBLIC_SHOW_MEMBERS`   | Publicar la lista de miembros           | Solo `true` con TODAS las autorizaciones de las familias |
+| `PUBLIC_SIMULATE_STATE` | Forzar el estado del cartel en una demo | Nunca en producción                                      |
+| `TURNSTILE_DEV_BYPASS`  | Saltarse el captcha en local            | Solo en desarrollo, nunca en Vercel                      |
+| `MIGRATIONS_ENABLED`    | El botón «crear las tablas» del panel   | `1` la primera vez, luego quitarla                       |
+| `PUBLIC_CEFA_EMAIL`     | Correo que se muestra en la web         | Vacía hasta que haya buzón                               |
 
 ## 2. Las que hacen falta para cada función (según lo que vayas a usar)
 
@@ -154,6 +176,23 @@ automática que lo comprueba (si alguien añade una variable que nadie lee, o de
 una sin documentar, el proyecto no deja publicar).
 
 ---
+
+## 3-bis. No tienes que comparar nada a mano
+
+Hay una página en el propio panel que hace esta comparación por ti:
+
+**`cefa.cat/ca/admin/config/`** (o la dirección de Vercel, si aún no hay dominio)
+
+Entra al panel y pulsa **«Veure què falta»**. Te dice, variable por variable:
+
+- **puesta** o **FALTA** (nunca el valor: no se enseña ni un carácter);
+- **qué se rompe** si falta, en castellano;
+- **de dónde se saca** el valor.
+
+Y arriba del todo, el resumen: «Faltan 2 de las 9 imprescindibles».
+
+> Esta página se ha comprobado en un navegador de verdad: sin sesión no enseña
+> nada, y con sesión no filtra ningún valor.
 
 ## 4. Lo que NO hay que poner nunca
 
