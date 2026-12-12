@@ -27,12 +27,27 @@ import { createSessionForMember } from '../../../lib/server/admin-auth';
 export const prerender = false;
 
 const redirect = (location: string, cookies?: string | string[]): Response => {
-  const headers: Record<string, string> = {
+  const headers = new Headers({
     location,
     'cache-control': 'no-store',
     'referrer-policy': 'no-referrer',
-  };
-  if (cookies) headers['set-cookie'] = Array.isArray(cookies) ? cookies.join(', ') : cookies;
+  });
+  /*
+   * UNA CABECERA `Set-Cookie` POR COOKIE.
+   *
+   * Aquí se hacía `cookies.join(', ')`, y eso está MAL: cuando hay más de una
+   * cookie, el navegador recibe una sola cabecera con las dos pegadas por
+   * comas. La sintaxis de `Set-Cookie` NO admite comas como separador —la coma
+   * pertenece a la fecha de `Expires`—, así que la descarta o la corta donde no
+   * debe. Consecuencia medida: al entrar con nombre y contraseña se guardaba
+   * `admin_csrf` y se PERDÍA `ccv_admin`, la sesión. El panel parecía abierto un
+   * instante; cualquier acción después respondía 401 o 403.
+   *
+   * `Headers.append` emite una cabecera por llamada, que es lo correcto.
+   */
+  for (const cookie of cookies ? (Array.isArray(cookies) ? cookies : [cookies]) : []) {
+    headers.append('set-cookie', cookie);
+  }
   return new Response(null, { status: 303, headers });
 };
 

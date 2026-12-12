@@ -52,7 +52,12 @@ const { skin } = Astro.props;
     /* El titular de cartel usa tracking negativo; sin restablecerlo aquí, el
        texto del panel lo hereda y las palabras se leen pegadas. */
     letter-spacing: normal;
-    width: 100vw;
+    /*
+     * `100vw` y no `100%`: incluye la barra de scroll y en el móvil el panel
+     * se salía de la pantalla (había scroll horizontal y la barra lateral se
+     * montaba sobre el contenido). `100%` es el ancho disponible de verdad.
+     */
+    width: 100%;
     max-width: none;
     margin-inline: calc(50% - 50vw);
     padding-inline: clamp(var(--space-4), 4vw, var(--space-8));

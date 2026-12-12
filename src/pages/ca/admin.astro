@@ -25,6 +25,7 @@ import {
   CSRF_COOKIE,
   nuevoCsrfSuelto,
   hashDeEmergencia,
+  cuentaPropietario,
 } from '../../lib/server/admin-auth';
 import { approvalState } from '../../lib/server/approvals';
 import { listMembers, findMemberById } from '../../lib/server/members';
@@ -64,10 +65,30 @@ const faltanTablas = dbResult.ok ? !(await tablasCreadas(dbResult.db)) : false;
  * botón «Entrar» no hacía nada, sin aviso. Ahora se puede crear aquí.
  */
 const CONTRASENA = dbResult.ok ? await hashDeEmergencia(dbResult.db) : null;
+
+/*
+ * ¿EXISTE YA LA CUENTA DE PROPIETARIO?
+ * Si no existe, la pantalla de entrada ofrece CREARLA (nombre + contraseña),
+ * porque el dueño de la web no tiene correo todavía. Si existe, ofrece entrar
+ * con ella.
+ */
+const HAY_PROPIETARIO = dbResult.ok ? (await cuentaPropietario(dbResult.db)) !== null : false;
+const modoPropietario = Astro.url.searchParams.get('mode') === 'owner';
+/* Fallos del alta de la cuenta de propietario, ya validados: nada de la URL en crudo. */
+const rawOwner = Astro.url.searchParams.get('owner') ?? '';
+const ownerState = ['short', 'mismatch', 'error'].includes(rawOwner) ? rawOwner : '';
 const hayContrasena = CONTRASENA !== null;
 const errorLogin = Astro.url.searchParams.get('error') === '1';
 /* Un intento fallido con contraseña ya guardada: se dice, no se calla. */
 const errorConContrasena = errorLogin && hayContrasena;
+/*
+ * FALLO AL ENTRAR POR NOMBRE. Depende de `modoPropietario`, NO de que exista la
+ * contraseña de emergencia: antes se ataba a `hayContrasena` y, si el dueño
+ * nunca creó la de emergencia (el caso normal), un fallo de contraseña se
+ * quedaba sin ningún mensaje: la página se repintaba igual y parecía que el
+ * botón no hacía nada.
+ */
+const errorPropietario = errorLogin && modoPropietario;
 
 /*
  * Resultado de crear o cambiar la contraseña. Solo se aceptan estos cuatro
@@ -390,30 +411,160 @@ if (session.ok && !dbFallo) {
             podràs afegir la resta de membres.
           </p>
         )}
-        <p class="adm-lead">
-          Escriu el teu correu de membre del comitè. Rebràs un enllaç per entrar: no cal
-          contrasenya.
-        </p>
-        <form method="post" action="/api/admin/request-link" data-link-form class="adm-form">
-          <div class="adm-field">
-            <label class="adm-label" for="email">
-              Correu
-            </label>
-            <input
-              class="adm-input"
-              id="email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              required
-              placeholder="nom@exemple.org"
-            />
+        {/*
+          ── ENTRADA PRINCIPAL: NOMBRE + CONTRASENYA ──────────────────────────
+          El dueño de la web no tiene correo (el dominio no está comprado) y no
+          usa terminal. Con magic link no podía entrar nunca, y la contraseña
+          de emergencia lo dejaba dentro SIN NOMBRE: sin nombre no puede
+          aprobar un comunicado, porque el registro tiene que decir quién firma.
+
+          Aquí entra como un miembro de verdad: su nombre (el que aparecerá en
+          el registro de aprobaciones), su contraseña y el rol `admin`.
+        */}
+        {!HAY_PROPIETARIO ? (
+          <div class="adm-owner">
+            <h2 class="adm-owner__title">Primera vegada: crea la teva compte</h2>
+            <p class="adm-lead">
+              Ets qui ha posat en marxa aquesta web. Escriu el teu nom i una contrasenya: seràs
+              l’administrador, i aquesta serà la teva manera d’entrar sempre.
+            </p>
+            <form method="post" action="/api/admin/crear-propietari" class="adm-form">
+              <input
+                type="hidden"
+                name="csrf"
+                value={Astro.cookies.get('admin_csrf')?.value ?? ''}
+              />
+              <input type="hidden" name="lang" value="ca" />
+              {ownerState && (
+                <p class="adm-msg adm-msg--error" role="alert">
+                  {ownerState === 'short' && 'La contrasenya ha de tenir com a mínim 12 caràcters.'}
+                  {ownerState === 'mismatch' && 'Les dues contrasenyes no coincideixen.'}
+                  {ownerState === 'error' && 'No s’ha pogut crear la compte. Torna-ho a provar.'}
+                </p>
+              )}
+              <div class="adm-field">
+                <label class="adm-label" for="owner-name">
+                  Nom i cognoms
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  required
+                  maxlength="80"
+                  placeholder="Aissa …"
+                />
+              </div>
+              <div class="adm-field">
+                <label class="adm-label" for="owner-pass">
+                  Contrasenya (mínim 12 caràcters)
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-pass"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  minlength="12"
+                />
+              </div>
+              <div class="adm-field">
+                <label class="adm-label" for="owner-pass2">
+                  Repeteix la contrasenya
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-pass2"
+                  name="password2"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  minlength="12"
+                />
+              </div>
+              <button type="submit" class="adm-btn adm-btn--solid">
+                Crear la compte
+              </button>
+            </form>
+            <p class="adm-note">
+              La contrasenya no s’envia enlloc i no es pot recuperar per correu: apunta-la en un
+              lloc segur. Si un dia la perds, es pot canviar des del panell.
+            </p>
           </div>
-          <button type="submit" class="adm-btn">
-            Envia’m l’enllaç
-          </button>
-        </form>
-        <p class="adm-msg" role="status" data-link-status hidden />
+        ) : (
+          <div class="adm-owner">
+            <h2 class="adm-owner__title">Entra amb el teu nom</h2>
+            <form method="post" action="/api/admin/entrar-propietario" class="adm-form">
+              <input type="hidden" name="lang" value="ca" />
+              {errorPropietario && (
+                <p class="adm-msg adm-msg--error" role="alert">
+                  El nom o la contrasenya no són correctes. Torna-ho a provar.
+                </p>
+              )}
+              <div class="adm-field">
+                <label class="adm-label" for="owner-login-name">
+                  Nom
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-login-name"
+                  name="name"
+                  type="text"
+                  autocomplete="username"
+                  required
+                  maxlength="80"
+                />
+              </div>
+              <div class="adm-field">
+                <label class="adm-label" for="owner-login-pass">
+                  Contrasenya
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-login-pass"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+              <button type="submit" class="adm-btn adm-btn--solid">
+                Entrar
+              </button>
+            </form>
+          </div>
+        )}
+
+        <details class="adm-fallback" open={!HAY_PROPIETARIO ? false : false}>
+          <summary>Entrar amb l’enllaç del correu (altres membres)</summary>
+          <p class="adm-lead">
+            Escriu el teu correu de membre del comitè. Rebràs un enllaç per entrar: no cal
+            contrasenya.
+          </p>
+          <form method="post" action="/api/admin/request-link" data-link-form class="adm-form">
+            <div class="adm-field">
+              <label class="adm-label" for="email">
+                Correu
+              </label>
+              <input
+                class="adm-input"
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                required
+                placeholder="nom@exemple.org"
+              />
+            </div>
+            <button type="submit" class="adm-btn">
+              Envia’m l’enllaç
+            </button>
+          </form>
+          <p class="adm-msg" role="status" data-link-status hidden />
+        </details>
 
         {/*
           CUENTA DE EMERGENCIA. Se deja abajo y discreta: si el correo falla o
@@ -1201,8 +1352,37 @@ if (session.ok && !dbFallo) {
     margin-block: 0 var(--space-2);
   }
 
+  /* ── Cuenta de propietari: alta i entrada per nom ───────────────────── */
+  .adm-owner {
+    margin-block: var(--space-4) var(--space-4);
+    padding: var(--space-4);
+    border: var(--rule) solid var(--ink);
+    background: var(--paper-sunk);
+  }
+
+  .adm-owner__title {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    line-height: var(--lh-title);
+    margin-block: 0 var(--space-2);
+  }
+
+  .adm-owner .adm-form {
+    margin-block-start: var(--space-3);
+  }
+
+  .adm-owner .adm-note {
+    margin-block: var(--space-3) 0;
+    max-width: 34rem;
+    line-height: 1.5;
+  }
+
+  .adm-btn--solid {
+    font-weight: 600;
+  }
+
   .adm-fallback {
-    margin-block-start: var(--space-6);
+    margin-block-start: var(--space-4);
     padding-block-start: var(--space-3);
     border-block-start: var(--hairline) solid var(--ink-mute);
     font-family: var(--font-ui);
@@ -1224,10 +1404,34 @@ if (session.ok && !dbFallo) {
     max-width: 34rem;
   }
 
-  .adm-seed h2 {
+  .adm-seed h2,
+  .adm-seed h3 {
     font-family: var(--font-ui);
     font-size: var(--step-1);
     margin-block: 0 var(--space-2);
+    line-height: 1.15;
+  }
+
+  /*
+   * EL TÍTULO PEGADO AL PÁRRAFO DE ARRIBA.
+   * En la página de miembros, «Per afegir membres…» salía pegado a la línea
+   * anterior: el h3 lleva `margin-block-start: var(--space-4)` por la regla
+   * general (para separarlo del texto), pero dentro de una caja `.adm-seed`
+   * ese aire sobraba y además la caja ya tenía su separación arriba. Se
+   * unifican los títulos de las cajas y se les da aire por abajo.
+   */
+  .adm-seed > * + * {
+    margin-block-start: var(--space-2);
+  }
+
+  .adm-seed > h2,
+  .adm-seed > h3 {
+    margin-block-start: 0;
+    margin-block-end: var(--space-3);
+  }
+
+  .adm-seed p {
+    line-height: var(--lh-body);
   }
 
   /* ── Síes para publicar ─────────────────────────────────────────────── */

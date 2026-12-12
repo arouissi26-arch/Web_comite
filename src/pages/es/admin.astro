@@ -24,6 +24,7 @@ import {
   CSRF_COOKIE,
   nuevoCsrfSuelto,
   hashDeEmergencia,
+  cuentaPropietario,
 } from '../../lib/server/admin-auth';
 import { approvalState } from '../../lib/server/approvals';
 import { listMembers, findMemberById } from '../../lib/server/members';
@@ -44,9 +45,23 @@ const faltanTablas = dbResult.ok ? !(await tablasCreadas(dbResult.db)) : false;
  * podía configurarla nunca y el botón «Entrar» no hacía nada, sin aviso.
  */
 const CONTRASENA = dbResult.ok ? await hashDeEmergencia(dbResult.db) : null;
+/* ¿Ya hay cuenta de propietario? Ver el comentario de la versión catalana. */
+const HAY_PROPIETARIO = dbResult.ok ? (await cuentaPropietario(dbResult.db)) !== null : false;
+const modoPropietario = Astro.url.searchParams.get('mode') === 'owner';
+/* Fallos del alta de la cuenta de propietario, ya validados: nada de la URL en crudo. */
+const rawOwner = Astro.url.searchParams.get('owner') ?? '';
+const ownerState = ['short', 'mismatch', 'error'].includes(rawOwner) ? rawOwner : '';
 const hayContrasena = CONTRASENA !== null;
 const errorLogin = Astro.url.searchParams.get('error') === '1';
 const errorConContrasena = errorLogin && hayContrasena;
+/*
+ * FALLO AL ENTRAR POR NOMBRE. Depende de `modoPropietario`, NO de que exista la
+ * contraseña de emergencia: antes se ataba a `hayContrasena` y, si el dueño
+ * nunca creó la de emergencia (el caso normal), un fallo de contraseña se
+ * quedaba sin ningún mensaje: la página se repintaba igual y parecía que el
+ * botón no hacía nada.
+ */
+const errorPropietario = errorLogin && modoPropietario;
 
 /*
  * Resultado de crear o cambiar la contraseña. Solo se aceptan estos cuatro
@@ -346,30 +361,157 @@ if (session.ok) {
             podrás añadir al resto de miembros.
           </p>
         )}
-        <p class="adm-lead">
-          Escribe tu correo de miembro del comité. Recibirás un enlace para entrar: no hace falta
-          contraseña.
-        </p>
-        <form method="post" action="/api/admin/request-link" data-link-form class="adm-form">
-          <div class="adm-field">
-            <label class="adm-label" for="email">
-              Correo
-            </label>
-            <input
-              class="adm-input"
-              id="email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              required
-              placeholder="nombre@ejemplo.org"
-            />
+        {/*
+          ── ENTRADA PRINCIPAL: NOMBRE + CONTRASEÑA ──────────────────────────
+          La versión catalana explica el porqué en detalle. En corto: el dueño
+          no tiene correo y con el enlace no podía entrar; con la contraseña de
+          emergencia entraba sin nombre y sin nombre no puede firmar
+          aprobaciones. Aquí entra con nombre, contraseña y rol admin.
+        */}
+        {!HAY_PROPIETARIO ? (
+          <div class="adm-owner">
+            <h2 class="adm-owner__title">Primera vez: crea tu cuenta</h2>
+            <p class="adm-lead">
+              Eres quien ha puesto en marcha esta web. Escribe tu nombre y una contraseña: serás el
+              administrador, y esta será tu forma de entrar siempre.
+            </p>
+            <form method="post" action="/api/admin/crear-propietari" class="adm-form">
+              <input
+                type="hidden"
+                name="csrf"
+                value={Astro.cookies.get('admin_csrf')?.value ?? ''}
+              />
+              <input type="hidden" name="lang" value="es" />
+              {ownerState && (
+                <p class="adm-msg adm-msg--error" role="alert">
+                  {ownerState === 'short' && 'La contraseña debe tener al menos 12 caracteres.'}
+                  {ownerState === 'mismatch' && 'Las dos contraseñas no coinciden.'}
+                  {ownerState === 'error' && 'No se ha podido crear la cuenta. Inténtalo otra vez.'}
+                </p>
+              )}
+              <div class="adm-field">
+                <label class="adm-label" for="owner-name">
+                  Nombre y apellidos
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  required
+                  maxlength="80"
+                  placeholder="Aissa …"
+                />
+              </div>
+              <div class="adm-field">
+                <label class="adm-label" for="owner-pass">
+                  Contraseña (mínimo 12 caracteres)
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-pass"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  minlength="12"
+                />
+              </div>
+              <div class="adm-field">
+                <label class="adm-label" for="owner-pass2">
+                  Repite la contraseña
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-pass2"
+                  name="password2"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  minlength="12"
+                />
+              </div>
+              <button type="submit" class="adm-btn adm-btn--solid">
+                Crear la cuenta
+              </button>
+            </form>
+            <p class="adm-note">
+              La contraseña no se envía a ningún sitio y no se puede recuperar por correo: apúntala
+              en un lugar seguro. Si un día la pierdes, se puede cambiar desde el panel.
+            </p>
           </div>
-          <button type="submit" class="adm-btn">
-            Envíame el enlace
-          </button>
-        </form>
-        <p class="adm-msg" role="status" data-link-status hidden />
+        ) : (
+          <div class="adm-owner">
+            <h2 class="adm-owner__title">Entra con tu nombre</h2>
+            <form method="post" action="/api/admin/entrar-propietario" class="adm-form">
+              <input type="hidden" name="lang" value="es" />
+              {errorPropietario && (
+                <p class="adm-msg adm-msg--error" role="alert">
+                  El nombre o la contraseña no son correctos. Vuelve a intentarlo.
+                </p>
+              )}
+              <div class="adm-field">
+                <label class="adm-label" for="owner-login-name">
+                  Nombre
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-login-name"
+                  name="name"
+                  type="text"
+                  autocomplete="username"
+                  required
+                  maxlength="80"
+                />
+              </div>
+              <div class="adm-field">
+                <label class="adm-label" for="owner-login-pass">
+                  Contraseña
+                </label>
+                <input
+                  class="adm-input"
+                  id="owner-login-pass"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+              <button type="submit" class="adm-btn adm-btn--solid">
+                Entrar
+              </button>
+            </form>
+          </div>
+        )}
+
+        <details class="adm-fallback">
+          <summary>Entrar con el enlace del correo (otros miembros)</summary>
+          <p class="adm-lead">
+            Escribe tu correo de miembro del comité. Recibirás un enlace para entrar: no hace falta
+            contraseña.
+          </p>
+          <form method="post" action="/api/admin/request-link" data-link-form class="adm-form">
+            <div class="adm-field">
+              <label class="adm-label" for="email">
+                Correo
+              </label>
+              <input
+                class="adm-input"
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                required
+                placeholder="nombre@ejemplo.org"
+              />
+            </div>
+            <button type="submit" class="adm-btn">
+              Envíame el enlace
+            </button>
+          </form>
+          <p class="adm-msg" role="status" data-link-status hidden />
+        </details>
 
         {/*
           CUENTA DE EMERGENCIA. Se deja abajo y discreta: si el correo falla o
@@ -1391,8 +1533,37 @@ if (session.ok) {
     margin-block: 0 var(--space-2);
   }
 
+  /* ── Cuenta de propietari: alta i entrada per nom ───────────────────── */
+  .adm-owner {
+    margin-block: var(--space-4) var(--space-4);
+    padding: var(--space-4);
+    border: var(--rule) solid var(--ink);
+    background: var(--paper-sunk);
+  }
+
+  .adm-owner__title {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    line-height: var(--lh-title);
+    margin-block: 0 var(--space-2);
+  }
+
+  .adm-owner .adm-form {
+    margin-block-start: var(--space-3);
+  }
+
+  .adm-owner .adm-note {
+    margin-block: var(--space-3) 0;
+    max-width: 34rem;
+    line-height: 1.5;
+  }
+
+  .adm-btn--solid {
+    font-weight: 600;
+  }
+
   .adm-fallback {
-    margin-block-start: var(--space-6);
+    margin-block-start: var(--space-4);
     padding-block-start: var(--space-3);
     border-block-start: var(--hairline) solid var(--ink-mute);
     font-family: var(--font-ui);
@@ -1414,10 +1585,26 @@ if (session.ok) {
     max-width: 34rem;
   }
 
-  .adm-seed h2 {
+  .adm-seed h2,
+  .adm-seed h3 {
     font-family: var(--font-ui);
     font-size: var(--step-1);
     margin-block: 0 var(--space-2);
+    line-height: 1.15;
+  }
+
+  .adm-seed > * + * {
+    margin-block-start: var(--space-2);
+  }
+
+  .adm-seed > h2,
+  .adm-seed > h3 {
+    margin-block-start: 0;
+    margin-block-end: var(--space-3);
+  }
+
+  .adm-seed p {
+    line-height: var(--lh-body);
   }
 
   /* ── Síes para publicar ─────────────────────────────────────────────── */

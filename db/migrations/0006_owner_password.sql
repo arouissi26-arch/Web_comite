@@ -1,0 +1,31 @@
+-- 0006_owner_password.sql — cuenta de propietario con nombre y contraseña.
+--
+-- QUÉ ARREGLA
+-- El dueño de la web no tiene correo (el dominio no está comprado) y no usa
+-- terminal. Con magic link no podía entrar nunca; con la contraseña de
+-- emergencia entraba, pero SIN NOMBRE: una sesión sin nombre no puede aprobar
+-- un comunicado, porque una aprobación tiene que llevar el nombre de quien la
+-- firma.
+--
+-- Aquí se añade a `committee_members` la columna `password_hash`, para que una
+-- cuenta del comité pueda tener contraseña ADEMÁS de (o en vez de) magic link.
+-- La cuenta de propietario es un miembro con rol `admin`, nombre de verdad y
+-- contraseña.
+--
+-- POR QUÉ UNA COLUMNA Y NO OTRA TABLA
+-- Es la misma persona y el mismo rol que un miembro normal: lo único que cambia
+-- es cómo demuestra que es quien dice ser. Duplicar la tabla obligaría a
+-- duplicar también las comprobaciones de permisos, y ahí es donde se cuelan los
+-- fallos de «este sí puede y este no».
+--
+-- SEGURIDAD
+--   · Se guarda el HASH scrypt, nunca la contraseña. El formato es
+--     `scrypt$N$r$p$sal$hash`, igual que el de la contraseña de emergencia.
+--   · NULL = esa cuenta entra solo por magic link (lo normal para el resto).
+--   · Revocar sigue funcionando igual: `revoked_at` manda sobre todo lo demás.
+--
+-- IDEMPOTENTE: añadir una columna que ya existe es un error en SQLite, así que
+-- la migración se aplica una sola vez (el registro en `schema_migrations` ya lo
+-- garantiza). El código que lee la columna tolera que todavía no exista.
+
+ALTER TABLE committee_members ADD COLUMN password_hash TEXT;
