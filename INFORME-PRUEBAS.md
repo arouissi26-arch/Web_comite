@@ -93,6 +93,7 @@ callarse:
 
 ---
 
+<<<<<<< HEAD
 ## 4-bis. Rediseño de la propuesta 1 (2026-12-12)
 
 La propuesta 1 del panel se ha reestilizado con el lenguaje de la web y de la
@@ -123,6 +124,8 @@ regla, así que ganaba la del panel base aunque estuviera antes. Se arregló
 dando una clase más al selector (`.adm.adm--1.adm--1`), sin `!important`.
 Queda explicado en el propio código para que no vuelva a pasar.
 
+=======
+>>>>>>> origin/main
 ## 5. Lo que NO hemos probado todavía (y por qué)
 
 Esto es lo que pedías: la lista honesta de lo que sigue sin verificar.
