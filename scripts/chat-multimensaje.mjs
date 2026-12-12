@@ -56,13 +56,26 @@ await ctx.addInitScript(() => {
 });
 
 const peticiones = [];
+/*
+ * Se sustituye /api/chat porque aquí NO se prueba la IA ni el contexto: se
+ * prueba que cada mensaje lleve un pase nuevo de Turnstile y que un saludo no
+ * acabe en regaño. El servidor real tiene sus propias pruebas (802).
+ */
+const enviados = [];
 await ctx.route('**/api/chat', async (route) => {
   const cuerpo = JSON.parse(route.request().postData() || '{}');
+  enviados.push(cuerpo.message);
   peticiones.push(cuerpo.turnstileToken);
+  const esHola = /^(hola|bon dia|bones|buenas)[.,!\s]*$/i.test(cuerpo.message.trim());
   await route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ text: `Respuesta al mensaje ${peticiones.length}`, refused: false }),
+    body: JSON.stringify({
+      text: esHola
+        ? 'Hola! Puc ajudar-te amb la vaga i els comunicats.'
+        : `Respuesta al mensaje ${peticiones.length}`,
+      refused: false,
+    }),
   });
 });
 
@@ -88,6 +101,21 @@ console.log(
     ? `OK · 3 mensajes con 3 pases DISTINTOS`
     : `FALLO · ${unicos.size} pases distintos de ${peticiones.length} envíos`,
 );
+/* Un saludo NO puede recibir el regaño de ámbito. */
+const saludoOk = await (async () => {
+  await p.fill('[data-chat-input]', 'hola');
+  await p.press('[data-chat-input]', 'Enter');
+  await p.waitForTimeout(700);
+  const textos = await p.$$eval('.msg--ai .msg__text', (els) =>
+    els.map((e) => e.textContent?.trim() ?? ''),
+  );
+  const ultima = textos[textos.length - 1] ?? '';
+  return !/Només puc respondre|Solo puedo responder/i.test(ultima);
+})();
+console.log(
+  saludoOk ? 'OK · «hola» recibe saludo, no regaño' : 'FALLO · «hola» sigue recibiendo el regaño',
+);
+
 const mensajes = await p.$$eval('.msg', (els) => els.length);
 console.log('mensajes pintados en el hilo:', mensajes);
 await b.close();
