@@ -1,0 +1,220 @@
+---
+/**
+ * SeccionMembres.astro — quién puede entrar y aprobar.
+ *
+ * Permisos: solo un administrador ve la tabla y el formulario de alta. El
+ * servidor lo vuelve a comprobar en `/api/admin/members`; esto es solo la
+ * parte visible.
+ */
+
+type Miembro = {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly role: string;
+  readonly revokedAt: string | null;
+  readonly lastLoginAt: string | null;
+};
+
+interface Props {
+  readonly me: { readonly name: string; readonly role: string } | null;
+  readonly members: readonly Miembro[];
+  readonly csrfToken: string;
+  readonly memberState: string | null;
+}
+const { me, members, csrfToken, memberState } = Astro.props;
+
+/* `actius` lo usa la leyenda de la tabla, que se calcula inline en el HTML
+   heredado. Se deja aquí porque describe el estado de esta página. */
+const actius = members.filter((m) => !m.revokedAt).length;
+
+/* Dar de alta a alguien (o de baja) abre o cierra el panel: solo un
+   administrador con nombre. La contraseña de emergencia no tiene nombre y, por
+   tanto, aquí no cuenta como administrador. El servidor opina lo mismo. */
+const puedeGestionar = me?.role === 'admin';
+---
+
+<p class="adm-lead">
+  {
+    me ? (
+      <>
+        Has entrat com a <strong>{me.name}</strong>
+        {me.role === 'admin' ? ' (administrador)' : ' (membre)'}. Pots aprovar comunicats i donar el
+        teu sí.
+      </>
+    ) : (
+      <>
+        Has entrat amb la contrassenya d’emergència: pots administrar, però{' '}
+        <strong>no aprovar</strong> comunicats, perquè una aprovació ha de portar el nom de qui la
+        fa.
+      </>
+    )
+  }
+</p>
+
+{
+  memberState && (
+    <p
+      class:list={[
+        'adm-msg',
+        memberState === 'added' || memberState === 'reactivated' || memberState === 'revoked'
+          ? 'adm-msg--ok'
+          : 'adm-msg--error',
+      ]}
+      role="status"
+    >
+      {memberState === 'added' && 'Membre afegit. Ja pot entrar amb el seu correu.'}
+      {memberState === 'reactivated' && 'Membre reactivat. Ja pot tornar a entrar.'}
+      {memberState === 'revoked' && 'Membre donat de baixa. No pot tornar a entrar.'}
+      {memberState === 'exists' && 'Aquest correu ja és d’un membre actiu.'}
+      {memberState === 'self' && 'No pots donar-te de baixa a tu mateix.'}
+      {memberState === 'last_admin' && 'No pots deixar el comitè sense cap administrador.'}
+      {memberState === 'not_admin' && 'Aquesta acció és només per a administradors.'}
+      {memberState === 'invalid' && 'Falten dades o el correu no és vàlid.'}
+    </p>
+  )
+}
+
+{
+  members.length > 0 ? (
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <caption>
+          {actius === 1
+            ? `1 membre actiu de ${members.length}`
+            : `${actius} membres actius de ${members.length}`}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Nom</th>
+            <th scope="col">Correu</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Última entrada</th>
+            <th scope="col">
+              <span class="u-visually-hidden">Accions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {members.map((m) => (
+            <tr>
+              <td>
+                <strong>{m.name}</strong>
+                {m.revokedAt ? <p class="adm-help">Donat de baixa</p> : null}
+              </td>
+              <td class="adm-mono">{m.email}</td>
+              <td>{m.role === 'admin' ? 'Administrador' : 'Membre'}</td>
+              <td class="adm-num">
+                {m.lastLoginAt ? m.lastLoginAt.slice(0, 16).replace('T', ' ') : 'mai'}
+              </td>
+              <td>
+                <form method="post" action="/api/admin/members" class="adm-form--inline">
+                  <input type="hidden" name="csrf" value={csrfToken} />
+                  <input type="hidden" name="id" value={m.id} />
+                  <input
+                    type="hidden"
+                    name="action"
+                    value={m.revokedAt ? 'reactivate' : 'revoke'}
+                  />
+                  <button
+                    type="submit"
+                    class:list={['adm-btn', 'adm-btn--small', !m.revokedAt && 'adm-btn--ghost']}
+                  >
+                    {m.revokedAt ? 'Reactivar' : 'Donar de baixa'}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : puedeGestionar ? (
+    <p class="adm-note">Encara no hi ha cap membre donat d’alta. Afegeix-los aquí sota.</p>
+  ) : (
+    <p class="adm-note">Encara no hi ha cap membre donat d’alta.</p>
+  )
+}
+
+{
+  /*
+   * CON LA CONTRASEÑA DE EMERGENCIA NO SE PUEDE DAR DE ALTA A NADIE.
+   * Antes esta rama era `me?.role === 'admin'`, y `me` es `null` al entrar con
+   * contraseña: el formulario no salía y encima el texto de arriba decía
+   * «afegeix-los aquí sota». Se quedaba mirando una página vacía. Es correcto
+   * no dejar dar de alta sin nombre (una alta abre el panel a alguien), pero
+   * hay que DECIRLO, no esconder el formulario y callar.
+   */
+  puedeGestionar ? (
+    <div class="adm-seed">
+      <h3>Afegir un membre</h3>
+      <p class="adm-note">
+        Rep un correu amb un enllaç per entrar. No cal contrasenya: si un dia deixa el comitè, es
+        dona de baixa i perd l’accés a l’instant.
+      </p>
+      <form method="post" action="/api/admin/members" class="adm-form">
+        <input type="hidden" name="csrf" value={csrfToken} />
+        <input type="hidden" name="action" value="add" />
+        <div class="adm-field">
+          <label class="adm-label" for="m-name">
+            Nom i cognoms
+          </label>
+          <input
+            class="adm-input"
+            id="m-name"
+            name="name"
+            type="text"
+            required
+            maxlength="80"
+            autocomplete="name"
+          />
+        </div>
+        <div class="adm-field">
+          <label class="adm-label" for="m-email">
+            Correu
+          </label>
+          <input
+            class="adm-input"
+            id="m-email"
+            name="email"
+            type="email"
+            required
+            maxlength="200"
+            autocomplete="email"
+          />
+        </div>
+        <div class="adm-field">
+          <label class="adm-label" for="m-role">
+            Rol
+          </label>
+          <select class="adm-select" id="m-role" name="role">
+            <option value="member">Membre (aprova comunicats)</option>
+            <option value="admin">Administrador (a més, gestiona membres)</option>
+          </select>
+        </div>
+        <button type="submit" class="adm-btn">
+          Afegir el membre
+        </button>
+      </form>
+    </div>
+  ) : (
+    /*
+     * EN LLANO Y CON SALIDA. Decir «només un administrador» a quien ha entrado
+     * con la contraseña y no tiene ninguna otra puerta es dejarlo encerrado.
+     * Se explica cómo se llega a administrador: alguien ya dado de alta tiene
+     * que entrar con su enlace y dar de alta a la primera persona.
+     */
+    <div class="adm-seed">
+      <h3>Per afegir membres cal entrar amb un compte</h3>
+      <p class="adm-note">
+        Has entrat amb la contrasenya d’emergència, que no té nom. I una alta dona accés al panell:
+        ha de portar el nom de qui la fa. Per això aquesta via no pot donar d’alta ningú.
+      </p>
+      <p class="adm-note">
+        <strong>Com es surt d’aquí:</strong> una persona que ja estigui donada d’alta entra amb el
+        seu enllaç de correu i, des d’aquesta mateixa pàgina, dona d’alta la primera. Si encara no
+        hi ha ningú, es crea el primer compte des de la pantalla d’entrada del panell.
+      </p>
+    </div>
+  )
+}

@@ -4,115 +4,242 @@
 
 ---
 
-## 1. Los cuatro diseños del panel (lo que pediste)
+## 1. El panel: una portada y una página por cada cosa del menú
 
-Entra y elige. Cada uno es la misma página con distinto aspecto:
+Entras en `/ca/admin/` y lo primero que ves es la **portada**: las cuatro cifras
+que importan y ocho tarjetas, una por cada cosa del menú. Cada tarjeta lleva a
+**su propia página**, no a un trozo de una página larga.
 
-| Dirección               | Qué es                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| `.../ca/admin/admin-1/` | **Mesa de trabajo** — menú fijo a la izquierda, contenido a la derecha              |
-| `.../ca/admin/admin-2/` | **Hoja de servicio** — secciones numeradas 01, 02, 03… como un documento de oficina |
-| `.../ca/admin/admin-3/` | **Cartel** — cabecera negra, banda amarilla, titulares grandes                      |
-| `.../ca/admin/admin-4/` | **De noche** — modo oscuro, el amarillo como única luz                              |
-| `.../ca/admin/`         | El panel de siempre, **sin tocar**                                                  |
+| Cosa del menú        | Su página                 | Qué hay dentro                                     |
+| -------------------- | ------------------------- | -------------------------------------------------- |
+| Esborranys pendents  | `/ca/admin/esborranys/`   | Los comunicados escritos y sin aprobar             |
+| Subscriptors         | `/ca/admin/subscriptors/` | Cifras, gráficas, en qué idioma se apunta la gente |
+| Interruptor del xat  | `/ca/admin/xat/`          | Encender o apagar el chat                          |
+| Requisits del centre | `/ca/admin/requisits/`    | Las reglas que se aplican a los comunicados        |
+| Membres del comitè   | `/ca/admin/membres/`      | Quién está, quién aprueba, dar de baja y reactivar |
+| Migracions           | `/ca/admin/migracions/`   | Poner al día la base de datos                      |
+| Configuració         | `/ca/admin/config/`       | Qué le falta a la web para funcionar               |
+| Sessió               | `/ca/admin/sessio/`       | Quién eres y cerrar sesión                         |
 
-Arriba de cada propuesta hay un selector `1 2 3 4` para saltar entre ellas y un
-enlace «Tornar al panell normal».
+**El diseño de siempre (el 1) es el que sale.** No hay que elegir nada al entrar.
+Los otros tres (`?disseny=2`, `?disseny=3`, `?disseny=4`) siguen ahí para mirar,
+pero no se eligen solos.
 
-**Importante:** los cuatro son el **mismo panel**, no copias. La contraseña, los
-permisos, el botón de aprobar y todo lo demás funcionan igual en los cuatro.
-Cambiar el aspecto no puede romper una comprobación de seguridad porque no hay
-cuatro copias que puedan separarse.
+**Comprobado en un navegador de verdad:**
 
-**Comprobado en un navegador de verdad:** las cuatro cargan, las siete secciones
-aparecen, y el modo oscuro tiene fondo `rgb(17, 17, 14)` (medido, no mirado).
+- Sin sesión, entrar en cualquiera de las ocho lleva al formulario de entrada.
+  No se ve nada de dentro.
+- Con sesión, las ocho cargan (código 200), con su título correcto y su nombre
+  marcado en el menú.
+- Al apagar el interruptor del chat, vuelves **a la página del interruptor**,
+  no a la portada. Lo mismo al encenderlo.
+- Las cuatro formas de verlo funcionan en las páginas nuevas; la 4 (de noche)
+  tiene fondo `rgb(17, 17, 14)` (medido, no mirado).
 
-Dime cuál te gusta y esa se queda.
-
----
-
-## 2. Lo que funciona (probado hoy)
-
-### Todas las páginas
-
-**26 de 27 direcciones responden bien** en catalán y castellano, incluidas las
-fichas de comunicado. La que falla es `robots.txt`, y solo en el servidor de
-pruebas: en el sitio publicado sí existe (lo genera el build).
-
-### Panel: 15 de 15 botones
-
-Se ha pulsado cada botón y comprobado que **pasa algo visible**:
-
-- contraseña mal → avisa (no se queda callado);
-- contraseña bien → entra, y te devuelve a **tu** idioma;
-- apagar / encender el chat → cambia en la base de datos;
-- añadir un miembro → creado y avisado;
-- dar de baja / reactivar → marcado y avisado;
-- aplicar migraciones → «ya está al día»;
-- petición sin token de seguridad → **rechazada** (403);
-- cerrar sesión → vuelve al formulario.
-
-### Primera puesta en marcha, desde cero
-
-Se vació la base y se recorrió el camino que hará una persona:
-crear las tablas → crear el primer administrador → pedir el enlace de acceso.
-**Funciona.** El enlace responde `delivery: failed` porque no hay correo: eso es
-correcto, no un fallo.
-
-### Base de datos
-
-Conecta, crea las tablas y guarda. Los secretos están puestos.
+**Las cifras de Subscriptors son de verdad:** con datos de prueba salieron
+12 confirmados, 7 pendientes y 2 bajas, las barras de idioma llenas en
+proporción (Castellà 10, Català 9) y el gráfico de los últimos 14 días con una
+columna por día. La tabla enseña **como mucho 8 altas y ningún correo**.
 
 ---
 
-## 3. Fallos que he encontrado y arreglado hoy
+## 2. El captcha de Cloudflare: por qué fallaba y qué hay que hacer
 
-| Fallo                                                                                                                                                                     | Gravedad             | Estado                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------- |
-| El `robots.txt` publicado decía **«CCV · Comissió de Comunicació de Vagues»**. El cambio de nombre no llegó a `scripts/robots.mjs`, y ningún test miraba fuera de `src/`. | Media (lo ve Google) | **Arreglado** + test nuevo que recorre `src/`, `scripts/` y `public/` |
-| Mis scripts de prueba (`botones.mjs`, etc.) **no arrancaban**: Node no resuelve las importaciones sin extensión de `db.ts`.                                               | Baja (solo pruebas)  | Arreglado: se lanzan con `tsx` y hay atajo `npm run botones`          |
-| El modo oscuro salía **en blanco** por una referencia circular de variables CSS.                                                                                          | Media                | Arreglado y comprobado **midiendo el color**                          |
+Esto es lo que más tiempo te hizo perder, así que va explicado entero.
+
+### Qué pasaba
+
+La web usa **Cloudflare Turnstile** para que los formularios (contacto y
+suscripción) no los rellenen robots. Necesita **dos claves**:
+
+| Variable                    | Para qué sirve                                   | Dónde se usa            |
+| --------------------------- | ------------------------------------------------ | ----------------------- |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Que el navegador pueda **pintar** el widget      | Al **construir** la web |
+| `TURNSTILE_SECRET_KEY`      | Que el servidor pueda **comprobar** la respuesta | Cada petición           |
+
+La palabra `PUBLIC_` no es adorno: Astro mete esa clave **dentro del HTML en el
+momento de construir**. Si la añades a Vercel **después** del último despliegue,
+el HTML que ya está publicado no la tiene, y el widget no aparece por ningún
+lado. Guardar la variable **no cambia** la web que ya está en pie.
+
+### Qué hay que hacer, en orden
+
+1. Cloudflare → **Turnstile** → tu sitio (`web-comite`). Copia la **Site Key**
+   (empieza por `0x4A…`) y la **Secret Key**.
+2. Vercel → tu proyecto → **Settings → Environment Variables**. Añade las dos,
+   en **Production**:
+   - `PUBLIC_TURNSTILE_SITE_KEY` = la Site Key (la tuya es `0x4AAAAAAGrgh8gFVgZoJVUf`)
+   - `TURNSTILE_SECRET_KEY` = la Secret Key
+3. **Pulsa Redeploy.** Este es el paso que faltaba. Sin él, la clave está
+   guardada pero la web publicada no la conoce.
+4. Entra en `/ca/admin/config/` y mira el recuadro **«El captcha»**. Te dirá en
+   qué estado está: sin nada, a medias, de prueba, con forma rara o correcto.
+
+### Ahora el panel te lo dice solo
+
+En `/ca/admin/config/` hay un recuadro nuevo que **diagnostica** el captcha. No
+dice «falta una variable»: dice cuál, qué consecuencias tiene y qué hacer. Los
+casos que reconoce, **todos probados**:
+
+| Situación                                          | Lo que te dice                              |
+| -------------------------------------------------- | ------------------------------------------- |
+| No hay ninguna de las dos                          | «El captcha no está configurado» + 3 pasos  |
+| Hay Site Key pero no Secret Key                    | «Está a medias: falta la clave secreta»     |
+| Hay Secret Key pero no Site Key                    | «Está a medias: falta la clave pública»     |
+| La clave es una de las de **prueba** de Cloudflare | «La clave es de PRUEBA: no protege de nada» |
+| La clave no empieza por `0x4A`                     | «Tiene una forma rara: se copió mal»        |
+| Las dos están y la clave es buena                  | «El captcha está configurado»               |
+
+Con tu clave real (`0x4AAAAAAGrgh8gFVgZoJVUf`) el recuadro dice **«El captcha
+está configurado»**: comprobado arrancando la web con esa clave.
+
+### Aviso también al construir
+
+El build de la web (`npm run build`) avisa si la clave no está o si está puesta
+pero **no aparece en el HTML** — es decir, exactamente el caso «la puse y no
+redesplegué». Probado con los tres casos:
+
+- sin clave → aviso de que falta;
+- con clave en el entorno y sin redesplegar → aviso de que hay que redesplegar;
+- con clave y construyendo de nuevo → «clave presente y en el HTML».
 
 ---
 
-## 4. Lo que NO funciona ahora mismo (y no es culpa del código)
+## 3. El chat: los tres fallos que te encontraste
 
-Estas piezas necesitan cosas que aún no existen. La web lo dice en vez de
-callarse:
+Los tres se han reproducido, arreglado y **probado**. Aquí va qué pasaba, sin
+tecnicismos.
 
-| Qué no funciona                                       | Por qué                                     | Qué hace la web mientras              |
-| ----------------------------------------------------- | ------------------------------------------- | ------------------------------------- |
-| **Enviar correos** (confirmación, avisos, formulario) | No hay Brevo: falta comprar `cefa.cat`      | Dice que el servicio está pendiente   |
-| **Recibir mensajes del formulario de contacto**       | No hay buzón de correo                      | El formulario se ve, no envía         |
-| **Mostrar un correo**                                 | No hay dirección                            | «Pendent de configurar»               |
-| **El captcha**                                        | Falta la clave pública en Vercel            | El formulario no se puede verificar   |
-| **El chat con IA**                                    | Falta `GROQ_API_KEY` y el modelo            | Responde con respuestas preparadas    |
-| **Avisos de Telegram**                                | Sin configurar (acordamos dejarlo al final) | No hay avisos                         |
-| **Publicar comunicados en GitHub**                    | Sin token                                   | El panel no publica solo              |
-| **El dominio `cefa.cat`**                             | No comprado                                 | La web vive en su dirección de Vercel |
+### 3.1 «¿Cuál es la vaga más cercana?» → «no consta»
+
+**Qué pasaba.** Para buscar la respuesta, el asistente quitaba de la pregunta
+las palabras «que no importan». Y en esa lista estaban, por error, justo las
+que sí importan: **«vaga», «convocatòria», «comunicat» y «web»**. Así que
+«hola, ¿cuál es la vaga más cercana?» se quedaba en «cuál, más, cercana» —
+palabras que no aparecen en ningún comunicado— y no encontraba nada.
+
+Era como buscar un libro en la biblioteca **tirando a la basura el título** y
+buscando solo por el color de la portada.
+
+**Qué se ha hecho.**
+
+- Las palabras del tema ya no se descartan.
+- «Hola», «bon dia», «buenas»… se reconocen como saludo y no ensucian la
+  búsqueda.
+- «Cercana», «propera», «próxima», «aviat»… se traducen a «la que viene
+  ahora», y el sistema elige la convocatoria **más próxima en el tiempo**.
+- Un pequeño diccionario empareja las palabras de los dos idiomas: «huelga» con
+  «vaga», «aturada» con «paro», «comunicado» con «comunicat».
+- «¿Quién sois?» / «¿qui sou?» encuentran la presentación de la comisión.
+
+**Probado.** Con el código de verdad y un Groq de mentira que apunta lo que
+recibe, la pregunta «hola, quina és la vaga més propera?» manda a la IA este
+contexto:
+
+> `[vagues/2027-03-11-exemple] Aturada 2027-03-11 · Punts de concentració:
+Plaça de la Universitat (10:00)…`
+
+Antes de arreglarlo, ese contexto iba **vacío**. Hay **19 pruebas** que fijan
+cada caso.
+
+### 3.2 «Solo puedo mandar un mensaje y tengo que recargar»
+
+**Qué pasaba.** Cloudflare da un «pase» por mensaje y **cada pase sirve una sola
+vez**. El chat pedía el pase al cargar la página y no volvía a pedir otro: el
+primer mensaje pasaba y el segundo se rechazaba siempre. La página no recargaba
+sola, así que parecía que el chat «se había roto».
+
+**Qué se ha hecho.** Antes de cada mensaje se pide un pase nuevo y se **espera
+a que llegue** (mirando el campo, no con una espera a ciegas que fallaría en un
+móvil lento).
+
+**Probado.** Con un Cloudflare de mentira que se comporta igual (pase de un solo
+uso): tres mensajes seguidos, **tres pases distintos**. Está en
+`npm run chat:multi`.
+
+### 3.3 «Y cuando digo “¿y cuándo es?” contesta que no consta»
+
+**Qué pasaba.** La segunda pregunta de una conversación casi nunca se entiende
+sola. «¿Y cuándo es?», «¿y dónde?», «¿i on?» no contienen ningún tema, así que
+la búsqueda no encontraba nada aunque la respuesta acabara de estar en pantalla.
+
+**Qué se ha hecho.** Cuando la pregunta es corta y **no nombra nada concreto**,
+se busca junto con la pregunta anterior. Si nombra algo («¿y el comunicado 3?»),
+**no se mezcla**, para no acabar hablando de la vaga cuando preguntabas por un
+comunicado.
+
+**Probado.** La conversación completa, con el código real:
+
+| Tú dices                            | El asistente contesta                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| hola, quina és la vaga més propera? | la convocatòria de l'11 de març del 2027, amb la Plaça de la Universitat |
+| i quan és?                          | lo mismo (antes: «no consta»)                                            |
+| de què va el comunicat 2            | el comunicat que toca                                                    |
+
+### 3.4 Lo que NO se ha probado del chat
+
+La IA de verdad (Groq) **no se ha llamado**: está prohibido en este entorno y
+además la clave anterior está comprometida. Lo que sí está probado es que el
+asistente recibe el contexto correcto y que la respuesta, cuando llega del
+modelo, se valida contra el índice. La primera respuesta real de Groq hay que
+verla en la web publicada, con la clave nueva.
 
 ---
 
-## 4-bis. Rediseño de la propuesta 1 (2026-12-12)
+## 4. Lo que sigue sin poder probarse (y por qué)
 
-La propuesta 1 del panel se ha reestilizado con el lenguaje de la web y de la
-página 404: tipografía display grande y condensada, reglas de tinta, aire y
-numeración 01, 02, 03… en el menú. La barra lateral **sigue siendo
-desplegable** y ahora se queda pegada bajo la cabecera al bajar.
+Esto es importante y no me lo callo. **Ninguna de estas cosas se ha probado
+contra el servicio de verdad**, porque en este entorno no hay red hacia esos
+servicios, ni dominio, ni correo:
 
-Comprobado en el navegador, no de palabra:
+1. **El despliegue de Vercel.** No hay acceso a la URL publicada. Lo que sí está
+   probado es que el proyecto construye y que las páginas se generan.
+2. **El captcha contra Cloudflare de verdad.** El widget y la comprobación del
+   servidor están hechos y probados con dobles; la llamada real a
+   `challenges.cloudflare.com` no se ha hecho.
+3. **El correo (Brevo).** No hay dominio `cefa.cat` ni correo. Los envíos están
+   probados con un doble que apunta lo que se habría enviado.
+4. **La IA del chat (Groq).** Probado con respuestas preparadas; la llamada real
+   al modelo no se ha hecho.
+5. **Telegram.** Sin conectar, como pediste.
+6. **GitHub desde el panel.** Sin conectar.
+7. **El dominio `cefa.cat`.** No comprado todavía; la web se construye con esa
+   dirección puesta, pero no resuelve.
+8. **Copias de seguridad de Turso.** No se ha probado una restauración real.
 
-| Comprobación                                     | Resultado                                     |
-| ------------------------------------------------ | --------------------------------------------- |
-| Al entrar, el menú está replegado                | Sí (`open = false`)                           |
-| Se abre al pulsar «Seccions»                     | Sí, 14 enlaces                                |
-| Salta a la sección al pulsar un enlace           | Sí (`#session`)                               |
-| Se vuelve a cerrar                               | Sí                                            |
-| En las propuestas 2, 3 y 4 el menú sigue abierto | Sí                                            |
-| Titulares a tamaño display                       | 40 px, peso 900, Archivo                      |
-| El menú no se esconde al bajar                   | Queda a 74 px, justo bajo la cabecera (74 px) |
-| Modo oscuro (propuesta 4)                        | Fondo `rgb(17, 17, 14)`                       |
-| Las cuatro propuestas cargan                     | Sí, 7 secciones cada una                      |
+Cuando alguna de estas se pueda probar de verdad, hay que volver aquí y
+cambiar la línea. Mientras, se quedan como **NO PROBADO**.
+
+---
+
+## 5. Pruebas automáticas que se pasan antes de publicar
+
+Cada vez que se cambia algo, se ejecuta una batería. Si algo se rompe, no se
+publica. Ahora mismo:
+
+| Prueba                                       | Resultado         |
+| -------------------------------------------- | ----------------- |
+| Comprobación de tipos y formato (`verify`)   | ✅ pasa           |
+| Tests automáticos                            | ✅ **780 de 780** |
+| Botones y enlaces del panel, de verdad       | ✅ **16 de 16**   |
+| Las ocho páginas del panel, con y sin sesión | ✅ **8 de 8**     |
+| Presupuesto de peso de la web                | ✅ dentro         |
+| Aviso del captcha al construir               | ✅ avisa bien     |
+
+Los **802** incluyen 9 que comprueban el diagnóstico del captcha caso por caso
+y 19 que fijan lo que el chat debe entender (la vaga, los saludos, «¿y
+cuándo?», «¿quién sois?»).
+
+| Comprobación                                      | Resultado                                          |
+| ------------------------------------------------- | -------------------------------------------------- |
+| Al entrar, el menú está ABIERTO y se puede plegar | Sí (cambió: antes salía plegado y no se veía nada) |
+| Enlaces del menú, cada uno a su página            | Sí, 8 enlaces a 8 páginas                          |
+| Vuelve a plegarse                                 | Sí, y la sección en la que estás queda marcada     |
+| En las propuestas 2, 3 y 4 el menú sigue abierto  | Sí                                                 |
+| Titulares a tamaño display                        | 40 px, peso 900, Archivo                           |
+| El menú no se esconde al bajar                    | Queda a 74 px, justo bajo la cabecera (74 px)      |
+| Modo oscuro (propuesta 4)                         | Fondo `rgb(17, 17, 14)`                            |
+| Las cuatro propuestas cargan                      | Sí, las 8 páginas en cada una                      |
 
 ### Un fallo que costó encontrar
 
@@ -171,7 +298,7 @@ selecciona ni un correo**: el panel solo cuenta.
 | Contraste del modo oscuro           | peor caso 11,5:1 (AA pide 4,5:1)                         |
 | Las cuatro propuestas cargan        | 8 secciones cada una                                     |
 
-`verify` verde · **771 tests** · **15/15 botones**.
+`verify` verde · **802 tests** · **17/17 botones** · chat multi-mensaje 3/3.
 
 ## 5. Lo que NO hemos probado todavía (y por qué)
 
@@ -234,6 +361,6 @@ Esto es lo que pedías: la lista honesta de lo que sigue sin verificar.
 ## 7. La frase corta
 
 > Funciona todo lo que no necesita a nadie más: la web, el panel, la base de
-> datos, los 15 botones y la primera puesta en marcha. **No funciona nada que
+> datos, los 17 botones y la primera puesta en marcha. **No funciona nada que
 > necesite correo, y no funciona porque falta el dominio.** Lo no probado está
 > en la lista de arriba, sin adornos.

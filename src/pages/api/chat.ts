@@ -25,7 +25,7 @@ import { sanitize } from '../../lib/server/pii-sanitizer';
 import { answerWithModel, isChatEnabled } from '../../lib/server/ai/chat';
 import { ANSWER_TEXTS } from '../../lib/server/ai/chat-answer';
 import { recordDoubt } from '../../lib/server/doubt-detector';
-import { selectContext } from '../../lib/server/chat-context';
+import { preguntaConContexto, selectContext } from '../../lib/server/chat-context';
 import chatIndex from '../../data/chat-index.json';
 
 export const prerender = false;
@@ -146,7 +146,16 @@ export const POST: APIRoute = async ({ request }) => {
 
   /* 7 y 8 · Guardarraíles y minimización los aplica `answerWithModel`, que
      además valida la salida del modelo contra el índice. */
-  const context = selectContext(input.message, chatIndex.entries, input.lang);
+  /*
+     La búsqueda usa la pregunta ANTERIOR cuando la actual es un «¿y cuándo?».
+     Al modelo se le sigue mandando la pregunta tal cual: el historial ya va
+     aparte y no conviene repetírsela.
+  */
+  const context = selectContext(
+    preguntaConContexto(input.message, input.history),
+    chatIndex.entries,
+    input.lang,
+  );
 
   const outcome = await answerWithModel({
     db,

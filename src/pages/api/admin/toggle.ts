@@ -33,11 +33,21 @@ const input = z.object({
   csrf: z.string().min(1).max(200),
 });
 
-const redirect = (): Response =>
+/*
+ * Después de cambiar un interruptor se vuelve A SU PÁGINA, no al índice.
+ * El interruptor del xat vive en `/ca/admin/xat/`: devolver a la portada
+ * obligaría a buscar el resultado dos veces. El destino se deduce de la clave,
+ * con una lista cerrada (nadie controla la URL desde el formulario).
+ */
+const DESTINO_POR_CLAVE: Record<string, string> = {
+  chat_enabled: '/ca/admin/xat/',
+};
+
+const redirect = (clave: string): Response =>
   new Response(null, {
     status: 303,
     headers: {
-      location: '/ca/admin/',
+      location: DESTINO_POR_CLAVE[clave] ?? '/ca/admin/',
       'cache-control': 'no-store',
       'referrer-policy': 'no-referrer',
     },
@@ -113,5 +123,5 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     args: [key, parsed.data.value, new Date().toISOString()],
   });
 
-  return redirect();
+  return redirect(key);
 };

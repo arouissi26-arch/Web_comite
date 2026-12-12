@@ -1,0 +1,198 @@
+---
+/**
+ * SeccionSubscriptors.astro — cuánta gente quiere recibir lo que publicamos.
+ *
+ * Los datos llegan ya calculados (`cargarSuscriptores`). Aquí solo se dibujan:
+ * los totales, el reparto por idioma, la gráfica de confirmaciones de los
+ * últimos 14 días y las últimas altas.
+ *
+ * PRIVACIDAD: en este componente no hay ni un correo. Se cuenta gente, no se
+ * identifica a nadie.
+ */
+import type { DatosSuscriptores, SerieDia } from './panel-datos';
+import { completarDias } from './panel-datos';
+
+interface Props {
+  readonly datos: DatosSuscriptores;
+}
+const { datos } = Astro.props;
+
+/* Días rellenos: un día sin altas es un cero, no un hueco. */
+const confirmadasSerie: SerieDia[] = completarDias(datos.confirmadas);
+const pedidasSerie: SerieDia[] = completarDias(datos.pedidas);
+const maxAltas = Math.max(1, ...confirmadasSerie.map((d) => d.total));
+const totalPedidas = pedidasSerie.reduce((t, d) => t + d.total, 0);
+const totalConfirmadas = confirmadasSerie.reduce((t, d) => t + d.total, 0);
+const diaCorto = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+---
+
+<p class="adm-lead">
+  Quantes persones volen rebre el que publica la comissió. Ningú no veu el correu de ningú des
+  d’aquí: aquesta pàgina només compta.
+</p>
+
+<div class="adm-kpis">
+  <div class="adm-kpi">
+    <p class="adm-kpi__label">Confirmats</p>
+    <p class="adm-kpi__n u-tabular">{datos.total}</p>
+    <p class="adm-kpi__foot">poden rebre correus</p>
+  </div>
+
+  <div class="adm-kpi">
+    <p class="adm-kpi__label">Pendent de confirmar</p>
+    <p class="adm-kpi__n u-tabular">{datos.pendientes}</p>
+    <p class="adm-kpi__foot">han demanat entrar i no han confirmat</p>
+  </div>
+
+  <div class="adm-kpi adm-kpi--mark">
+    <p class="adm-kpi__label">Baixes i supressions</p>
+    <p class="adm-kpi__n u-tabular">{datos.supresiones}</p>
+    <p class="adm-kpi__foot">no se’ls escriurà mai més</p>
+  </div>
+</div>
+
+{/* Idioma: dos barras. Se lee de un vistazo qué mitad de la web crece. */}
+<div class="adm-sub-grid">
+  <div class="adm-card">
+    <h3 class="adm-card__title">En quin idioma s’apunt en</h3>
+    <p class="adm-card__lead">
+      Compta les persones confirmades i les pendents, perquè totes dues volen rebre el correu.
+    </p>
+    {
+      datos.porIdioma.length === 0 ? (
+        <p class="adm-note">Encara no hi ha cap subscripció.</p>
+      ) : (
+        <ul class="adm-bars">
+          {datos.porIdioma
+            .slice()
+            .toSorted((a, b) => b.total - a.total)
+            .map((l) => {
+              const total = datos.porIdioma.reduce((t, x) => t + x.total, 0);
+              const pct = total === 0 ? 0 : Math.round((l.total / total) * 100);
+              return (
+                <li class="adm-bar">
+                  <span class="adm-bar__lang">{l.lang === 'ca' ? 'Català' : 'Castellà'}</span>
+                  <span class="adm-bar__track">
+                    <span class="adm-bar__fill" style={`--pct: ${pct}%`} />
+                  </span>
+                  <span class="adm-bar__n u-tabular">
+                    {l.total} <span class="adm-bar__pct">({pct}%)</span>
+                  </span>
+                </li>
+              );
+            })}
+        </ul>
+      )
+    }
+  </div>
+
+  <div class="adm-card">
+    <h3 class="adm-card__title">Altas confirmadas · últimos 14 días</h3>
+    <p class="adm-card__lead">Cada barra es un día. Si un día no hay barra, no se apuntó nadie.</p>
+    {
+      /*
+      Con cero altas, una gráfica de catorce rayitas parece un
+      error de la página. Se dice la verdad en una frase, que es
+      más útil que un dibujo vacío.
+    */
+    }
+    {
+      maxAltas <= 1 && confirmadasSerie.every((d) => d.total === 0) ? (
+        <p class="adm-note">
+          Encara no s’ha confirmat cap alta en els últims 14 dies. Quan algú confirmi, la primera
+          columna apareixerà aquí.
+        </p>
+      ) : (
+        <>
+          <div
+            class="adm-chart"
+            role="img"
+            aria-label={`Altas por día en los últimos 14 días: ${confirmadasSerie.map((d) => `${diaCorto(d.dia)}: ${d.total}`).join(', ')}`}
+          >
+            {confirmadasSerie.map((d) => (
+              <div class="adm-chart__col">
+                <span class="adm-chart__val u-tabular">{d.total > 0 ? d.total : ''}</span>
+                <span
+                  class="adm-chart__bar"
+                  style={`--h: ${Math.max(d.total === 0 ? 2 : 8, (d.total / maxAltas) * 100)}%`}
+                  title={`${d.dia}: ${d.total}`}
+                />
+                <span class="adm-chart__day">{diaCorto(d.dia)}</span>
+              </div>
+            ))}
+          </div>
+          <p class="adm-card__foot">
+            En aquests 14 dies: <strong class="u-tabular">{totalPedidas}</strong> persones van
+            demanar entrar i <strong class="u-tabular">{totalConfirmadas}</strong> van confirmar el
+            correu. Les confirmacions són les que es dibuixen a dalt.
+          </p>
+        </>
+      )
+    }
+  </div>
+</div>
+
+{datos.error ? <p class="adm-warn">{datos.error}</p> : null}
+
+{/* Últimas altas: sin correo, solo el estado y el día. */}
+{
+  datos.recientes.length > 0 ? (
+    <div class="adm-card">
+      <h3 class="adm-card__title">Últimas altas</h3>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <caption>Se muestran 8 como máximo. No se muestra ningún correo: no hace falta.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Estado</th>
+              <th scope="col">Idioma</th>
+              <th scope="col">Se apuntó</th>
+              <th scope="col">Confirmó</th>
+            </tr>
+          </thead>
+          <tbody>
+            {datos.recientes.map((r) => (
+              <tr>
+                <td>
+                  <span
+                    class:list={[
+                      'adm-pill',
+                      r.estado === 'confirmed' ? 'adm-pill--ok' : 'adm-pill--wait',
+                    ]}
+                  >
+                    {r.estado === 'confirmed' ? 'Confirmado' : 'Pendiente'}
+                  </span>
+                </td>
+                <td>{r.lang === 'ca' ? 'Català' : 'Castellà'}</td>
+                <td class="adm-num">{r.creado.slice(0, 10)}</td>
+                <td class="adm-num">{r.confirmado ? r.confirmado.slice(0, 10) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  ) : null
+}
+
+{
+  datos.envios.length > 0 ? (
+    <div class="adm-card">
+      <h3 class="adm-card__title">Envíos de correo</h3>
+      <ul class="adm-bars">
+        {datos.envios.map((e) => (
+          <li class="adm-bar">
+            <span class="adm-bar__lang">{e.status}</span>
+            <span class="adm-bar__track">
+              <span
+                class="adm-bar__fill"
+                style={`--pct: ${Math.round((e.total / Math.max(1, ...datos.envios.map((x) => x.total))) * 100)}%`}
+              />
+            </span>
+            <span class="adm-bar__n u-tabular">{e.total}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null
+}

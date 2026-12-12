@@ -1,0 +1,23 @@
+---
+/**
+ * /ca/admin/migracions/ — «Migracions».
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionMigracions from '../../../components/admin/SeccionMigracions.astro';
+import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+const migrateState = Astro.url.searchParams.get('migrate');
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+---
+
+<PanelPagina activa="migracions" titulo="Migracions" quien={quien}>
+  <SeccionMigracions csrfToken={datos.csrfToken} migrateState={migrateState} />
+</PanelPagina>

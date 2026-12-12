@@ -1,0 +1,27 @@
+---
+/**
+ * /ca/admin/esborranys/ — «Esborranys pendents».
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionBorradores from '../../../components/admin/SeccionBorradores.astro';
+import {
+  cargarPanel,
+  cargarBorradores,
+  guardiaDeAcceso,
+} from '../../../components/admin/panel-datos';
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+const borradores = datos.estadoDb.ok ? await cargarBorradores(datos.estadoDb.db) : [];
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+---
+
+<PanelPagina activa="drafts" titulo="Esborranys pendents" quien={quien}>
+  <SeccionBorradores borradores={borradores} csrfToken={datos.csrfToken} />
+</PanelPagina>

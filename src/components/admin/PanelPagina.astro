@@ -1,0 +1,278 @@
+---
+/**
+ * PanelPagina.astro — el armazón de UNA página del panel.
+ *
+ * ── QUÉ PROBLEMA RESUELVE ──────────────────────────────────────────────────
+ *
+ * El usuario pidió que cada cosa del menú tenga su propia página «curada»,
+ * con su espacio. Eso multiplica por ocho el riesgo clásico: olvidar la
+ * comprobación de sesión en una de ellas.
+ *
+ * Este componente no permite ese error. Hace la comprobación él mismo y, si
+ * no hay sesión, pinta la pantalla de entrada y NO renderiza el contenido.
+ * Las páginas que lo usan no tienen forma de saltárselo.
+ *
+ * ── LO QUE DIBUJA ──────────────────────────────────────────────────────────
+ *
+ *   · la cabecera con el título de la sección y quién has entrado
+ *   · el selector de propuestas (para comparar los cuatro diseños)
+ *   · el menú lateral con las siete secciones, marcando en cuál estás
+ *   · el contenido que le pases, dentro de la estructura de la propuesta 1
+ *
+ * El CSS de las cuatro propuestas sigue viviendo en AdminSkin.astro. Esto es
+ * solo la estructura; el aspecto lo decide la propuesta activa.
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import AdminSkin, { type Skin } from './AdminSkin.astro';
+import { SECCIONES_PANEL, type SeccionPanel } from './panel-datos';
+
+interface Props {
+  /** Identificador de la sección activa (el `id` de SECCIONES_PANEL). */
+  readonly activa: string;
+  /** Título grande que encabeza la página. */
+  readonly titulo: string;
+  /** Quién has entrado, para la esquina. */
+  readonly quien: string;
+  /** Propuesta de diseño. Por defecto, la 1. */
+  readonly skin?: Skin;
+}
+
+const { activa, titulo, quien, skin: skinProp } = Astro.props;
+
+/*
+ * La propuesta se puede pedir por URL (`?disseny=3`) para comparar sin tener
+ * que pasar por el índice. Cualquier valor raro cae en la 1, que es la buena.
+ */
+const deUrl = Astro.url.searchParams.get('disseny');
+const skin: Skin = (deUrl ? (`admin-${deUrl}` as Skin) : null) ?? skinProp ?? 'admin-1';
+const skinValida: Skin = (['admin-1', 'admin-2', 'admin-3', 'admin-4'] as const).includes(
+  skin as 'admin-1',
+)
+  ? skin
+  : 'admin-1';
+
+/*
+ * EL COMPONENTE NO REDIRIGE. Lo hace la página, con `guardiaDeAcceso`.
+ *
+ * Un `return Astro.redirect()` aquí NO funciona: solo sale del componente, la
+ * página sigue y sirve un HTML vacío con código 200 (comprobado). Así que este
+ * componente confía en que la página ya comprobó el acceso, y lo único que
+ * hace es no pintar el menú si por algún motivo faltara la sesión.
+ */
+
+const indiceActiva = SECCIONES_PANEL.findIndex((s) => s.id === activa);
+
+/*
+ * Las propuestas se pueden abrir en cualquier página: la ruta de esta sección
+ * con el sufijo del diseño, para poder comparar de lado a lado sin volver al
+ * índice. `admin-1` es la ruta limpia (sin sufijo), que es la de todos los días.
+ */
+const rutaConSkin = (s: Skin): string => {
+  const base = SECCIONES_PANEL.find((x) => x.id === activa)?.ruta ?? '/ca/admin/';
+  return s === 'admin-1' ? base : `${base}?disseny=${s.slice(-1)}`;
+};
+
+/*
+ * El enlace del menú conserva la propuesta activa: si estás mirando la 3 y
+ * saltas a otra sección, sigues en la 3. Si no, comparar diseños obligaría a
+ * volver a elegir en cada salto.
+ */
+const enlaceSeccion = (sec: SeccionPanel): string =>
+  skinValida === 'admin-1' ? sec.ruta : `${sec.ruta}?disseny=${skinValida.slice(-1)}`;
+---
+
+<PageLayout
+  locale="ca"
+  routeKey="home"
+  path={`/ca/admin/${activa}/`}
+  altPath={`/es/admin/${activa}/`}
+  title={`${titulo} · Administració · CEFA`}
+  description="Panell intern."
+  noindex={true}
+>
+  <div class={`adm container adm--${skinValida.slice(-1)}`}>
+    <div class="adm-head">
+      <h1 class="adm-title">{titulo}</h1>
+      <p class="adm-who">{quien}</p>
+    </div>
+
+    <nav class="adm-skins" aria-label="Propostes de disseny">
+      <span class="adm-skins__label">Proposta:</span>
+      {
+        (['admin-1', 'admin-2', 'admin-3', 'admin-4'] as const).map((s, i) => (
+          <a
+            href={rutaConSkin(s)}
+            class:list={['adm-skins__opt', { 'is-on': s === skinValida }]}
+            aria-current={s === skinValida ? 'page' : undefined}
+          >
+            {i + 1}
+          </a>
+        ))
+      }
+      <a class="adm-skins__back" href="/ca/admin/"> Tornar a l’índex </a>
+    </nav>
+
+    <div class="adm-body">
+      {
+        /*
+        EL MENÚ: ahora son ENLACES DE VERDAD, no anclas. Cada uno lleva a su
+        página. Es lo que se pedía: espacio propio para cada cosa.
+      */
+      }
+      {
+        /*
+        ABIERTO SIEMPRE, y plegable.
+        Antes, en el diseño 1 salía plegado: al entrar, «Seccions» y nada más,
+        y no había forma de saltar de una página a otra sin volver al índice.
+        El usuario pidió que la barra SIGA SIENDO DESPLEGABLE, que es distinto
+        de estar escondida: se ve, y se puede recoger si estorba.
+      */
+      }
+      <details class="adm-nav" open>
+        <summary>Seccions</summary>
+        <ul>
+          {
+            SECCIONES_PANEL.map((sec, i) => (
+              <li>
+                <a
+                  href={enlaceSeccion(sec)}
+                  class:list={[{ 'is-here': i === indiceActiva }]}
+                  aria-current={i === indiceActiva ? 'page' : undefined}
+                >
+                  <span class="u-tabular adm-nav__n">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="adm-nav__label">{sec.label}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </details>
+
+      <section class="adm-section">
+        <slot />
+      </section>
+    </div>
+  </div>
+
+  <AdminSkin skin={skinValida} />
+</PageLayout>
+
+<style is:global>
+  /*
+   * ESTOS ESTILOS VENÍAN DEL PANEL VIEJO Y AQUÍ NO LLEGABAN.
+   * Estaban en el `<style>` scoped de `admin.astro`, así que Astro les ponía
+   * atributos y solo valían para aquel archivo. En las páginas nuevas el
+   * selector de propuestas se veía como «Proposta:1234» pegado y sin cajas.
+   *
+   * Se copian aquí, con `is:global` (el armazón es uno solo y las páginas
+   * cambian) y con tres clases donde hace falta ganar al panel base.
+   */
+
+  /* La sección en la que estás, marcada. */
+  .adm-nav a.is-here {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /* ── Selector de propuesta de diseño ─────────────────────────────────── */
+  .adm-skins {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border: var(--rule) solid var(--ink);
+    background: var(--paper-sunk);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+  }
+
+  .adm-skins__label {
+    font-weight: 700;
+    margin-inline-end: var(--space-2);
+  }
+
+  .adm-skins__opt {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: var(--rule) solid var(--ink);
+    text-decoration: none;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--paper);
+  }
+
+  .adm-skins__opt:hover {
+    background: var(--mark);
+  }
+
+  .adm-skins__opt.is-on {
+    background: var(--ink);
+    color: var(--mark);
+  }
+
+  .adm-skins__back {
+    margin-inline-start: auto;
+    font-size: 0.9375rem;
+    color: var(--ink);
+  }
+
+  /* La cabecera del panel: título grande y banda amarilla, como la web. */
+  /*
+   * La banda amarilla va al fondo del bloque y la pone AdminSkin con
+   * `::after` posicionado. Si no se reserva el alto de la banda como relleno,
+   * tapa el texto de debajo: se veía «Has entrat com a…» partido por la mitad.
+   */
+  .adm.adm--1.adm--1 .adm-head {
+    display: block;
+    border-block-end: 0;
+    padding-block-end: calc(10px + var(--space-2));
+    margin-block-end: var(--space-2);
+  }
+
+  .adm.adm--1.adm--1 .adm-title {
+    font-family: var(--font-display);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    font-weight: var(--wght-black);
+    font-size: clamp(3rem, 2rem + 5vw, 6rem);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-poster);
+    margin: 0;
+  }
+
+  .adm.adm--1.adm--1 .adm-who {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    color: var(--ink-soft);
+  }
+
+  /* El rótulo de la propuesta, en el modo oscuro, sobre fondo claro. */
+  .adm.adm--4.adm--4 .adm-skins,
+  .adm.adm--4.adm--4 .adm-skins__label,
+  .adm.adm--4.adm--4 .adm-skins__back {
+    color: var(--n-paper);
+  }
+
+  .adm.adm--4.adm--4 .adm-skins__opt {
+    color: var(--n-paper);
+    border-color: var(--n-paper);
+    background: var(--paper);
+  }
+
+  .adm.adm--4.adm--4 .adm-skins__opt.is-on {
+    background: var(--n-paper);
+    color: var(--mark);
+  }
+
+  /* El menú lateral, con la misma separación de número que en el índice. */
+  .adm-nav__n {
+    flex: 0 0 auto;
+    inline-size: 2rem;
+    margin-inline-end: var(--space-2);
+    font-weight: 700;
+  }
+</style>

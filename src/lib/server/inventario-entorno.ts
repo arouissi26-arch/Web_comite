@@ -19,7 +19,12 @@
  */
 
 export type Grupo = 'base' | 'correo' | 'ia' | 'detector' | 'telegram' | 'github';
-export type Urgencia = 'ahora' | 'dominio' | 'opcional';
+/**
+ * `solo-pruebas` es una categoría de verdad, no un truco: son variables que NO
+ * se ponen en Vercel y solo existen en la máquina de desarrollo (un doble de
+ * Groq para comprobar el contexto del chat, por ejemplo).
+ */
+export type Urgencia = 'ahora' | 'dominio' | 'opcional' | 'solo-pruebas';
 
 export interface VariableEntorno {
   /** Nombre exacto que hay que escribir en Vercel. Sin espacios. */
@@ -251,6 +256,22 @@ export const VARIABLES: readonly VariableEntorno[] = [
     siFalta: 'Sin esto, el chat no usa IA aunque haya clave. Valor: openai/gpt-oss-120b',
     donde:
       'El identificador exacto del modelo. Se comprueba contra la lista de Groq antes de usarlo.',
+    publica: false,
+  },
+  {
+    /*
+     * NO ES PARA PRODUCCIÓN, Y ESTÁ BIEN QUE SALGA AQUÍ.
+     * Existe solo para poder comprobar en local que el asistente recibe el
+     * contexto correcto: apunta las peticiones a un servidor de pruebas en vez
+     * de a Groq, porque las peticiones salen del servidor y un doble del
+     * navegador no las vería. Con `NODE_ENV=production` se ignora y da error.
+     */
+    nombre: 'GROQ_BASE_URL_DEV',
+    grupo: 'ia',
+    urgencia: 'solo-pruebas',
+    siFalta: 'Nada: es solo para pruebas locales del chat. En producción no se usa.',
+    donde:
+      'Solo en la máquina de desarrollo: dirección de un Groq de mentira (por ejemplo http://127.0.0.1:8787/openai/v1). NUNCA en Vercel.',
     publica: false,
   },
   {

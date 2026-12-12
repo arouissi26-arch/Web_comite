@@ -1,0 +1,40 @@
+---
+/**
+ * /ca/admin/sessio/ — «Sessió»: cerrar la sesión de este navegador.
+ *
+ * Página propia porque el usuario pidió que cada cosa del menú tenga su
+ * espacio. El armazón (sesión, menú, cabecera) lo pone PanelPagina: aquí solo
+ * va lo que es de esta sección.
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
+
+const datos = await cargarPanel(Astro.cookies);
+/* Sin sesión, se manda al índice ANTES de pintar nada. Va aquí, en la página,
+   porque un redirect dentro de un componente no corta la respuesta. */
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+/* Sin sesión no hay nada que cerrar: el armazón redirige. */
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+---
+
+<PanelPagina activa="session" titulo="Sessió" quien={quien}>
+  <p class="adm-lead">
+    Aquesta és la sessió d’aquest navegador. Si la tanques, l’enllaç del correu deixa de servir i el
+    navegador oblida la sessió: per tornar a entrar hauràs de demanar un enllaç nou.
+  </p>
+
+  <p class="adm-note">
+    Tancar la sessió aquí <strong>no tanca la dels altres</strong>. Si algú ha deixat el comitè, es
+    dona de baixa des de «Membres del comitè» i perd l’accés a l’instant, també en aquest navegador.
+  </p>
+
+  <form method="post" action="/api/admin/logout" class="adm-form">
+    <button type="submit" class="adm-btn adm-btn--solid">Tancar la sessió</button>
+  </form>
+</PanelPagina>

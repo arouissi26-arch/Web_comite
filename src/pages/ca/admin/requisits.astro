@@ -1,0 +1,22 @@
+---
+/**
+ * /ca/admin/requisits/ — «Requisits del centre».
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionRequisits from '../../../components/admin/SeccionRequisits.astro';
+import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+---
+
+<PanelPagina activa="requirements" titulo="Requisits del centre" quien={quien}>
+  <SeccionRequisits />
+</PanelPagina>

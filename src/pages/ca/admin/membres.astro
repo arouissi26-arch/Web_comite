@@ -1,0 +1,28 @@
+---
+/**
+ * /ca/admin/membres/ — «Membres del comitè».
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionMembres from '../../../components/admin/SeccionMembres.astro';
+import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+const memberState = Astro.url.searchParams.get('member');
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+---
+
+<PanelPagina activa="members" titulo="Membres del comitè" quien={quien}>
+  <SeccionMembres
+    me={datos.me}
+    members={datos.members}
+    csrfToken={datos.csrfToken}
+    memberState={memberState}
+  />
+</PanelPagina>

@@ -13,6 +13,29 @@
 import { z } from 'zod';
 
 export const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
+
+/**
+ * Dirección efectiva. En producción SIEMPRE la de Groq.
+ *
+ * POR QUÉ ESTO EXISTE
+ * Para comprobar que el asistente recibe el contexto correcto hace falta ver
+ * la petición tal como sale, y eso exige un destino que la apunte. Un doble de
+ * red desde el navegador no la ve: sale del servidor. Sin esta puerta, la única
+ * forma de probarlo sería llamar a Groq de verdad, que está prohibido.
+ *
+ * LA PUERTA TIENE CERRADURA: con `NODE_ENV=production` la variable se ignora y
+ * se lanza si alguien intenta usarla. Se comprueba en `groq-base-url.test.ts`.
+ */
+export function groqBaseUrl(): string {
+  const alternativa = process.env['GROQ_BASE_URL_DEV']?.trim();
+  if (!alternativa) return GROQ_BASE_URL;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'GROQ_BASE_URL_DEV está puesta en producción. Solo vale para pruebas locales: quítala.',
+    );
+  }
+  return alternativa.replace(/\/$/, '');
+}
 const DEFAULT_TIMEOUT_MS = 20_000;
 /** La lista de modelos cambia poco: 10 minutos de caché evitan un GET por mensaje. */
 const MODELS_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -81,7 +104,7 @@ export async function listModels(deps: GroqDeps = {}): Promise<readonly GroqMode
   const timeout = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
 
   try {
-    const res = await doFetch(`${GROQ_BASE_URL}/models`, {
+    const res = await doFetch(`${groqBaseUrl()}/models`, {
       headers: { authorization: `Bearer ${apiKey(deps)}` },
       signal: controller.signal,
     });
@@ -153,7 +176,7 @@ export async function chat(opts: GroqChatOptions): Promise<GroqChatResult> {
   const timeout = setTimeout(() => controller.abort(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
   try {
-    const res = await doFetch(`${GROQ_BASE_URL}/chat/completions`, {
+    const res = await doFetch(`${groqBaseUrl()}/chat/completions`, {
       method: 'POST',
       headers: {
         authorization: `Bearer ${apiKey(opts)}`,

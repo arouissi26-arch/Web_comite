@@ -223,10 +223,15 @@ console.log('3. Interruptor del chat');
     value: '0',
   });
   const val = await db.execute("SELECT value FROM settings WHERE key = 'chat_enabled'");
+  /*
+   * Se comprueba TAMBIÉN a dónde vuelve. Con el panel partido en páginas, si
+   * actuar en el interruptor devolviera al índice, habría que buscar el
+   * resultado dos veces. Este detalle se rompe sin que nadie mire.
+   */
   apuntar(
     'apagar el chat',
-    r.res.status === 303,
-    `HTTP ${r.res.status} · en la base: ${val.rows[0]?.['value'] ?? '(sin fila)'}`,
+    r.res.status === 303 && r.location === '/ca/admin/xat/',
+    `HTTP ${r.res.status} → ${r.location ?? '(sin destino)'} · en la base: ${val.rows[0]?.['value'] ?? '(sin fila)'}`,
   );
   const r2 = await post('/api/admin/toggle', {
     csrf: cookies['admin_csrf'],
@@ -317,6 +322,73 @@ console.log('7. CSRF: una petición sin token debe rechazarse');
 {
   const r = await post('/api/admin/toggle', { key: 'chat_enabled', value: '0' });
   apuntar('toggle sin csrf', r.res.status === 403, `HTTP ${r.res.status} (esperado 403)`);
+}
+
+/* ── 8-bis. Cada sección tiene su página y responde ────────────────────── */
+console.log('7-bis. Las páginas del panel');
+{
+  /*
+   * El menú anuncia ocho secciones y cada una tiene su página propia. Aquí se
+   * pide cada una con sesión y se comprueba que NO redirige al índice: si una
+   * página perdiera la sesión por un error, volvería al formulario y esta
+   * prueba lo vería.
+   */
+  const secciones = [
+    'esborranys',
+    'subscriptors',
+    'xat',
+    'requisits',
+    'membres',
+    'migracions',
+    'sessio',
+  ];
+  let bien = 0;
+  const malas = [];
+  for (const ruta of secciones) {
+    const r = await get(`/ca/admin/${ruta}/`);
+    const esSuya = r.res.status === 200 && !r.html.includes('adm-login__title');
+    if (esSuya) bien++;
+    else malas.push(`${ruta} (${r.res.status})`);
+  }
+  apuntar(
+    'páginas del panel',
+    bien === secciones.length,
+    malas.length === 0
+      ? `${bien}/${secciones.length} cargan con sesión`
+      : `fallan: ${malas.join(', ')}`,
+  );
+}
+
+/* ── 8-ter. La página de miembros dice la verdad ───────────────────────── */
+console.log('7-ter. La página de miembros no miente');
+{
+  /*
+   * Con la contraseña de emergencia (que es la sesión de este script) NO se
+   * puede dar de alta a nadie, porque un alta abre el panel a una persona y
+   * tiene que llevar nombre. Lo que NO puede pasar es lo que pasaba: el texto
+   * decía «afegeix-los aquí sota» y debajo no había ningún formulario.
+   */
+  const r = await get('/ca/admin/membres/');
+  const prometeFormulario = r.html.includes('aquí sota');
+  const explicaPorQue = r.html.includes('Com es surt d’aquí');
+  const hayFormulario = r.html.includes('Afegir el membre');
+  /*
+   * Hay DOS caminos buenos y este script usa el de ADMINISTRADOR (la sesión se
+   * crea con un miembro de verdad):
+   *   · con administrador → aparece el formulario de alta;
+   *   · con contraseña de emergencia → NO hay formulario y se explica cómo salir.
+   * Lo que nunca puede pasar es decir «afegeix aquí sota» sin nada debajo.
+   */
+  const coherente = hayFormulario ? !explicaPorQue : explicaPorQue;
+  apuntar(
+    'miembros: lo que dice es lo que hay',
+    r.res.status === 200 && !prometeFormulario && coherente,
+    prometeFormulario
+      ? 'SIGUE diciendo «aquí sota» sin formulario'
+      : hayFormulario
+        ? 'con administrador: formulario presente'
+        : 'sin cuenta: explica por qué y cómo salir',
+  );
 }
 
 /* ── 9. Cerrar sesión ──────────────────────────────────────────────────── */
