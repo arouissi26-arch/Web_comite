@@ -67,7 +67,8 @@ export const POST: APIRoute = async ({ request }) => {
     .object({
       name: z.string().trim().min(2).max(80),
       email: z.string().trim().max(200),
-      password: z.string().min(1).max(200),
+      /* Opcional: vacío cuando no hay contraseña de emergencia configurada. */
+      password: z.string().max(200).optional().default(''),
     })
     .safeParse(raw);
   if (!parsed.success) return json({ ok: false, code: 'invalid' }, 400);
@@ -80,10 +81,25 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, code: 'already_initialized' }, 409);
   }
 
-  /* Y hay que saber la contraseña de emergencia: no basta con llegar primero. */
-  const stored = process.env['ADMIN_PASSWORD_HASH'];
-  if (!stored) return json({ ok: false, code: 'not_configured' }, 503);
-  if (!(await verifyPassword(parsed.data.password, stored))) {
+  /*
+   * QUIÉN PUEDE CREAR EL PRIMER ADMIN.
+   *
+   * Si existe `ADMIN_PASSWORD_HASH`, se exige esa contraseña: no basta con
+   * llegar primero.
+   *
+   * Si NO existe, se permite igualmente. Antes se devolvía 503 y el
+   * propietario se quedaba fuera: la contraseña se genera con
+   * `npm run admin:hash`, que necesita TERMINAL, y él no puede usar ninguna.
+   * Sin esta salida, el formulario del primer admin era inútil justo para
+   * quien lo necesita.
+   *
+   * La ventana sigue acotada: dura lo que tarda en crearse el primer miembro.
+   * No se puede reabrir desde fuera. Y la web no está publicitada todavía. Si
+   * alguien llegara antes, el propietario ve el miembro ajeno en el panel y lo
+   * revoca; para borrarlo del todo hace falta Turso.
+   */
+  const stored = process.env['ADMIN_PASSWORD_HASH']?.trim();
+  if (stored && !(await verifyPassword(parsed.data.password, stored))) {
     return json({ ok: false, code: 'forbidden' }, 403);
   }
 

@@ -228,3 +228,38 @@ describe('primer administrador sin terminal', () => {
     }
   });
 });
+
+describe('el primer admin se puede crear sin terminal', () => {
+  const src = readFileSync('src/pages/api/admin/seed.ts', 'utf8');
+
+  it('si no hay ADMIN_PASSWORD_HASH configurada, permite crear igualmente', () => {
+    /*
+     * Antes: `if (!stored) return 503`. La contraseña se genera con
+     * `npm run admin:hash`, que necesita terminal. Quien no puede usar
+     * terminal se quedaba fuera del panel para siempre: el formulario existía
+     * pero no había forma de rellenarlo.
+     */
+    expect(src).toMatch(/const stored = process\.env\['ADMIN_PASSWORD_HASH'\]\?\.trim\(\);/);
+    expect(src).toMatch(/if \(stored && !\(await verifyPassword/);
+    expect(src).not.toMatch(/if \(!stored\) return json/);
+  });
+
+  it('si SÍ está configurada, la contraseña es obligatoria', () => {
+    /* La comprobación no se ha relajado: sólo se ha vuelto condicional. */
+    expect(src).toMatch(/verifyPassword\(parsed\.data\.password, stored\)/);
+  });
+
+  it('el formulario no exige la contraseña', () => {
+    for (const loc of ['ca', 'es']) {
+      const page = readFileSync(`src/pages/${loc}/admin.astro`, 'utf8');
+      const i = page.indexOf('id="seed-pass"');
+      const bloque = page.slice(i, i + 200);
+      expect(bloque).not.toMatch(/required/);
+    }
+  });
+
+  it('sigue cerrado en cuanto hay un miembro', () => {
+    expect(src).toMatch(/already_initialized/);
+    expect(src).toMatch(/COUNT\(\*\)/);
+  });
+});
