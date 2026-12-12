@@ -21,6 +21,39 @@ import { route } from './routes';
  */
 const HIDE_EXAMPLES = import.meta.env.PROD && !ALLOW_EXAMPLES;
 
+/**
+ * AL DESPLEGAR LA PRIMERA VEZ TODAVÍA NO HAY CONTENIDO REAL.
+ *
+ * El contenido de `src/content/` son datos de EJEMPLO: comunicados y
+ * convocatorias inventadas que existen para diseñar y para que los tests
+ * tengan algo. En producción `HIDE_EXAMPLES` los oculta… y entonces la web se
+ * queda vacía: portada sin cartel, calendario sin fechas, archivo sin
+ * comunicados.
+ *
+ * `demoMode()` dice si hay que rellenar esos huecos con los ejemplos MARCADOS
+ * como tales. Es lo que ya hacen las páginas: pintan el aviso «DADES
+ * D'EXEMPLE» encima. Así la web es navegable desde el primer despliegue sin
+ * afirmar nunca una fecha real.
+ *
+ * NO se usa `ALLOW_EXAMPLES` para esto: esa variable PUBLICARÍA los ejemplos
+ * como si fueran datos reales, sin aviso. Son cosas distintas.
+ */
+export function demoMode(realCount: number): boolean {
+  return realCount === 0;
+}
+
+/**
+ * ¿Lo que acaba de cargarse son TODO ejemplos?
+ *
+ * Las páginas lo usan para pintar el aviso. No basta con mirar
+ * `entry.data.example` de un documento suelto: en modo demostración no hay
+ * ninguno real, y el aviso tiene que estar en TODAS las páginas que muestran
+ * fechas, no sólo en los índices.
+ */
+export function allExamples(entries: readonly { data: { example: boolean } }[]): boolean {
+  return entries.length > 0 && entries.every((e) => e.data.example);
+}
+
 export type VagaEntry = CollectionEntry<'vagues'>;
 export type ComunicatEntry = CollectionEntry<'comunicats'>;
 
@@ -50,14 +83,18 @@ export async function loadVagues(): Promise<VagaEntry[]> {
      guardia del build ya lo comprueba; aquí se filtran para que ni siquiera
      aparezcan si alguien levantó el permiso. */
   const list = HIDE_EXAMPLES ? all.filter((v) => !v.data.example) : all;
-  return list.sort((a, b) => Date.parse(a.data.startsAt) - Date.parse(b.data.startsAt));
+  /* Sin nada real, la web se queda sin fechas. Se muestran los ejemplos, que
+     las páginas ya señalan con el aviso «DADES D'EXEMPLE». */
+  const shown = demoMode(list.length) && HIDE_EXAMPLES ? all : list;
+  return shown.sort((a, b) => Date.parse(a.data.startsAt) - Date.parse(b.data.startsAt));
 }
 
 export async function loadComunicats(): Promise<ComunicatEntry[]> {
   const all = await getCollection('comunicats');
   const list = HIDE_EXAMPLES ? all.filter((c) => !c.data.example) : all;
+  const shown = demoMode(list.length) && HIDE_EXAMPLES ? all : list;
   /* Orden descendente: el índice muestra primero el más reciente. */
-  return list.sort((a, b) => b.data.year - a.data.year || b.data.number - a.data.number);
+  return shown.sort((a, b) => b.data.year - a.data.year || b.data.number - a.data.number);
 }
 
 export interface VagaWithState {

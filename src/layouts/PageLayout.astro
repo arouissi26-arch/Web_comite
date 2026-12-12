@@ -32,6 +32,15 @@ interface Props {
   title: string;
   description?: string;
   noindex?: boolean;
+  /**
+   * La página enseña contenido de EJEMPLO.
+   *
+   * Mientras no haya datos reales, el sitio NO se puede indexar: si Google
+   * entra ahora mismo en una web recién desplegada con «11 de març del 2027»
+   * en el cartel, puede indexar una convocatoria de huelga que no existe. Se
+   * marca noindex hasta que haya contenido de verdad, y desaparece solo.
+   */
+  demoContent?: boolean;
   ogImage?: string;
   ogType?: 'website' | 'article';
   /** Oculta el aviso global aunque haya urgencia (p. ej. la propia página del calendario). */
@@ -54,6 +63,7 @@ const {
   title,
   description,
   noindex = false,
+  demoContent = false,
   ogImage,
   ogType = 'website',
   hideUrgencyBanner = false,
@@ -87,7 +97,7 @@ const showBanner = urgent !== null && !hideUrgencyBanner;
   altPath={altPath}
   title={title}
   description={description}
-  noindex={noindex}
+  noindex={noindex || demoContent}
   ogImage={ogImage}
   ogType={ogType}
 >

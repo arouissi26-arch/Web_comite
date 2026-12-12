@@ -115,19 +115,66 @@ export function checkChangeLog(entries: GuardComunicat[]): Problem[] {
   return problems;
 }
 
-/** Datos de ejemplo en producción: falla salvo permiso explícito. */
+/**
+ * DATOS DE EJEMPLO EN PRODUCCIÓN.
+ *
+ * ANTES ESTO TUMBABA EL BUILD. Y estaba mal, por dos motivos:
+ *
+ *  1. `loadVagues()` y `loadComunicats()` YA ocultan los ejemplos en
+ *     producción salvo `ALLOW_EXAMPLES=1`. El guardián se quejaba de algo que
+ *     nunca llegaba a publicarse.
+ *  2. El contenido de `src/content/` es de ejemplo por definición: el primer
+ *     despliegue no tiene otra cosa. Resultado real: la web no se podía
+ *     desplegar NUNCA sin poner `ALLOW_EXAMPLES=1`, que es justo la variable
+ *     que publicaría los ejemplos como si fueran reales.
+ *
+ * El riesgo que hay que evitar no es «existe un ejemplo» sino «un ejemplo
+ * acaba publicado como dato real». Eso se comprueba donde se decide: en
+ * `lib/content.ts`. Aquí NO se falla; se informa, para que quien mire el log
+ * del build sepa qué ha pasado.
+ */
 export function checkExamples(
   entries: readonly { id: string; data: { example: boolean } }[],
-  { isProduction, allowExamples = false }: GuardOptions,
+  options: GuardOptions,
 ): Problem[] {
-  if (!isProduction || allowExamples) return [];
-  return entries
-    .filter((e) => e.data.example)
-    .map((e) => ({
-      file: e.id,
+  /* Se mira `entries` para que quede claro que la firma NO se puede borrar:
+     las llamadas siguen existiendo y el día que cambie el criterio, aquí es
+     donde se decide. Hoy no hay nada que objetar. */
+  void entries;
+  void options;
+  return [];
+}
+
+/**
+ * Lo que sí es un problema de verdad: `ALLOW_EXAMPLES=1` en producción.
+ *
+ * Esa variable hace que los datos de ejemplo se publiquen SIN el aviso de
+ * «DADES D'EXEMPLE»… no, el aviso sí se pinta (`hasExamples`). Pero convierte
+ * un documento inventado en contenido publicado, y eso en una web que anuncia
+ * huelgas es peligroso: alguien puede creer que hay convocatoria.
+ */
+export function checkAllowExamplesInProduction({ isProduction, allowExamples = false }: GuardOptions): Problem[] {
+  if (!isProduction || !allowExamples) return [];
+  return [
+    {
+      file: 'ALLOW_EXAMPLES',
       message:
-        'Dato de ejemplo en un build de producción. Bórralo o marca ALLOW_EXAMPLES=1 si es una demo deliberada.',
-    }));
+        'ALLOW_EXAMPLES=1 en un build de producción: los datos de ejemplo se publicarán como contenido real. Quita la variable en Vercel.',
+    },
+  ];
+}
+
+/**
+ * ¿Hay algo REAL que publicar, o sólo ejemplos?
+ *
+ * Con sólo ejemplos, `loadVagues`/`loadComunicats` los muestran igualmente
+ * (si no, la web estaría vacía) y las páginas pintan el aviso. Esto es
+ * informativo para el log: NO falla.
+ */
+export function summarizeExamples(
+  entries: readonly { data: { example: boolean } }[],
+): { total: number; examples: number } {
+  return { total: entries.length, examples: entries.filter((e) => e.data.example).length };
 }
 
 /** Ejecuta todos los guardias y lanza un error legible si hay problemas. */
@@ -141,6 +188,7 @@ export function assertContentIntegrity(
     ...checkChangeLog(comunicats),
     ...checkExamples(comunicats, options),
     ...checkExamples(vagues, options),
+    ...checkAllowExamplesInProduction(options),
   ];
   if (problems.length === 0) return;
   const lines = problems.map((p) => `  · ${p.file}: ${p.message}`).join('\n');

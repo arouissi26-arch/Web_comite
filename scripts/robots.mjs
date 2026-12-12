@@ -13,7 +13,53 @@ import { join } from 'node:path';
 
 const site = (process.env.PUBLIC_SITE_URL ?? 'https://ccv.example.org').replace(/\/+$/, '');
 const base = (process.env.BASE_PATH ?? '/').replace(/\/+$/, '');
-const body = `# CCV · Comissió de Comunicació de Vagues
+
+/*
+ * MIENTRAS EL CONTENIDO SEA DE EJEMPLO, EL SITIO NO SE INDEXA.
+ *
+ * La web se despliega con comunicados y convocatorias INVENTADOS (fechas de
+ * huelga que no existen) y con canonical apuntando a un dominio de ejemplo.
+ * Si Google entra ahora, puede indexar «11 de març del 2027» como una
+ * convocatoria real. Un noindex se quita solo en cuanto haya contenido real:
+ * basta con que `src/content/` tenga un documento con `example: false`.
+ *
+ * El interruptor es `ALLOW_DEMO_INDEX=1`, sólo para demos públicas
+ * deliberadas.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+
+function hayContenidoReal() {
+  for (const dir of ['vagues', 'comunicats']) {
+    let files = [];
+    try {
+      files = readdirSync(`src/content/${dir}`).filter((f) => f.endsWith('.md'));
+    } catch {
+      continue;
+    }
+    for (const f of files) {
+      const src = readFileSync(`src/content/${dir}/${f}`, 'utf8');
+      /* `example: true` es ejemplo; ausente o false, contenido real. */
+      if (!/^example:\s*true\s*$/m.test(src)) return true;
+    }
+  }
+  return false;
+}
+
+const demo = !hayContenidoReal() && process.env.ALLOW_DEMO_INDEX !== '1';
+
+const body = demo
+  ? `# CCV · Comissió de Comunicació de Vagues
+#
+# CONTINGUT D'EXEMPLE: el lloc no s'indexa.
+# Les dates i els comunicats que es publiquen ara mateix són d'exemple, no
+# corresponen a cap convocatòria real. Aquest fitxer canvia sol quan hi hagi
+# contingut real (un document sense \`example: true\`).
+User-agent: *
+Disallow: /
+
+Sitemap: ${site}${base}/sitemap.xml
+`
+  : `# CCV · Comissió de Comunicació de Vagues
 User-agent: *
 Allow: /
 # El espécimen de diseño no se indexa (además lleva noindex en el HTML)
