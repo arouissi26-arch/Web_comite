@@ -1,0 +1,14 @@
+---
+/**
+ * /ca/admin/admin-1/ — propuesta de diseño 1 del panel.
+ *
+ * Este archivo NO duplica el panel: renderiza el de siempre con otro CSS. La
+ * comprobación de sesión, el CSRF y los permisos son los mismos que en
+ * /ca/admin/, porque es literalmente la misma página.
+ */
+export const prerender = false;
+
+import Admin from '../admin.astro';
+---
+
+<Admin />

@@ -1,0 +1,423 @@
+---
+/**
+ * AdminSkin.astro — LAS CUATRO PROPUESTAS DEL PANEL.
+ *
+ * POR QUÉ UN COMPONENTE Y NO CUATRO PANELES COPIADOS
+ * El panel son 1.500 líneas de lógica: sesión, permisos, CSRF, aprobaciones,
+ * miembros, migraciones. Copiarlo cuatro veces para cambiar colores es la
+ * manera más rápida de que tres copias se queden atrás y una acabe aprobando
+ * comunicados sin comprobar la sesión. Aquí SOLO hay CSS.
+ *
+ * CÓMO SE ELIGE
+ *   /ca/admin/admin-1/ … /ca/admin/admin-4/   → cada propuesta
+ *   /ca/admin/                                → el panel de siempre
+ * Va por la URL y no por cookie, para poder abrir las cuatro en cuatro
+ * pestañas y compararlas de lado a lado.
+ *
+ * POR QUÉ CUATRO <style> Y NO UNO CONDICIONAL
+ * Meter `<style>` dentro de una expresión JSX no lo procesa el compilador:
+ * el CSS se colaba como texto y rompía el archivo. Con los cuatro bloques
+ * siempre presentes y un selector que exige la clase (`.adm--N`), el CSS que
+ * no se usa no pinta nada: solo pesa, y son unos pocos KB.
+ *
+ * Las cuatro respetan DESIGN.md: paleta de `tokens.css`, sin mayúsculas fuera
+ * de los sellos de estado, contraste AA y ningún color escrito a mano.
+ */
+
+export type Skin = 'base' | 'admin-1' | 'admin-2' | 'admin-3' | 'admin-4';
+
+interface Props {
+  /** Qué propuesta aplicar. `base` = el panel actual, sin cambios. */
+  skin: Skin;
+}
+
+const { skin } = Astro.props;
+---
+
+<!-- Nada que pintar: los estilos viven en los cuatro bloques de abajo. -->
+<div hidden data-skin={skin}></div>
+
+<!-- ── PROPUESTA 1 · «MESA DE TRABAJO» ──────────────────────────────────
+     Menú fijo a la izquierda y contenido a la derecha. Para quien entra a
+     diario y quiere ver de un vistazo qué hay pendiente sin bajar. -->
+<style is:global>
+  .adm--1 {
+    /* La columna del menú se reserva DENTRO del ancho de la página. */
+    padding-inline-start: 16rem;
+    position: relative;
+  }
+
+  .adm--1 .adm-head {
+    padding-block-end: var(--space-3);
+    border-block-end: var(--rule) solid var(--ink);
+    margin-block-end: var(--space-3);
+  }
+
+  .adm--1 .adm-nav {
+    position: absolute;
+    inset-block-start: 7rem;
+    inset-inline-start: 0;
+    width: 14.5rem;
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--hairline) solid var(--ink-mute);
+    border-inline-start: 4px solid var(--mark);
+    background: var(--paper-sunk);
+  }
+
+  /* Una sola columna: con flex-wrap el menú se partía en dos. */
+  .adm--1 .adm-nav ul {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .adm--1 .adm-nav li {
+    border-block-end: var(--hairline) solid color-mix(in srgb, var(--ink-mute) 35%, transparent);
+  }
+
+  .adm--1 .adm-nav li:last-child {
+    border-block-end: 0;
+  }
+
+  .adm--1 .adm-nav a {
+    display: block;
+    padding-block: var(--space-1);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .adm--1 .adm-nav a:hover {
+    background: var(--paper);
+    text-decoration: underline;
+  }
+
+  .adm--1 .adm-section {
+    border: var(--hairline) solid color-mix(in srgb, var(--ink-mute) 45%, transparent);
+    padding: var(--space-4);
+    margin-block-end: var(--space-6);
+  }
+
+  .adm--1 .adm-section > h2 {
+    margin-block-start: 0;
+    padding-block-end: var(--space-1);
+    border-block-end: var(--rule) solid var(--mark);
+  }
+
+  /* En pantalla estrecha el menú deja de flotar y se pone arriba. */
+  @media (max-width: 64rem) {
+    .adm--1 {
+      padding-inline-start: 0;
+    }
+
+    .adm--1 .adm-nav {
+      position: static;
+      width: auto;
+      margin-block-end: var(--space-4);
+    }
+  }
+</style>
+
+<!-- ── PROPUESTA 2 · «HOJA DE SERVICIO» ─────────────────────────────────
+     Se lee como un documento de oficina: secciones numeradas 01…, tablas
+     con líneas y no con cajas. Para quien viene del papel. -->
+<style is:global>
+  .adm--2 {
+    max-width: 54rem;
+  }
+
+  .adm--2 .adm-head {
+    border-block-end: var(--rule-heavy) solid var(--ink);
+    padding-block-end: var(--space-2);
+    margin-block-end: var(--space-4);
+  }
+
+  .adm--2 .adm-who {
+    font-size: var(--step--1);
+    border-block-start: var(--hairline) solid var(--ink-mute);
+    padding-block-start: var(--space-1);
+    margin-block-start: var(--space-2);
+  }
+
+  .adm--2 .adm-nav {
+    border: 0;
+    margin-block-end: var(--space-6);
+  }
+
+  .adm--2 .adm-nav ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0;
+    width: auto;
+    border-block-start: var(--hairline) solid var(--ink);
+  }
+
+  .adm--2 .adm-nav li {
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .adm--2 .adm-nav a {
+    display: block;
+    padding: var(--space-1) var(--space-2);
+    text-decoration: none;
+    font-size: var(--step--1);
+  }
+
+  .adm--2 .adm-nav a:hover {
+    background: var(--mark);
+    color: var(--ink);
+  }
+
+  .adm--2 {
+    counter-reset: hoja;
+  }
+
+  .adm--2 .adm-section {
+    counter-increment: hoja;
+    margin-block-end: var(--space-8);
+    border-block-start: var(--rule) solid var(--ink);
+    padding-block-start: var(--space-2);
+  }
+
+  .adm--2 .adm-section > h2 {
+    margin-block-start: 0;
+    font-size: var(--step-0);
+  }
+
+  .adm--2 .adm-section > h2::before {
+    content: counter(hoja, decimal-leading-zero) '  ';
+    color: var(--ink-mute);
+    font-weight: 700;
+  }
+
+  .adm--2 .adm-table th {
+    border-block-end: var(--rule) solid var(--ink);
+  }
+
+  .adm--2 .adm-table td {
+    border-block-end: var(--hairline) solid var(--ink-mute);
+  }
+
+  .adm--2 .adm-input,
+  .adm--2 .adm-select,
+  .adm--2 .adm-btn {
+    border-radius: 0;
+  }
+</style>
+
+<!-- ── PROPUESTA 3 · «CARTEL» ───────────────────────────────────────────
+     Cabecera negra de cartel, banda amarilla de secciones y titulares
+     grandes con subrayado de marca. Para entrar con prisa desde el móvil. -->
+<style is:global>
+  .adm--3 .adm-head {
+    background: var(--ink);
+    color: var(--paper);
+    padding: var(--space-12) var(--space-6) var(--space-8);
+    margin-block-end: 0;
+    border: 0;
+  }
+
+  .adm--3 .adm-head .adm-title {
+    font-size: clamp(2rem, 6vw, 3.25rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    text-transform: none;
+  }
+
+  .adm--3 .adm-who {
+    color: var(--paper);
+    opacity: 0.78;
+    margin-block-start: var(--space-2);
+  }
+
+  .adm--3 .adm-skins {
+    border: 0;
+    border-block-end: var(--rule) solid var(--ink);
+    background: var(--paper-sunk);
+    margin-block-end: 0;
+  }
+
+  .adm--3 .adm-nav {
+    margin-block-start: 0;
+    background: var(--mark);
+    border: 0;
+    margin-block-end: var(--space-6);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .adm--3 .adm-nav a {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .adm--3 .adm-nav a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+  }
+
+  .adm--3 .adm-section {
+    border: 0;
+    border-block-start: var(--rule) solid var(--ink);
+    padding-block-start: var(--space-3);
+    margin-block-end: var(--space-8);
+  }
+
+  /* Doble selector para ganar en especificidad al panel base. */
+  .adm--3 .adm-section > h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+    line-height: 1;
+    margin-block: 0 var(--space-2);
+    padding-block-end: var(--space-1);
+    text-transform: none;
+    border-block-end: var(--rule-heavy) solid var(--mark);
+  }
+
+  .adm--3 .adm-note,
+  .adm--3 .adm-help {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+
+  .adm--3 .adm-btn {
+    border: var(--rule) solid var(--ink);
+    font-weight: 700;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .adm--3 .adm-btn:hover {
+    background: var(--mark);
+  }
+</style>
+
+<!-- ── PROPUESTA 4 · «DE NOCHE» ─────────────────────────────────────────
+     Modo oscuro con los MISMOS nombres de token redefinidos: no es una
+     paleta nueva, es la del tema oscuro de tokens.css. El amarillo es la
+     única luz. Para quien revisa el panel de noche. -->
+<style is:global>
+  /*
+   * TOKENS DEL MODO OSCURO.
+   *
+   * `tokens.css` no tiene tema oscuro. En vez de escribir una segunda paleta a
+   * mano (que es como dos paletas se separan sin que nadie lo note), el modo
+   * oscuro INVIERTE la del proyecto con `color-mix`: el papel del tema claro es
+   * aquí la tinta, y los grises intermedios se derivan de los dos extremos.
+   * Cero colores nuevos, cero hex: si mañana cambia la paleta, esto cambia con
+   * ella.
+   */
+  .adm--4 {
+    /*
+     * MODO OSCURO SIN CICLOS Y SIN PALETA NUEVA.
+     *
+     * Se declaran tokens PROPIOS del modo oscuro (`--n-*`) derivados del tema
+     * claro. Lo que NO se hace es redefinir `--ink`/`--paper`: hacer eso en el
+     * mismo bloque hace que se apunten entre sí, el navegador las resuelve a
+     * «no definido» y la página sale en blanco. Ya pasó dos veces.
+     */
+    --n-paper: var(--ink);
+    --n-paper-sunk: color-mix(in srgb, var(--ink) 88%, var(--paper));
+    --n-ink: var(--paper);
+    --n-ink-soft: color-mix(in srgb, var(--paper) 82%, var(--ink));
+    --n-ink-mute: color-mix(in srgb, var(--paper) 58%, var(--ink));
+    background: var(--n-paper);
+    color: var(--n-ink);
+    padding: var(--space-4);
+    min-height: 100vh;
+  }
+
+  .adm--4 .adm-head {
+    border-block-end: var(--rule) solid var(--mark);
+    padding-block-end: var(--space-2);
+    margin-block-end: var(--space-4);
+  }
+
+  .adm--4 .adm-who {
+    color: var(--n-ink-soft);
+  }
+
+  .adm--4 .adm-who strong {
+    color: var(--mark);
+  }
+
+  .adm--4 .adm-skins {
+    background: color-mix(in srgb, var(--n-ink) 82%, var(--n-paper));
+    border-color: var(--n-ink-mute);
+    color: var(--n-ink);
+  }
+
+  .adm--4 .adm-skins__opt {
+    border-color: var(--n-ink-mute);
+    color: var(--n-ink);
+  }
+
+  .adm--4 .adm-nav {
+    border-block-end: var(--hairline) solid var(--n-ink-mute);
+  }
+
+  .adm--4 .adm-nav a {
+    color: var(--n-ink);
+  }
+
+  .adm--4 .adm-nav a:hover {
+    color: var(--mark);
+  }
+
+  .adm--4 .adm-section {
+    background: var(--n-paper-sunk);
+    border: var(--hairline) solid color-mix(in srgb, var(--n-ink-mute) 40%, transparent);
+    border-inline-start: 3px solid var(--mark);
+    padding: var(--space-3) var(--space-4);
+    margin-block-end: var(--space-6);
+  }
+
+  .adm--4 .adm-section > h2 {
+    color: var(--mark);
+    margin-block-start: 0;
+  }
+
+  .adm--4 .adm-note,
+  .adm--4 .adm-help {
+    color: var(--n-ink-soft);
+  }
+
+  .adm--4 .adm-input,
+  .adm--4 .adm-select {
+    background: var(--n-paper);
+    color: var(--n-ink);
+    border: var(--hairline) solid var(--n-ink-mute);
+  }
+
+  .adm--4 .adm-table th {
+    border-block-end: var(--rule) solid var(--mark);
+    color: var(--n-ink-soft);
+  }
+
+  .adm--4 .adm-table td {
+    border-block-end: var(--hairline) solid var(--n-ink-mute);
+  }
+
+  .adm--4 .adm-btn {
+    background: var(--mark);
+    color: var(--n-ink);
+    border: 0;
+    font-weight: 700;
+  }
+
+  .adm--4 .adm-btn--ghost {
+    background: transparent;
+    color: var(--mark);
+    border: var(--rule) solid var(--mark);
+  }
+
+  .adm--4 .adm-msg--ok {
+    background: color-mix(in srgb, var(--mark) 18%, transparent);
+    color: var(--n-ink);
+  }
+
+  .adm--4 .adm-msg--error {
+    background: color-mix(in srgb, var(--alert) 28%, transparent);
+    color: var(--n-ink);
+  }
+</style>

@@ -86,7 +86,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CCV · capturas de la web (${files.length})</title>
+<title>CEFA · capturas de la web (${files.length})</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -116,7 +116,7 @@ const html = `<!doctype html>
 </style>
 </head>
 <body>
-  <h1>Comissió de Comunicació de Vagues · capturas de la web</h1>
+  <h1>Comissió d'Estudiants FEDAC Amílcar · capturas de la web</h1>
   <p class="sub">${files.length} imágenes · ${(bytes / 1024 / 1024).toFixed(1)} MB · build de producción · Chromium</p>
   ${sections.join('\n')}
   ${tail}

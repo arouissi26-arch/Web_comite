@@ -50,7 +50,7 @@ function hayContenidoReal() {
 const demo = !hayContenidoReal() && process.env.ALLOW_DEMO_INDEX !== '1';
 
 const body = demo
-  ? `# CCV · Comissió de Comunicació de Vagues
+  ? `# CEFA · Comissió d'Estudiants FEDAC Amílcar
 #
 # CONTINGUT D'EXEMPLE: el lloc no s'indexa.
 # Les dates i els comunicats que es publiquen ara mateix són d'exemple, no
@@ -61,7 +61,7 @@ Disallow: /
 
 Sitemap: ${site}${base}/sitemap.xml
 `
-  : `# CCV · Comissió de Comunicació de Vagues
+  : `# CEFA · Comissió d'Estudiants FEDAC Amílcar
 User-agent: *
 Allow: /
 # El espécimen de diseño no se indexa (además lleva noindex en el HTML)

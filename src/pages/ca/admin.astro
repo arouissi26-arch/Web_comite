@@ -18,6 +18,7 @@
 export const prerender = false;
 
 import PageLayout from '../../layouts/PageLayout.astro';
+import AdminSkin, { type Skin } from '../../components/admin/AdminSkin.astro';
 import { tryGetDb, tablasCreadas } from '../../lib/server/db';
 import {
   verifySession,
@@ -80,6 +81,20 @@ const passState = ['ok', 'short', 'mismatch', 'error'].includes(rawPass) ? rawPa
  * tablas necesita uno. Se emite aquí y se guarda en la cookie; el endpoint lo
  * compara con la cookie, no con la base.
  */
+
+/*
+ * ¿QUÉ DISEÑO? Se decide por la URL, no por cookie.
+ *
+ * `/ca/admin/admin-2/` sirve EXACTAMENTE la misma página con otro CSS. Se hace
+ * así para poder abrir las cuatro propuestas en cuatro pestañas y compararlas
+ * de lado a lado sin entrar y salir.
+ *
+ * La lógica de sesión, permisos y CSRF es idéntica en las cinco: el diseño no
+ * toca ni una comprobación.
+ */
+const SKINS = ['admin-1', 'admin-2', 'admin-3', 'admin-4'] as const;
+const skinDeUrl = Astro.url.pathname.match(/\/admin-(\d)\/?$/)?.[0];
+const skin: Skin = SKINS.find((s) => s === skinDeUrl?.replace(/\//g, '')) ?? 'base';
 
 /* Sin base no hay sesión posible: se trata como «no configurado», no como
    «no autenticado», para no pedir un correo que no se podría comprobar. */
@@ -601,7 +616,7 @@ if (session.ok && !dbFallo) {
             {approveState === 'rejected' && 'Aquest comunicat ja no es pot aprovar.'}
           </p>
         )}
-        <div class="adm container">
+        <div class={`adm container${skin === 'base' ? '' : ` adm--${skin.slice(-1)}`}`}>
           <header class="adm-head">
             <h1 class="adm-title">Administració</h1>
             <p class="adm-who">
@@ -615,6 +630,29 @@ if (session.ok && !dbFallo) {
               )}
             </p>
           </header>
+
+          {/*
+            SELECTOR DE PROPUESTA.
+            Solo aparece dentro de una propuesta, no en el panel de siempre: el
+            panel real no debe llevar encima un menú de diseños.
+          */}
+          {skin !== 'base' && (
+            <nav class="adm-skins" aria-label="Propostes de disseny">
+              <span class="adm-skins__label">Proposta:</span>
+              {SKINS.map((s, i) => (
+                <a
+                  href={`/ca/admin/${s}/`}
+                  class:list={['adm-skins__opt', { 'is-on': s === skin }]}
+                  aria-current={s === skin ? 'page' : undefined}
+                >
+                  {i + 1}
+                </a>
+              ))}
+              <a class="adm-skins__back" href="/ca/admin/">
+                Tornar al panell normal
+              </a>
+            </nav>
+          )}
 
           <nav aria-label="Seccions" class="adm-nav">
             <ul>
@@ -994,6 +1032,9 @@ if (session.ok && !dbFallo) {
       </>
     )
   }
+
+  {/* El diseño elegido, si hay alguno. En `/ca/admin/` no pinta nada. */}
+  <AdminSkin skin={skin} />
 </PageLayout>
 
 <style>
@@ -1053,6 +1094,52 @@ if (session.ok && !dbFallo) {
 
   .adm-who strong {
     color: var(--ink);
+  }
+
+  /* ── Selector de propuesta de diseño ─────────────────────────────────── */
+  .adm-skins {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin-block-end: var(--space-4);
+    padding: var(--space-1) var(--space-2);
+    border: var(--hairline) solid var(--ink);
+    background: var(--paper-sunk);
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+  }
+
+  .adm-skins__label {
+    font-weight: 700;
+    margin-inline-end: var(--space-1);
+  }
+
+  .adm-skins__opt {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: var(--hairline) solid var(--ink);
+    text-decoration: none;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .adm-skins__opt:hover {
+    background: var(--mark);
+  }
+
+  /* La propuesta que se está viendo, marcada sin depender solo del color. */
+  .adm-skins__opt.is-on {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: inset 0 -3px 0 var(--mark);
+  }
+
+  .adm-skins__back {
+    margin-inline-start: auto;
+    color: var(--ink-soft);
   }
 
   /* ── Navegación por anclas ──────────────────────────────────────────── */
