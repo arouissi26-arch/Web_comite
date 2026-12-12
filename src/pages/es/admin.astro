@@ -18,7 +18,7 @@
 export const prerender = false;
 
 import PageLayout from '../../layouts/PageLayout.astro';
-import { tryGetDb, tablasCreadas } from '../../lib/server/db';
+import { existeColumnaPasswordHash, tryGetDb, tablasCreadas } from '../../lib/server/db';
 import {
   verifySession,
   CSRF_COOKIE,
@@ -37,6 +37,19 @@ const db = dbResult.ok
     };
 const dbFallo = dbResult.ok ? null : dbResult.reason;
 const faltanTablas = dbResult.ok ? !(await tablasCreadas(dbResult.db)) : false;
+/*
+ * LA BASE PUEDE ESTAR A MEDIAS.
+ *
+ * `tablasCreadas` solo mira si existe UNA tabla. Con una migración nueva que
+ * añade una columna (la 0006 añade `password_hash`), hay un estado en el que
+ * las tablas están pero la columna no. En ese estado, crear la cuenta falla y
+ * la pantalla no ofrecía ninguna salida: ni migrar ni entrar. Aquí se detecta
+ * esa falta para enseñar el botón de poner la base al día.
+ */
+const faltaColumnaPropietario =
+  dbResult.ok && !faltanTablas ? !(await existeColumnaPasswordHash(dbResult.db)) : false;
+/* Con la base a medias, la pantalla que manda es la de puesta al día. */
+const hayQuePonerAlDia = faltanTablas || faltaColumnaPropietario;
 
 /*
  * ESTADO DE LA CONTRASEÑA DE EMERGENCIA.
@@ -50,7 +63,7 @@ const HAY_PROPIETARIO = dbResult.ok ? (await cuentaPropietario(dbResult.db)) !==
 const modoPropietario = Astro.url.searchParams.get('mode') === 'owner';
 /* Fallos del alta de la cuenta de propietario, ya validados: nada de la URL en crudo. */
 const rawOwner = Astro.url.searchParams.get('owner') ?? '';
-const ownerState = ['short', 'mismatch', 'error'].includes(rawOwner) ? rawOwner : '';
+const ownerState = ['short', 'mismatch', 'error', 'base'].includes(rawOwner) ? rawOwner : '';
 const hayContrasena = CONTRASENA !== null;
 const errorLogin = Astro.url.searchParams.get('error') === '1';
 const errorConContrasena = errorLogin && hayContrasena;
@@ -294,7 +307,7 @@ if (session.ok) {
           </details>
         </div>
       </div>
-    ) : faltanTablas ? (
+    ) : hayQuePonerAlDia ? (
       /*
         PRIMERA PUESTA EN MARCHA: HAY BASE PERO NO HAY TABLAS.
         Antes esta pantalla no existía y el panel pedía un correo que no se
@@ -321,7 +334,8 @@ if (session.ok) {
           >
             {migrateState === 'ok' && 'Tablas creadas. Vuelve a cargar esta página.'}
             {migrateState === 'uptodate' && 'Ya estaban creadas: vuelve a cargar la página.'}
-            {migrateState === 'error' && 'No se han podido crear. Mira los registros del servidor.'}
+            {migrateState === 'error' &&
+              'No se han podido aplicar. Vuelve a intentarlo en un rato; si sigue igual, la base de datos necesita una revisión.'}
             {migrateState === 'disabled' && 'Las migraciones están desactivadas por configuración.'}
           </p>
         )}
@@ -387,6 +401,8 @@ if (session.ok) {
                   {ownerState === 'short' && 'La contraseña debe tener al menos 12 caracteres.'}
                   {ownerState === 'mismatch' && 'Las dos contraseñas no coinciden.'}
                   {ownerState === 'error' && 'No se ha podido crear la cuenta. Inténtalo otra vez.'}
+                  {ownerState === 'base' &&
+                    'La base de datos todavía no está lista. Recarga la página: hay un botón para ponerla al día.'}
                 </p>
               )}
               <div class="adm-field">
@@ -1290,7 +1306,8 @@ if (session.ok) {
   */
   .adm-form {
     display: grid;
-    gap: var(--space-2);
+    /* Aire entre campos: 8 px pegaba la etiqueta al campo anterior. */
+    gap: var(--space-4);
     max-width: 34rem;
     margin-block: var(--space-3);
   }
@@ -1306,7 +1323,8 @@ if (session.ok) {
 
   .adm-field {
     display: grid;
-    gap: var(--space-1);
+    /* Etiqueta y control separados: antes 4 px, casi tocándose. */
+    gap: var(--space-2);
   }
 
   .adm-label {
@@ -1319,9 +1337,11 @@ if (session.ok) {
   .adm-input,
   .adm-select {
     font: inherit;
-    font-size: var(--step--1);
-    min-height: var(--tap);
-    padding: var(--space-2) var(--space-3);
+    /* Campo y letra, un punto más grandes: el texto iba apretado al borde. */
+    font-size: var(--step-0);
+    min-height: calc(var(--tap) + 0.25rem);
+    padding: var(--space-3);
+    line-height: 1.35;
     background: var(--paper);
     color: var(--ink);
     border: var(--rule) solid var(--ink);
@@ -1535,27 +1555,30 @@ if (session.ok) {
 
   /* ── Cuenta de propietari: alta i entrada per nom ───────────────────── */
   .adm-owner {
-    margin-block: var(--space-4) var(--space-4);
-    padding: var(--space-4);
+    margin-block: var(--space-4);
+    /* Más relleno: la caja tenía 16 px y el texto quedaba pegado al borde. */
+    padding: var(--space-6) var(--space-4);
     border: var(--rule) solid var(--ink);
     background: var(--paper-sunk);
   }
 
   .adm-owner__title {
     font-family: var(--font-display);
-    font-size: var(--step-0);
-    line-height: var(--lh-title);
-    margin-block: 0 var(--space-2);
+    font-size: var(--step-1);
+    /* `--lh-title` es para titulares grandes; a 18 px apretaba las dos líneas. */
+    line-height: 1.2;
+    margin-block: 0 var(--space-3);
   }
 
   .adm-owner .adm-form {
-    margin-block-start: var(--space-3);
+    /* Separación clara entre la explicación y el primer campo. */
+    margin-block-start: var(--space-4);
   }
 
   .adm-owner .adm-note {
-    margin-block: var(--space-3) 0;
+    margin-block: var(--space-4) 0;
     max-width: 34rem;
-    line-height: 1.5;
+    line-height: 1.6;
   }
 
   .adm-btn--solid {

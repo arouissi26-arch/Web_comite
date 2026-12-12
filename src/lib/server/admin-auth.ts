@@ -338,14 +338,79 @@ export function originAllowed(request: Request, expectedOriginParam?: string): b
    * formulario que escribe en la base no puede aceptarse sin comprobar de
    * dónde viene.
    */
-  const expected = expectedOriginParam ?? expectedOrigin();
-  if (!expected) return false;
-
   const origin = request.headers.get('origin');
-  if (origin) return origin === expected;
-
   const referer = request.headers.get('referer');
-  if (referer) return referer.startsWith(`${expected}/`) || referer === expected;
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════
+   * EL ORIGEN REAL DE LA PETICIÓN MANDA SOBRE LA VARIABLE DE ENTORNO
+   * ═══════════════════════════════════════════════════════════════════════
+   *
+   * QUÉ PASABA, Y POR QUÉ DEJABA EL PANEL INSERVIBLE
+   *
+   * `SITE_URL` es una variable que alguien escribe a mano en Vercel. Cuando no
+   * coincide EXACTAMENTE con el dominio por el que estás entrando, TODOS los
+   * formularios del panel responden 403. Y el mensaje no dice nada: el
+   * formulario se repinta y parece que «no funciona».
+   *
+   * Casos reales:
+   *   · SITE_URL=https://cefa.cat pero entras por la URL de Vercel
+   *     (web-comite.vercel.app, o la de preview) → 403 en todo.
+   *   · SITE_URL mal escrita (mayúsculas, http, barra) → 403 en todo.
+   *   · SITE_URL sin configurar en un sitio sin VERCEL_URL → 403 en todo.
+   *
+   * Es exactamente el fallo que el usuario vio como «no funciona» al crear su
+   * cuenta: el botón hacía POST, el servidor lo rechazaba por Origin y la
+   * página volvía con un error genérico.
+   *
+   * LA COMPROBACIÓN CORRECTA
+   * Lo que protege de un CSRF no es «que coincida con una variable», es que la
+   * petición venga DEL MISMO SITIO que sirvió la página. La forma robusta y
+   * estándar de comprobarlo: comparar el `Origin` con el anfitrión de la propia
+   * petición (`Host`), que es el dominio real por el que ha llegado. Una página
+   * de otro sitio manda SU origen, no el nuestro, así que sigue rechazada.
+   *
+   * Se aceptan las dos cosas:
+   *   1. El origen real de esta petición (`Host`). Esto SIEMPRE es correcto.
+   *   2. El sitio configurado (`SITE_URL` y compañía), por si hay un proxy o un
+   *      dominio antiguo que aún debe valer.
+   *
+   * Si no hay `Host` (no debería pasar en un navegador), se cae al sitio
+   * configurado y, si tampoco lo hay, se rechaza: fail closed.
+   */
+  const hostsAceptados = new Set<string>();
+
+  const host = request.headers.get('host');
+  if (host) {
+    /*
+     * SE ACEPTAN LOS DOS ESQUEMAS PARA EL MISMO ANFITRIÓN.
+     *
+     * Lo que identifica al sitio es el ANFITRIÓN (`Host`), que el navegador
+     * pone solo y una web ajena no puede falsificar. El esquema (http/https)
+     * depende del proxy: detrás de uno, `x-forwarded-proto` puede faltar o
+     * venir mal, y en local se sirve por http. Aceptar los dos para el mismo
+     * anfitrión no abre nada —el origen sigue siendo el nuestro— y evita el
+     * 403 fantasma que dejaba el panel sin funcionar.
+     */
+    hostsAceptados.add(`https://${host}`);
+    hostsAceptados.add(`http://${host}`);
+  }
+
+  const configurado = expectedOriginParam ?? expectedOrigin();
+  if (configurado) hostsAceptados.add(configurado);
+
+  if (hostsAceptados.size === 0) return false;
+
+  if (origin) return hostsAceptados.has(origin);
+
+  if (referer) {
+    try {
+      const delReferer = new URL(referer).origin;
+      return hostsAceptados.has(delReferer);
+    } catch {
+      return false;
+    }
+  }
 
   return false;
 }
