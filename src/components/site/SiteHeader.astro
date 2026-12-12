@@ -3,7 +3,7 @@
  * SiteHeader.astro — cabecera persistente.
  *
  * Composición (misma en los dos anchos, cambia sólo la densidad):
- *   [01] wordmark «CCV» con LA ÚNICA banda de marcador de la cabecera + nombre
+ *   [01] wordmark «CEFA» con LA ÚNICA banda de marcador de la cabecera + nombre
  *   [02] a la derecha: sello compacto de estado (cuadrado, nunca píldora),
  *        conmutador de idioma y, en móvil, el botón de menú (≥44 px)
  *   [03] regla inferior de 2 px
@@ -82,8 +82,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
         /* LA ÚNICA banda de marcador de la cabecera: detrás de las siglas. Es un
           dato (el nombre oficial), no decoración. */
       }
-      <span class="brand__mark mark-plate">CCV</span>
-      <span class="brand__full">{SITE.name}</span>
+      <span class="brand__mark mark-plate">{SITE.shortName}</span>
+      <span class="brand__full">{locale === 'es' ? SITE.nameEs : SITE.name}</span>
     </a>
 
     <nav class="site-nav" aria-label={dict.nav.label}>
@@ -722,7 +722,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
      * DOS DEFECTOS DE LA CABECERA, ARREGLADOS A LA VEZ:
      *
      * 1. `1024px` era el punto de corte equivocado. Con la marca completa
-     *    («Comissió de Comunicació de Vagues», 209 px) + seis enlaces 01–06 +
+     *    («Comissió d'Estudiants FEDAC Amílcar») + seis enlaces 01–06 +
      *    sello + conmutador, a 1024 px la marca se comprimía a 0 px y el resto
      *    desbordaba (scrollWidth 1122 dentro de 1024). La navegación numerada
      *    entra a partir de 1200 px, con aire; por debajo, el menú de pantalla

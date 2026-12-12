@@ -1,4 +1,4 @@
-# Auditoría front-end · CCV
+# Auditoría front-end · CEFA
 
 Auditoría de calidad **visual, accesibilidad y rendimiento** sobre la web ya
 construida. No es un rediseño: se audita contra `DESIGN.md` (que manda sobre el
@@ -25,12 +25,12 @@ Verificado en **320 · 390 · 768 · 1024 · 1440** × **18 rutas** (ca y es) =
 **90 cargas**. Se mide `scrollWidth` del documento y, si desborda, se recorre
 cada elemento para identificar el culpable.
 
-| PRUEBA                        | VIEWPORT | ESTADO                                                                                | DEFECTO                                                                                              | CORRECCIÓN                                                                                                     | RESULTADO       |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------- |
-| Desborde del documento        | 320–1440 | 0 desbordes en 90 cargas                                                              | —                                                                                                    | —                                                                                                              | **PASS**        |
-| Solape en la cabecera         | 320      | `.brand` medía **9×22 px**; la banda «CCV» se pintaba DEBAJO del sello (se leía «CO») | `.brand` tenía `min-width: 0`: era el único que cedía cuando herramientas (267 px) + marca no cabían | `flex: none` + `min-inline-size: var(--tap)` → marca 44×44. El espacio lo cede el botón de menú (`@container`) | **FAIL → PASS** |
-| Cabecera comprimida           | 360–375  | Herramientas 269 + marca 44 + márgenes = 369 > ventana                                | Bloque comprimido a −7 px a 360                                                                      | Corte del texto del menú a **374 px** (no 340): por debajo sobran 110 px. Verificado 320→412                   | **FAIL → PASS** |
-| Palabras largas en castellano | 320      | Sin cortes ni desbordes en «convocatoria», «concentración», «Comunicación»            | —                                                                                                    | —                                                                                                              | **PASS**        |
+| PRUEBA                        | VIEWPORT | ESTADO                                                                                 | DEFECTO                                                                                              | CORRECCIÓN                                                                                                     | RESULTADO       |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------- |
+| Desborde del documento        | 320–1440 | 0 desbordes en 90 cargas                                                               | —                                                                                                    | —                                                                                                              | **PASS**        |
+| Solape en la cabecera         | 320      | `.brand` medía **9×22 px**; la banda «CEFA» se pintaba DEBAJO del sello (se leía «CO») | `.brand` tenía `min-width: 0`: era el único que cedía cuando herramientas (267 px) + marca no cabían | `flex: none` + `min-inline-size: var(--tap)` → marca 44×44. El espacio lo cede el botón de menú (`@container`) | **FAIL → PASS** |
+| Cabecera comprimida           | 360–375  | Herramientas 269 + marca 44 + márgenes = 369 > ventana                                 | Bloque comprimido a −7 px a 360                                                                      | Corte del texto del menú a **374 px** (no 340): por debajo sobran 110 px. Verificado 320→412                   | **FAIL → PASS** |
+| Palabras largas en castellano | 320      | Sin cortes ni desbordes en «convocatoria», «concentración», «Comunicación»             | —                                                                                                    | —                                                                                                              | **PASS**        |
 
 ## 2 · Tokens y sistema
 
@@ -166,12 +166,12 @@ commit `573dfcd` servido en un puerto aparte.
 
 ### 1 · La cabecera se comía la marca a 320 px
 
-|                   | Antes                                                                             | Después                           |
-| ----------------- | --------------------------------------------------------------------------------- | --------------------------------- |
-| `.brand`          | **9 × 22 px** (la banda CCV se salía y se pintaba debajo del sello: se leía «CO») | **44 × 44 px**                    |
-| Sello compacto    | 123 × **25** px                                                                   | 123 × **44** px                   |
-| Botón de menú     | 85 × 44 con la palabra                                                            | **44 × 44**, icono + `aria-label` |
-| Desborde / solape | Desborde 0 pero solape real                                                       | 0 desborde, 0 solape              |
+|                   | Antes                                                                              | Después                           |
+| ----------------- | ---------------------------------------------------------------------------------- | --------------------------------- |
+| `.brand`          | **9 × 22 px** (la banda CEFA se salía y se pintaba debajo del sello: se leía «CO») | **44 × 44 px**                    |
+| Sello compacto    | 123 × **25** px                                                                    | 123 × **44** px                   |
+| Botón de menú     | 85 × 44 con la palabra                                                             | **44 × 44**, icono + `aria-label` |
+| Desborde / solape | Desborde 0 pero solape real                                                        | 0 desborde, 0 solape              |
 
 - Archivo: `src/components/site/SiteHeader.astro`
 - Selector: `.brand` → `flex: none; min-inline-size: var(--tap); min-block-size: var(--tap)` (antes `min-width: 0`)

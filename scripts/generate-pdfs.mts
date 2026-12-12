@@ -17,7 +17,7 @@ import { join } from 'node:path';
 const CONTENT = 'src/content/comunicats';
 const OUT = 'public/pdf';
 
-/** Número de fila: `ccv-2027-001` → `CCV-2027-001`. */
+/** Número de fila: `cefa-2027-001` → `CEFA-2027-001`. */
 function displayName(file: string): string {
   return file.replace(/\.md$/, '').toUpperCase();
 }

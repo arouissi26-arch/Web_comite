@@ -12,8 +12,8 @@
  */
 export const ca = {
   meta: {
-    siteName: 'CCV · Comissió de Comunicació de Vagues',
-    shortName: 'CCV',
+    siteName: "CEFA · Comissió d'Estudiants FEDAC Amílcar",
+    shortName: 'CEFA',
     tagline: 'Enllaç informatiu sobre convocatòries de vaga estudiantil',
     description:
       'Informació clara, veraç i actualitzada sobre les convocatòries de vaga estudiantil i els procediments del centre per exercir aquest dret.',
@@ -162,7 +162,7 @@ export const ca = {
     version: 'Versió',
     published: 'Publicat',
     updated: 'Actualitzat',
-    printTitle: 'Comunicat de la Comissió de Comunicació de Vagues',
+    printTitle: "Comunicat de la Comissió d'Estudiants FEDAC Amílcar",
     backToIndex: 'Torna a l’índex de comunicats',
     noStatements: 'Encara no s’ha publicat cap comunicat.',
     relatedStrike: 'Convocatòria associada',
@@ -279,7 +279,7 @@ export const ca = {
       'Un correu quan es publiqui una convocatòria o un comunicat nou. No hi ha periodicitat fixa: si no passa res, no reps res.',
     email: 'Correu electrònic',
     submit: 'Vull rebre els avisos',
-    consent: 'Accepto rebre correus de la CCV. Puc donar-me de baixa en qualsevol moment.',
+    consent: 'Accepto rebre correus de la CEFA. Puc donar-me de baixa en qualsevol moment.',
     doubleOptIn:
       'T’enviarem un correu de confirmació: fins que no el responguis, no rebràs cap avís.',
     ageNoticeTitle: 'Si tens menys de 14 anys',
@@ -305,7 +305,7 @@ export const ca = {
   about: {
     title: 'Qui som',
     intro:
-      'La Comissió de Comunicació de Vagues és un grup de sis estudiants del centre que fa d’enllaç informatiu entre les organitzacions que convoquen vagues i la resta de l’alumnat.',
+      'La Comissió d’Estudiants FEDAC Amílcar és un grup de sis estudiants del centre que fa d’enllaç informatiu entre les organitzacions que convoquen vagues i la resta de l’alumnat.',
     membersLabel: 'Membres',
     membersHidden:
       'La llista de membres no es publica mentre no hi hagi autorització de les famílies. És una decisió deliberada: són menors.',
@@ -338,7 +338,7 @@ export const ca = {
 
   footer: {
     disclaimer:
-      "La CCV és una comissió informativa d'estudiants. No és un sindicat ni una organització política i no convoca vagues.",
+      "La CEFA és una comissió informativa d'estudiants. No és un sindicat ni una organització política i no convoca vagues.",
     legal: 'Avís legal',
     privacy: 'Privacitat',
     accessibility: 'Accessibilitat',

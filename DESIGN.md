@@ -1,4 +1,4 @@
-# DESIGN.md — Contrato visual de la CCV
+# DESIGN.md — Contrato visual de la CEFA
 
 > **Este documento es un contrato, no una guía de inspiración.**
 > Si un componente contradice este archivo, el componente está mal.
@@ -12,9 +12,9 @@
 
 ---
 
-## 1. Qué es la CCV (y qué no)
+## 1. Qué es la CEFA (y qué no)
 
-La **Comissió de Comunicació de Vagues** es un grupo de seis estudiantes de un
+La **Comissió d'Estudiants FEDAC Amílcar** es un grupo de seis estudiantes de un
 instituto de secundaria de Barcelona. Hace de **enlace informativo** entre las
 organizaciones que convocan huelgas estudiantiles (normalmente el Sindicat
 d'Estudiants) y el resto del alumnado, y de **mediador** con la dirección del
@@ -101,7 +101,7 @@ verificadas, reconocer incertidumbre («pendiente de confirmar»).
 - Fechas: `11 de març de 2027` (texto) y `11/03/2027` (tabular). Siempre `tabular-nums`.
 - Horas: `08:00` (24 h).
 - Miembros: `Nom + inicial del cognom — curs` → `Daniel M. — B1`. Sin fotos, sin redes personales.
-- Comunicados: numerados correlativamente `CCV-2027-001`. **No se editan en silencio**: cada corrección aparece en el registro de cambios.
+- Comunicados: numerados correlativamente `CEFA-2027-001`. **No se editan en silencio**: cada corrección aparece en el registro de cambios.
 - La comisión nunca habla en nombre de las organizaciones convocantes: `Convoca: Sindicat d'Estudiants dels Països Catalans`.
 
 ---
@@ -467,7 +467,7 @@ como máximo cada segundo y **no** usa `requestAnimationFrame` continuo.
 | 21  | El menú móvil **no era de pantalla completa**: medía 618 px en una ventana de 900 y asomaba el backdrop negro                                           | La hoja del navegador da a `<dialog>` `height: fit-content` y `margin: auto`; `inset: 0` no las anula                                                             | `<dialog>` a pantalla completa fija `block-size: 100dvh` + `margin: 0` explícitos. `inset` solo no basta                                                                                                              |
 | 22  | Con el menú abierto, el foco se perdía en `BODY` entre el último enlace y el primero                                                                    | El `Tab` del último elemento se iba al documento antes de envolver; `<dialog>` no cierra el ciclo en Chromium                                                     | Trampa de foco explícita en `keydown` (primero ⇄ último) además del `showModal()`. Se comprueba tabulando 12 veces                                                                                                    |
 | 23  | La cabecera se comprimía: la marca a 0 px y los seis enlaces desbordando entre 1024 y 1200                                                              | Punto de corte de la navegación en 1024 sin contar marca completa + sello + conmutador; contenedor limitado a `--grid-max`                                        | La navegación numerada entra en **1200**; la cabecera usa todo el ancho disponible; por debajo, menú de pantalla completa (mejor que una barra de dos líneas)                                                         |
-| 24  | El último comunicado partía su referencia en tres líneas: «CCV- » / «2027- » / «003»                                                                    | `--step-5` en una columna de 20rem y el guion es un punto de salto válido                                                                                         | La referencia oficial es **un dato indivisible**: `white-space: nowrap` y tamaño derivado de la **columna** (`cqi` con `container-type: inline-size` en el hueco del número, no en la ventana)                        |
+| 24  | El último comunicado partía su referencia en tres líneas: «CEFA- » / «2027- » / «003»                                                                   | `--step-5` en una columna de 20rem y el guion es un punto de salto válido                                                                                         | La referencia oficial es **un dato indivisible**: `white-space: nowrap` y tamaño derivado de la **columna** (`cqi` con `container-type: inline-size` en el hueco del número, no en la ventana)                        |
 | 25  | El sitemap declaraba `/es/calendari/` (no existe) y la canonical de cada comunicado apuntaba al índice de la sección                                    | El sitemap construía las alternates por convención (`/ca` + resto) y `PageLayout` derivaba la ruta del `routeKey`, no del documento                               | El sitemap se genera leyendo el **HTML real** (canonical + `rel=alternate`) y falla si falta una alternate o no existe en `dist/`. Las páginas de detalle pasan `path` y `altPath` explícitos                         |
 | 26  | Todas las `canonical` llevaban **doble barra**: `https://…//ca/calendari/`                                                                              | `Astro.site` ya termina en `/` y el código concatenaba otra                                                                                                       | Las URLs absolutas se construyen con `new URL(ruta, Astro.site)`, nunca con plantillas de texto                                                                                                                       |
 | 27  | El filtro del calendario (`?f=passades`) enseñaba **siempre lo mismo**                                                                                  | Un sitio estático se genera una vez: `Astro.url.searchParams` vale vacío en el build                                                                              | Filtro sin servidor: dos secciones reales (`#properes`, `#passades`) + anclas; JS sólo realza (oculta la otra). Sin JS se ven las dos, que es más útil que ver una vacía                                              |

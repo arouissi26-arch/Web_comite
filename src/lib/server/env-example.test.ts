@@ -113,6 +113,23 @@ describe('.env.example coincide con lo que el código lee', () => {
     }
   });
 
+  it('ya no queda ninguna variable con el nombre viejo (CCV)', () => {
+    /* El cambio de nombre a CEFA está hecho en el código; esto impide que una
+       variable `CCV_*` reaparezca por copiar y pegar. Las que el código sigue
+       aceptando lo hacen como respaldo interno, no como nombre documentado. */
+    const texto = readFileSync('.env.example', 'utf8');
+    const viejas = [...texto.matchAll(/^CCV_[A-Z0-9_]+/gm)].map((m) => m[0]);
+    expect(viejas, 'quedan variables con el nombre viejo en .env.example').toEqual([]);
+  });
+
+  it('documenta las dos variables de correo y el dominio nuevo', () => {
+    const d = declaradas();
+    expect(d, 'falta CEFA_CONTACT_INBOX_EMAIL').toContain('CEFA_CONTACT_INBOX_EMAIL');
+    expect(d, 'falta PUBLIC_CEFA_EMAIL').toContain('PUBLIC_CEFA_EMAIL');
+    const texto = readFileSync('.env.example', 'utf8');
+    expect(texto).toContain('https://cefa.cat');
+  });
+
   it('las 6 que estaban mal ya no están', () => {
     const texto = readFileSync('.env.example', 'utf8');
     for (const mala of [

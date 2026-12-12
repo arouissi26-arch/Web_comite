@@ -163,9 +163,9 @@ export function nextVaga(vagues: VagaEntry[], now: Date): VagaEntry | null {
   );
 }
 
-/** Número oficial formateado: 3 → CCV-2027-003 */
+/** Número oficial formateado: 3 → CEFA-2027-003 */
 export function statementRef(year: number, number: number): string {
-  return `CCV-${year}-${String(number).padStart(3, '0')}`;
+  return `CEFA-${year}-${String(number).padStart(3, '0')}`;
 }
 
 /** Enlace interno al detalle de un comunicado. */
@@ -194,7 +194,7 @@ export interface ChangeEntry {
   /** Fecha del cambio, en ISO con desfase. */
   readonly at: string;
   readonly kind: 'statement' | 'strike';
-  /** Referencia legible: CCV-2027-003 o «Convocatòria 2027-03-11». */
+  /** Referencia legible: CEFA-2027-003 o «Convocatòria 2027-03-11». */
   readonly doc: string;
   readonly href: string;
   readonly version?: number;

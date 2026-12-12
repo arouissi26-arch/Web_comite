@@ -328,7 +328,7 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
   const commit = await commitFiles(
     github,
     files,
-    `comunicat CCV-${year}-${String(number).padStart(3, '0')}: ${String(draft['title_ca'] ?? '')}`,
+    `comunicat CEFA-${year}-${String(number).padStart(3, '0')}: ${String(draft['title_ca'] ?? '')}`,
     expected,
   );
 

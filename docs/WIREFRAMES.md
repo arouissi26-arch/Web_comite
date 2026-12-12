@@ -1,4 +1,4 @@
-# WIREFRAMES — CCV · v1
+# WIREFRAMES — CEFA · v1
 
 Anotaciones reales, no ideales: las alturas y los anchos salen de
 `tokens.css` (`--hero-num`, `--grid-*`) y de las capturas a 390 / 1440.
@@ -14,7 +14,7 @@ Gutter 16/24/24 · margen 16/32/48 · máx 1360 · breakpoints 768/1024/1440.
 
 ```
 ┌───────────────────────────────────────────┐
-│ CCV  CCV                       [ES] [≡]   │ ← barra fija (sticky, 60 px)
+│ CEFA  CEFA                       [ES] [≡]   │ ← barra fija (sticky, 60 px)
 ├───────────────────────────────────────────┤ ← regla 2 px
 │                                           │
 │ ▪ CONVOCADA                               │ ← sello 20 px, tinta llena
@@ -60,9 +60,9 @@ Gutter 16/24/24 · margen 16/32/48 · máx 1360 · breakpoints 768/1024/1440.
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │
 ├───────────────────────────────────────────┤
 │ 04  Comunicats                            │
-│ Comunicat CCV-2027-003  ▪ CONVOCADA       │ ← no tarjetas: filas con
+│ Comunicat CEFA-2027-003  ▪ CONVOCADA       │ ← no tarjetas: filas con
 │ ────────────────────────────────────────  │   reglas y distinta forma
-│ Comunicat CCV-2027-002  ○ FINALITZADA     │   según estado
+│ Comunicat CEFA-2027-002  ○ FINALITZADA     │   según estado
 │ ────────────────────────────────────────  │
 ├───────────────────────────────────────────┤
 │ Rep els comunicats                        │ ← SECCIÓN CORTA a propósito
@@ -86,7 +86,7 @@ suscripción 48 px. Ninguna sección repite el aire de la anterior.
 │ ███ AVISO: vaga el 9 de desembre ███████  │ ← BANNER GLOBAL de urgencia
 │ ███ 08:00 · menys de 48 h ███████████████ │   (tinta `--alert` estática,
 ├───────────────────────────────────────────┤    primera, antes de la barra)
-│ CCV  CCV                       [ES] [≡]   │
+│ CEFA  CEFA                       [ES] [≡]   │
 ├═══════════════════════════════════════════┤
 │ ███ SUPERFICIE --alert ██████████████████ │ ← el hero ENTERO se invierte:
 │ █                                       █ │   fondo --alert, texto --on-alert
@@ -121,7 +121,7 @@ Cuando el estado deja de ser urgente, el rojo desaparece sin cambiar el CSS
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ CCV CCV          01 Inici 02 Calendari 03 Comunicats 04 Mapa 05 Xat 06 Cont │ ← sticky 64 px
+│ CEFA CEFA          01 Inici 02 Calendari 03 Comunicats 04 Mapa 05 Xat 06 Cont │ ← sticky 64 px
 ├══════════════════════════════════════════════════════════════════════════════┤
 │  ← 48 px →              (12 col · gutter 24 · máx 1360)          ← 48 px →   │
 │                                                                              │
@@ -157,7 +157,7 @@ Cuando el estado deja de ser urgente, el rojo desaparece sin cambiar el CSS
 
 ```
 ┌───────────────────────────────────────────┐
-│ CCV  CCV                       [ES] [≡]   │
+│ CEFA  CEFA                       [ES] [≡]   │
 ├═══════════════════════════════════════════┤
 │ 02                                        │ ← número de sección 01–06
 │ Calendari de vagues                       │ ← ui-h1, wdth 70
@@ -198,10 +198,10 @@ Estados distinguibles **sin color**: relleno (convocada), discontinuo
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ CCV CCV         01 Inici 02 Calendari 03 Comunicats 04 Mapa …   [ES]         │
+│ CEFA CEFA         01 Inici 02 Calendari 03 Comunicats 04 Mapa …   [ES]         │
 ├══════════════════════════════════════════════════════════════════════════════┤
 │          ┌───────────── cols 3-9 (medida 62ch) ─────────────┐    ┌─ 10-12 ┐  │
-│          │ COMUNICAT 03 · CCV-2027-003                     │    │ FICHA   │  │
+│          │ COMUNICAT 03 · CEFA-2027-003                     │    │ FICHA   │  │
 │          │ ──────────────────────────────────────────────  │    │ Publicat│  │
 │          │ Sobre la convocatòria del 11 de març            │    │ 07/12/26│  │
 │          │ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  │    │ ─────── │  │
@@ -261,7 +261,7 @@ El mapa nunca es decoración ni hero: es contenido externo bajo demanda.
 
 ```
 ┌───────────────────────────────────────────┐
-│ CCV  CCV                       [ES] [≡]   │
+│ CEFA  CEFA                       [ES] [≡]   │
 ├═══════════════════════════════════════════┤
 │ 05 · Xat informatiu                       │
 │ ┌───────────────────────────────────────┐ │
@@ -318,7 +318,7 @@ en el pie.
 │                                           │
 │ (empuja al fondo)                         │
 │ [ CA · ES ]                               │ ← conmutador 44 px
-│ La CCV és una comissió informativa…       │ ← disclaimer legal, 12 px
+│ La CEFA és una comissió informativa…       │ ← disclaimer legal, 12 px
 └═══════════════════════════════════════════┘
 ```
 

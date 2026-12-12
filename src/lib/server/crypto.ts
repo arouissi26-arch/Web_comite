@@ -1,5 +1,5 @@
 /**
- * src/lib/server/crypto.ts — primitivas criptográficas de la CCV.
+ * src/lib/server/crypto.ts — primitivas criptográficas de la CEFA.
  *
  * Todo lo delicado del backend pasa por aquí: tokens de confirmación, enlaces
  * de baja reconstruibles, firmas de sesión y previsualización, callbacks de

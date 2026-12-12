@@ -30,7 +30,7 @@ const ENTRIES = [
     sourceId: 'comunicats/ccv-2027-001',
     kind: 'comunicat',
     lang: 'ca',
-    title: 'CCV-2027-001 · Primera nota',
+    title: 'CEFA-2027-001 · Primera nota',
     text: 'La comissió ha tingut coneixement d una aturada anunciada per a l 11 de març del 2027.',
   },
   {
@@ -136,5 +136,21 @@ describe('el índice real del repositorio', () => {
 
   it('ninguna entrada es gigante', () => {
     for (const entry of index) expect(entry.text.length).toBeLessThanOrEqual(901);
+  });
+
+  /*
+   * REGRESIÓN del bug encontrado al cambiar el nombre: `year: 2027` en el
+   * frontmatter es un NÚMERO para YAML, y el conversor solo aceptaba strings.
+   * El año se perdía en silencio y las etiquetas salían «CEFA--001», con dos
+   * guiones y sin año. Un título así se indexa mal y nadie lo ve hasta que
+   * alguien busca por número.
+   */
+  it('las etiquetas de comunicado llevan el año (sin doble guion)', () => {
+    const titulos = index.filter((e) => e.kind === 'comunicat').map((e) => e.title);
+    expect(titulos.length).toBeGreaterThan(0);
+    for (const t of titulos) {
+      expect(t, `etiqueta mal formada: ${t}`).toMatch(/^CEFA-\d{4}-\d{3} · /);
+      expect(t, `doble guion en: ${t}`).not.toContain('--');
+    }
   });
 });

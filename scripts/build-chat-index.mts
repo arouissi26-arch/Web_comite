@@ -73,7 +73,14 @@ export function clamp(text: string, max = MAX_CHARS): string {
   return `${text.slice(0, cut > 0 ? cut : max)}…`;
 }
 
-const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+/*
+ * YAML NO respeta comillas implícitas: `year: 2027` llega como NÚMERO, no como
+ * texto. La versión anterior solo aceptaba strings y descartaba los números,
+ * así que el año desaparecía en silencio y las etiquetas salían «CEFA--001»
+ * (con dos guiones). Se aceptan ambos tipos; un booleano o null sigue vacío.
+ */
+const str = (v: unknown): string =>
+  typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
 const translated = (v: unknown): { ca: string; es?: string } => {
   if (typeof v === 'object' && v !== null) {
     const o = v as Record<string, unknown>;
@@ -163,7 +170,7 @@ export function buildIndex(): ChatEntry[] {
     const raw = readFileSync(join(CONTENT_DIR, 'comunicats', file), 'utf8');
     const { data, body } = splitFrontmatter(raw);
     const title = translated(data['title']);
-    const label = `CCV-${str(data['year'])}-${String(Number(data['number'] ?? 0)).padStart(3, '0')}`;
+    const label = `CEFA-${str(data['year'])}-${String(Number(data['number'] ?? 0)).padStart(3, '0')}`;
     const bodyText = plainText(body);
     const slug = file.replace(/\.mdx?$/, '');
 

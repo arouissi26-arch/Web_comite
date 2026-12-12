@@ -6,7 +6,7 @@
  * despliegue, y cada uno tiene un valor por defecto SEGURO.
  *
  * VARIABLES DE ENTORNO (todas opcionales; el sitio funciona sin ellas)
- *   PUBLIC_CCV_EMAIL        Correo genérico de la comisión. Si falta, la web
+ *   PUBLIC_CEFA_EMAIL       Correo genérico de la comisión. Si falta, la web
  *                           muestra el aviso de «pendent de configurar» en vez
  *                           de inventar una dirección que nadie leería.
  *   PUBLIC_SHOW_MEMBERS     "true" publica la lista de miembros. Por defecto NO:
@@ -39,11 +39,20 @@ export const SITE_URL = (import.meta.env.PUBLIC_SITE_URL as string | undefined)?
   '',
 );
 
+/*
+ * IDENTIDAD DEL SITIO. Fuente única: si hay que cambiar el nombre, se cambia
+ * aquí y no en veinte archivos.
+ *
+ * CEFA = Comissió d'Estudiants FEDAC Amílcar. Son las siglas del centro
+ * (FEDAC Amílcar), pero el nombre completo de la comisión las desambigua: la
+ * comisión no es el colegio.
+ */
 export const SITE = {
-  name: 'Comissió de Comunicació de Vagues',
-  shortName: 'CCV',
-  institute: 'Institut de Secundària de Barcelona',
-  url: SITE_URL ?? 'https://ccv.example.org',
+  name: "Comissió d'Estudiants FEDAC Amílcar",
+  nameEs: 'Comisión de Estudiantes FEDAC Amílcar',
+  shortName: 'CEFA',
+  institute: 'FEDAC Amílcar',
+  url: SITE_URL ?? 'https://cefa.cat',
   repo: 'https://github.com/arouissi26-arch/Web_comite',
 } as const;
 
@@ -52,7 +61,18 @@ export const SITE = {
  * muestran un aviso explícito de pendiente. Un correo falso es peor que ninguno
  * porque alguien escribiría y nadie respondería.
  */
-export const CONTACT_EMAIL = import.meta.env.PUBLIC_CCV_EMAIL as string | undefined;
+/*
+ * La variable pasó de `PUBLIC_CCV_EMAIL` a `PUBLIC_CEFA_EMAIL`. Se leen las
+ * dos, la nueva primero: un despliegue que ya tuviera la vieja sigue igual.
+ *
+ * Se lee en el BUILD (`import.meta.env`), así que cambiarla en Vercel obliga
+ * a un Redeploy. Un correo inventado sería peor que ninguno: si no hay,
+ * la web muestra «pendent de configurar» en vez de una dirección que nadie
+ * leería.
+ */
+export const CONTACT_EMAIL =
+  (import.meta.env.PUBLIC_CEFA_EMAIL as string | undefined) ||
+  (import.meta.env.PUBLIC_CCV_EMAIL as string | undefined);
 
 /**
  * Visibilidad de la lista de miembros. Por defecto OCULTA: son menores y sin

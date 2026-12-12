@@ -25,7 +25,7 @@ beforeEach(() => {
   db = createMemoryDb();
   process.env['BREVO_API_KEY'] = 'clave-de-prueba';
   process.env['BREVO_SENDER_EMAIL'] = 'avisos@example.org';
-  process.env['BREVO_SENDER_NAME'] = 'CCV';
+  process.env['BREVO_SENDER_NAME'] = 'CEFA';
   process.env['BREVO_DAILY_CAP'] = '3';
 });
 

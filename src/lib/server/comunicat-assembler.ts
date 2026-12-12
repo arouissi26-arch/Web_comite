@@ -126,10 +126,10 @@ export function nextNumber(existing: readonly ExistingComunicat[], year: number)
   return thisYear.length === 0 ? 1 : Math.max(...thisYear) + 1;
 }
 
-/** `3` → `CCV-2027-003`. Cero relleno a tres dígitos. */
+/** `3` → `CEFA-2027-003`. Cero relleno a tres dígitos. */
 export function formatNumber(year: number, number: number): string {
   if (!Number.isInteger(number) || number < 1) throw new RangeError('Número inválido.');
-  return `CCV-${year}-${String(number).padStart(3, '0')}`;
+  return `CEFA-${year}-${String(number).padStart(3, '0')}`;
 }
 
 /* ── Texto de campo con evidencia o «no consta» ──────────────────────────── */

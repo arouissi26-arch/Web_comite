@@ -1,4 +1,4 @@
-# Web de la CCV · Comissió de Comunicació de Vagues
+# Web de la CEFA · Comissió d'Estudiants FEDAC Amílcar
 
 Web informativa de la comisión de comunicación de huelgas de un instituto de
 secundaria de Barcelona. **No es un sindicato ni una organización política y no
@@ -79,7 +79,7 @@ Todas opcionales; el sitio funciona sin ninguna y **no inventa** lo que falta.
 
 | Variable                | Qué hace                                                                                                |
 | ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_CCV_EMAIL`      | Correo de la comisión. Sin ella, se muestra «pendent de configurar» en lugar de una dirección inventada |
+| `PUBLIC_CEFA_EMAIL`     | Correo de la comisión. Sin ella, se muestra «pendent de configurar» en lugar de una dirección inventada |
 | `PUBLIC_SHOW_MEMBERS`   | `true` publica la lista de miembros. Por defecto **no**: son menores                                    |
 | `ALLOW_EXAMPLES`        | `1` permite publicar datos `example: true` (sólo demos)                                                 |
 | `PUBLIC_SIMULATE_STATE` | ISO del «ahora» simulado. **Sólo dev/preview**: en producción se ignora                                 |
@@ -155,7 +155,7 @@ Qué cambia cuando se construye para Pages (y por qué):
 | `BASE_PATH`       | `/Web_comite`                 | Pages sirve el repo en un subdirectorio, no en la raíz                    |
 | `ALLOW_EXAMPLES`  | `1`                           | publica los datos ficticios; cada página avisa de que es una demostración |
 
-Sin esas variables el build es idéntico al del contrato (`ccv.example.org`, base
+Sin esas variables el build es idéntico al del contrato (`cefa.cat`, base
 `/`). En un dominio propio: `PUBLIC_SITE_URL=https://tudominio.cat npm run build`
 y `BASE_PATH` se deja vacío.
 

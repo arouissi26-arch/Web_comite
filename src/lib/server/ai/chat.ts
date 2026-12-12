@@ -42,12 +42,12 @@ export const MESSAGES = {
   },
   refused: {
     persuasion: {
-      ca: 'La CCV no dona opinions ni fa campanya: només informa del que publiquen les organitzacions convocants.',
-      es: 'La CCV no da opiniones ni hace campaña: solo informa de lo que publiquen las organizaciones convocantes.',
+      ca: 'La CEFA no dona opinions ni fa campanya: només informa del que publiquen les organitzacions convocants.',
+      es: 'La CEFA no da opiniones ni hace campaña: solo informa de lo que publiquen las organizaciones convocantes.',
     },
     legal: {
-      ca: 'Això és una consulta jurídica. La CCV no pot assessorar-te: consulta el procediment del centre o una persona adulta de confiança.',
-      es: 'Esto es una consulta jurídica. La CCV no puede asesorarte: consulta el procedimiento del centro o una persona adulta de confianza.',
+      ca: 'Això és una consulta jurídica. La CEFA no pot assessorar-te: consulta el procediment del centre o una persona adulta de confiança.',
+      es: 'Esto es una consulta jurídica. La CEFA no puede asesorarte: consulta el procedimiento del centro o una persona adulta de confianza.',
     },
     scope: {
       ca: 'Només puc respondre amb la informació publicada en aquesta web.',
@@ -90,7 +90,7 @@ export function breakerSuccess(): BreakerState {
 
 /* ── Prompt del sistema ──────────────────────────────────────────────────── */
 
-export const SYSTEM_PROMPT = `Ets l'assistent informatiu de la CCV (Comissió de Comunicació de Vagues), una comissió d'estudiants de secundària.
+export const SYSTEM_PROMPT = `Ets l'assistent informatiu de la CEFA (Comissió d'Estudiants FEDAC Amílcar), una comissió d'estudiants de secundària.
 
 Regles estrictes:
 - Només respons amb informació que aparegui al CONTEXT. Si no hi és, digues que no ho saps i indica on consultar-ho.

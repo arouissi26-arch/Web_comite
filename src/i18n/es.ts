@@ -12,8 +12,8 @@ import type { Dict } from './ca';
 
 export const es: Dict = {
   meta: {
-    siteName: 'CCV · Comisión de Comunicación de Huelgas',
-    shortName: 'CCV',
+    siteName: 'CEFA · Comisión de Estudiantes FEDAC Amílcar',
+    shortName: 'CEFA',
     tagline: 'Enlace informativo sobre convocatorias de huelga estudiantil',
     description:
       'Información clara, veraz y actualizada sobre las convocatorias de huelga estudiantil y los procedimientos del centro para ejercer este derecho.',
@@ -161,7 +161,7 @@ export const es: Dict = {
     version: 'Versión',
     published: 'Publicado',
     updated: 'Actualizado',
-    printTitle: 'Comunicado de la Comisión de Comunicación de Huelgas',
+    printTitle: 'Comunicado de la Comisión de Estudiantes FEDAC Amílcar',
     backToIndex: 'Volver al índice de comunicados',
     noStatements: 'Todavía no se ha publicado ningún comunicado.',
     relatedStrike: 'Convocatoria asociada',
@@ -277,7 +277,7 @@ export const es: Dict = {
       'Un correo cuando se publique una convocatoria o un comunicado nuevo. No hay periodicidad fija: si no pasa nada, no recibes nada.',
     email: 'Correo electrónico',
     submit: 'Quiero recibir los avisos',
-    consent: 'Acepto recibir correos de la CCV. Puedo darme de baja en cualquier momento.',
+    consent: 'Acepto recibir correos de la CEFA. Puedo darme de baja en cualquier momento.',
     doubleOptIn:
       'Te enviaremos un correo de confirmación: hasta que no lo respondas, no recibirás ningún aviso.',
     ageNoticeTitle: 'Si tienes menos de 14 años',
@@ -303,7 +303,7 @@ export const es: Dict = {
   about: {
     title: 'Quiénes somos',
     intro:
-      'La Comisión de Comunicación de Huelgas es un grupo de seis estudiantes del centro que hace de enlace informativo entre las organizaciones que convocan huelgas y el resto del alumnado.',
+      'La Comisión de Estudiantes FEDAC Amílcar es un grupo de seis estudiantes del centro que hace de enlace informativo entre las organizaciones que convocan huelgas y el resto del alumnado.',
     membersLabel: 'Miembros',
     membersHidden:
       'La lista de miembros no se publica mientras no haya autorización de las familias. Es una decisión deliberada: son menores.',
@@ -336,7 +336,7 @@ export const es: Dict = {
 
   footer: {
     disclaimer:
-      'La CCV es una comisión informativa de estudiantes. No es un sindicato ni una organización política y no convoca huelgas.',
+      'La CEFA es una comisión informativa de estudiantes. No es un sindicato ni una organización política y no convoca huelgas.',
     legal: 'Aviso legal',
     privacy: 'Privacidad',
     accessibility: 'Accesibilidad',

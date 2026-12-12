@@ -63,7 +63,7 @@ const INTENTS: Intent[] = [
   {
     test: /(qui|qui sou|comissi|membre|institut)/i,
     reply: () =>
-      `La CCV és una comissió informativa de sis estudiants del centre. No és un sindicat ni una organització política i no convoca vagues.`,
+      `La CEFA és una comissió informativa de sis estudiants del centre. No és un sindicat ni una organització política i no convoca vagues.`,
   },
 ];
 
