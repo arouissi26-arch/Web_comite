@@ -6,7 +6,7 @@
  * tests de abajo habrían tardado un segundo en encontrarlo; revisar el código,
  * una tarde.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
 import {
   createSession,
   hashPassword,
@@ -224,5 +224,46 @@ describe('origin', () => {
 
   it('sin sitio configurado, rechaza todo (falla cerrado)', () => {
     expect(originAllowed(req({ origin: 'https://ccv.example.org' }), '')).toBe(false);
+  });
+});
+
+describe('origin: el caso que bloqueaba el panel entero', () => {
+  /*
+   * Los tests de arriba pasan el origen esperado A MANO, así que nunca
+   * probaron lo que pasa cuando se resuelve desde el entorno — que es como
+   * funciona en producción. Ahí estaba el bloqueo.
+   */
+  const req = (headers: Record<string, string>): Request =>
+    new Request('https://web-comite-x.vercel.app/api/admin/approve', { method: 'POST', headers });
+
+  const GUARDAR = { ...process.env };
+  afterEach(() => {
+    process.env = { ...GUARDAR };
+  });
+
+  it('sin SITE_URL pero con la URL de Vercel, un envío del panel PASA', () => {
+    /*
+     * Antes: el origen esperado era `''`, así que esta misma petición (un
+     * navegador legítimo en el panel) devolvía false → 403 → «el botón no
+     * hace nada». Vercel pone VERCEL_URL sola; con ella basta para arrancar.
+     */
+    delete process.env['SITE_URL'];
+    delete process.env['PUBLIC_SITE_URL'];
+    process.env['VERCEL_URL'] = 'web-comite-x.vercel.app';
+
+    expect(originAllowed(req({ origin: 'https://web-comite-x.vercel.app' }))).toBe(true);
+  });
+
+  it('SITE_URL vacía ya no anula la comprobación', () => {
+    process.env['SITE_URL'] = '';
+    process.env['PUBLIC_SITE_URL'] = 'https://buena.vercel.app';
+    expect(originAllowed(req({ origin: 'https://buena.vercel.app' }))).toBe(true);
+  });
+
+  it('sin ningún origen configurado sigue RECHAZANDO (fail closed)', () => {
+    delete process.env['SITE_URL'];
+    delete process.env['PUBLIC_SITE_URL'];
+    delete process.env['VERCEL_URL'];
+    expect(originAllowed(req({ origin: 'https://cualquiera.example' }))).toBe(false);
   });
 });

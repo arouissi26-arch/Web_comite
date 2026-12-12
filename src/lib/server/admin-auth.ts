@@ -16,6 +16,7 @@
 import { randomBytes, scrypt, timingSafeEqual, createHmac } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Db } from './db';
+import { expectedOrigin } from './site-url';
 
 const scryptAsync = promisify(scrypt) as (
   password: string,
@@ -302,8 +303,26 @@ export async function verifyCsrf(db: Db, sessionValue: string, token: string): P
  * RECHAZA: es lo que hacen los navegadores en una petición legítima, así que
  * su ausencia indica que no viene de un navegador.
  */
-export function originAllowed(request: Request, expectedOrigin?: string): boolean {
-  const expected = expectedOrigin ?? process.env['SITE_URL'] ?? '';
+export function originAllowed(request: Request, expectedOriginParam?: string): boolean {
+  /*
+   * DE DÓNDE SALE EL ORIGEN ESPERADO.
+   *
+   * Antes: `process.env['SITE_URL'] ?? ''`. Con `SITE_URL` sin configurar
+   * devolvía `''`, y entonces esta función devolvía `false` SIEMPRE: todos los
+   * formularios del panel respondían 403 sin decir por qué. Es el fallo más
+   * difícil de diagnosticar de todo el proyecto, porque el formulario está
+   * bien, la sesión está bien y el error no explica nada.
+   *
+   * `siteUrl()` prueba SITE_URL, PUBLIC_SITE_URL y la URL real de Vercel
+   * (`VERCEL_URL`), en ese orden, y normaliza el valor. Si Vercel ha puesto
+   * `VERCEL_URL`, el panel funciona aunque el administrador no haya
+   * configurado nada.
+   *
+   * Si aun así no hay ningún origen usable, se RECHAZA (fail closed): un
+   * formulario que escribe en la base no puede aceptarse sin comprobar de
+   * dónde viene.
+   */
+  const expected = expectedOriginParam ?? expectedOrigin();
   if (!expected) return false;
 
   const origin = request.headers.get('origin');

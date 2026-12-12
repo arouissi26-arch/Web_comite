@@ -21,6 +21,7 @@ import { originAllowed } from '../../../lib/server/admin-auth';
 import { createLoginToken, findActiveMemberByEmail } from '../../../lib/server/members';
 import { consume } from '../../../lib/server/rate-limit';
 import { sendEmail } from '../../../lib/server/email';
+import { absoluteUrl } from '../../../lib/server/site-url';
 
 export const prerender = false;
 
@@ -82,8 +83,26 @@ export const POST: APIRoute = async ({ request }) => {
   if (!member) return json(SAME_ANSWER);
 
   const token = await createLoginToken(db, member.id);
-  const site = (process.env['SITE_URL'] ?? '').replace(/\/+$/, '');
-  const link = `${site}/api/admin/enter?t=${encodeURIComponent(token)}`;
+  /*
+   * EL ENLACE TIENE QUE APUNTAR A ESTA WEB.
+   *
+   * Antes: `process.env['SITE_URL'] ?? ''`. Sin la variable, el enlace salía
+   * como `/api/admin/enter?t=…` — una ruta relativa dentro de un CORREO, que
+   * no lleva a ninguna parte. El miembro pulsaba y no pasaba nada.
+   *
+   * `absoluteUrl()` resuelve la dirección (SITE_URL → PUBLIC_SITE_URL →
+   * VERCEL_URL) y devuelve `null` si no hay ninguna usable. En ese caso se
+   * aborta con un error claro en vez de mandar un enlace roto: el correo se
+   * gasta y el miembro se queda fuera sin saber por qué.
+   */
+  const link = absoluteUrl(`/api/admin/enter?t=${encodeURIComponent(token)}`);
+  if (!link) {
+    console.error(
+      '[request-link] No hay URL pública del sitio (SITE_URL / PUBLIC_SITE_URL). ' +
+        'No se puede construir el enlace de acceso. Configúrala en Vercel.',
+    );
+    return json({ ok: true, message: 'sent_if_member', delivery: 'failed' });
+  }
 
   /*
    * Un fallo de correo NO se revela: sería una forma de saber si el correo
