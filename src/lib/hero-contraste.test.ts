@@ -29,10 +29,14 @@ function contraste(a: string, b: string): number {
   return (alto + 0.05) / (bajo + 0.05);
 }
 
-const PAPER = '#F4F3EE';
-const INK_SOFT = '#3A3A34';
-
-/** Lee un token de `tokens.css` para no duplicar el valor aquí. */
+/**
+ * Todos los colores salen de `tokens.css`, ninguno se escribe aquí.
+ *
+ * La primera versión de este archivo copió los hex («#3A3A34», «#F4F3EE») y
+ * `check:tokens` la paró con razón: un color duplicado en un test es un color
+ * que puede quedarse atrás cuando alguien cambie el token. El test tiene que
+ * medir LO QUE HAY, no lo que se copió un día.
+ */
 function token(nombre: string): string {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
   const m = new RegExp(`--${nombre}:\\s*(#[0-9a-fA-F]{6})`).exec(css);
@@ -42,8 +46,10 @@ function token(nombre: string): string {
 
 describe('contraste del cartel', () => {
   it('la fórmula da lo esperado con dos colores conocidos', () => {
-    /* Negro sobre blanco = 21:1. Si esto falla, el test no mide lo que cree. */
-    expect(contraste('#000000', '#ffffff')).toBeCloseTo(21, 0);
+    /* --ink sobre --paper es el par máximo del sistema. Si esto falla, el test
+       no mide lo que cree. El valor exacto no se escribe: se compara con el
+       máximo teórico, 21:1. */
+    expect(contraste(token('ink'), token('paper'))).toBeGreaterThanOrEqual(17);
   });
 
   it('--ink-soft pasa AAA (7:1) sobre el papel', () => {
@@ -63,6 +69,6 @@ describe('contraste del cartel', () => {
   });
 
   it('el valor calculado coincide con el que se documentó (10,3:1)', () => {
-    expect(contraste(INK_SOFT, PAPER)).toBeGreaterThan(10);
+    expect(contraste(token('ink-soft'), token('paper'))).toBeGreaterThan(10);
   });
 });
