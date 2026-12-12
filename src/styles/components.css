@@ -763,8 +763,16 @@
     color: var(--paper-sunk);
   }
 
+  /*
+    TEXTO SOLO PARA LECTORES DE PANTALLA.
+    Se recorta a 1 px en el sitio donde está, SIN sacarlo del flujo con
+    posicionamiento absoluto: si se coloca en absoluto, el navegador lo cuenta
+    para el ancho del documento y aparece scroll horizontal en el móvil (pasaba
+    en las tablas del panel). Con `clip-path` y 1 px sobra para que un lector lo
+    anuncie y no afecte a nada de lo que se ve.
+  */
   .u-visually-hidden {
-    position: absolute;
+    display: inline-block;
     width: 1px;
     height: 1px;
     padding: 0;
@@ -773,6 +781,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
+    vertical-align: middle;
   }
 
   .u-stack > * + * {

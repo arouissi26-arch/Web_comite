@@ -351,10 +351,16 @@ const ariaCountdown = parts
   /*
     AVISO DE EJEMPLO EN EL CARTEL.
     Va en el flujo, ARRIBA del número, y con borde: si la fecha es inventada
-    no se puede confundir con un dato. No usa --ink-mute (demasiado suave):
-    usa el color de aviso del sistema.
+    no se puede confundir con un dato.
+
+    OCUPA TODAS LAS COLUMNAS, Y ESO NO ES UN DETALLE.
+    `.hero__inner` es una rejilla de 12 columnas en escritorio. Sin
+    `grid-column`, este `<p>` caía en la columna 1 — 78 px de ancho — y el
+    texto se partía UNA LETRA POR LÍNEA: el aviso medía 78×450 px y empujaba
+    el cartel fuera de la pantalla. Un `1 / -1` lo resuelve.
   */
   .hero__example {
+    grid-column: 1 / -1;
     font-family: var(--font-ui);
     font-size: var(--step--1);
     line-height: var(--lh-body);

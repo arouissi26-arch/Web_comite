@@ -49,13 +49,32 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
   }
 
+  /*
+   * ═══════════════════════════════════════════════════════════════════════
+   * ACEPTA LAS DOS FORMAS DE ENVIAR UN FORMULARIO.
+   * ═══════════════════════════════════════════════════════════════════════
+   *
+   * Antes: `JSON.parse(text)` a secas. Pero el formulario de acceso del panel
+   * es un `<form method="post">` normal, que manda `application/x-www-form-
+   * urlencoded`. `JSON.parse('email=...')` lanza, y el endpoint devolvía 403.
+   *
+   * Efecto real: la persona escribía su correo, pulsaba «Envia'm l'enllaç» y
+   * no pasaba NADA. Sin mensaje, sin error, sin correo. El campo de correo del
+   * panel no ha funcionado nunca desde el navegador.
+   *
+   * Se intenta JSON primero (por si alguien llama desde un cliente que lo usa)
+   * y, si no, urlencoded, que es lo que manda un formulario HTML.
+   */
   let raw: unknown;
   try {
     const text = await request.text();
     if (text.length > MAX_BODY_BYTES) {
       return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
     }
-    raw = JSON.parse(text);
+    const tipo = request.headers.get('content-type') ?? '';
+    raw = tipo.includes('application/json')
+      ? JSON.parse(text)
+      : Object.fromEntries(new URLSearchParams(text));
   } catch {
     return forbidden();
   }

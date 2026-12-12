@@ -77,6 +77,30 @@ export function getDb(): Db {
   return getClient();
 }
 
+/**
+ * ¿Se puede hablar con la base? Devuelve el cliente o el MOTIVO, sin lanzar.
+ *
+ * POR QUÉ EXISTE
+ * El panel hacía `const db = getDb()` en la primera línea del frontmatter. Sin
+ * `TURSO_DATABASE_URL`, eso lanzaba `DbConfigError` y Astro pintaba su pantalla
+ * de error de desarrollo: volcado de código, rutas del sistema, stack trace. O
+ * sea, la primera vez que alguien abría el panel no veía «falta configurar
+ * esto», veía una avería.
+ *
+ * Una página de administración tiene que poder DECIR qué falta. Esto permite
+ * pintar un aviso en castellano y catalán en lugar de reventar.
+ */
+export function tryGetDb(): { ok: true; db: Db } | { ok: false; reason: string } {
+  try {
+    return { ok: true, db: getDb() };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err instanceof Error ? err.message : 'Error desconocido de base de datos.',
+    };
+  }
+}
+
 /** Solo para tests: olvida el cliente cacheado. */
 export function resetClientForTests(): void {
   cached = null;
@@ -96,6 +120,22 @@ const checksum = (sql: string): string => createHash('sha256').update(sql, 'utf8
  * archivo. Si dos ejecuciones coinciden, la segunda choca con la PRIMARY KEY de
  * `schema_migrations` y no aplica nada dos veces.
  */
+/**
+ * ¿Están creadas las tablas?
+ *
+ * Es lo que distingue «base nueva» de «base rota». Sin esta pregunta, el panel
+ * no puede ofrecer el botón de migrar en el único momento en que hace falta:
+ * antes de que exista ninguna tabla y, por tanto, sin sesión posible.
+ */
+export async function tablasCreadas(db: Db): Promise<boolean> {
+  try {
+    await db.execute({ sql: 'SELECT 1 FROM committee_members LIMIT 1' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function migrate(
   db: Db,
   /**
