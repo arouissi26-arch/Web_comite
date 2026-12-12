@@ -28,7 +28,10 @@ function sessionDb() {
    * `verifySession` los consulta: una sesión heredada (login por contraseña)
    * tiene member_id nulo, y una revocada no vale aunque no haya caducado.
    */
-  const rows = new Map<string, { csrf_hash: string; expires_at: string; revoked_at: string | null; member_id: string | null }>();
+  const rows = new Map<
+    string,
+    { csrf_hash: string; expires_at: string; revoked_at: string | null; member_id: string | null }
+  >();
   const db: Db = {
     execute: async (stmt: { sql: string; args?: readonly unknown[] }) => {
       const sql = stmt.sql.replace(/\s+/g, ' ').trim();
@@ -46,7 +49,9 @@ function sessionDb() {
       if (sql.startsWith('SELECT expires_at, revoked_at, member_id FROM admin_sessions')) {
         const row = rows.get(String(args[0]));
         return {
-          rows: row ? [{ expires_at: row.expires_at, revoked_at: row.revoked_at, member_id: row.member_id }] : [],
+          rows: row
+            ? [{ expires_at: row.expires_at, revoked_at: row.revoked_at, member_id: row.member_id }]
+            : [],
           rowsAffected: 0,
         };
       }

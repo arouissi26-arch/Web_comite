@@ -60,9 +60,7 @@ describe('el build de producción con datos de ejemplo', () => {
       id: `ccv-2027-00${n}`,
       data: { ...COMUNICAT.data, number: n },
     }));
-    expect(() =>
-      assertContentIntegrity(tres, [], { isProduction: true }),
-    ).not.toThrow();
+    expect(() => assertContentIntegrity(tres, [], { isProduction: true })).not.toThrow();
   });
 
   it('checkExamples no devuelve problemas (se comprueba donde se publica)', () => {
@@ -80,7 +78,9 @@ describe('lo que SÍ tiene que impedir el guardián', () => {
   });
 
   it('ALLOW_EXAMPLES=1 en dev/preview no es problema', () => {
-    expect(checkAllowExamplesInProduction({ isProduction: false, allowExamples: true })).toEqual([]);
+    expect(checkAllowExamplesInProduction({ isProduction: false, allowExamples: true })).toEqual(
+      [],
+    );
   });
 
   it('numeración con hueco: sigue siendo un error', () => {
@@ -101,7 +101,10 @@ describe('lo que SÍ tiene que impedir el guardián', () => {
 
   it('registro de cambios que no empieza en la versión 1: error', () => {
     const problems = checkChangeLog([
-      { ...COMUNICAT, data: { ...COMUNICAT.data, changes: [{ version: 2, at: '2026-11-01T00:00:00Z' }] } },
+      {
+        ...COMUNICAT,
+        data: { ...COMUNICAT.data, changes: [{ version: 2, at: '2026-11-01T00:00:00Z' }] },
+      },
     ]);
     expect(problems.some((p) => /debe empezar en la versión 1/.test(p.message))).toBe(true);
   });
@@ -192,7 +195,11 @@ describe('con contenido de ejemplo el sitio no se indexa', () => {
   });
 
   it('la portada y los comunicados llevan noindex en el HTML', () => {
-    for (const f of ['dist/ca/index.html', 'dist/ca/comunicats/index.html', 'dist/ca/comunicats/2027-001/index.html']) {
+    for (const f of [
+      'dist/ca/index.html',
+      'dist/ca/comunicats/index.html',
+      'dist/ca/comunicats/2027-001/index.html',
+    ]) {
       const html = readFileSync(f, 'utf8');
       expect(html).toContain('<meta name="robots" content="noindex, nofollow"');
     }

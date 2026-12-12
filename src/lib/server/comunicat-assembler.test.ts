@@ -139,14 +139,22 @@ describe('bloque de requisitos del centro', () => {
     expect(es).toMatch(/2º de bachillerato/);
   });
 
-  it('dice QUIÉN queda fuera (1r y 2n d\'ESO)', () => {
-    expect(CENTER_REQUIREMENTS.ca.some((p) => /1r i 2n d'ESO no hi pot participar/.test(p))).toBe(true);
-    expect(CENTER_REQUIREMENTS.es.some((p) => /1º y 2º de ESO no puede participar/.test(p))).toBe(true);
+  it("dice QUIÉN queda fuera (1r y 2n d'ESO)", () => {
+    expect(CENTER_REQUIREMENTS.ca.some((p) => /1r i 2n d'ESO no hi pot participar/.test(p))).toBe(
+      true,
+    );
+    expect(CENTER_REQUIREMENTS.es.some((p) => /1º y 2º de ESO no puede participar/.test(p))).toBe(
+      true,
+    );
   });
 
   it('las familias deben avisar para que la falta quede justificada', () => {
-    expect(CENTER_REQUIREMENTS.ca.some((p) => /famílies/.test(p) && /justificada/.test(p))).toBe(true);
-    expect(CENTER_REQUIREMENTS.es.some((p) => /familias/.test(p) && /justificada/.test(p))).toBe(true);
+    expect(CENTER_REQUIREMENTS.ca.some((p) => /famílies/.test(p) && /justificada/.test(p))).toBe(
+      true,
+    );
+    expect(CENTER_REQUIREMENTS.es.some((p) => /familias/.test(p) && /justificada/.test(p))).toBe(
+      true,
+    );
   });
 
   it('sigue bloqueando si alguien vacía el bloque', () => {
@@ -177,7 +185,7 @@ describe('bloque de requisitos del centro', () => {
       number: 1,
       publishedAt: '2027-01-10T09:00:00+01:00',
     });
-    expect(out.markdownCa).toContain('3r d\'ESO');
+    expect(out.markdownCa).toContain("3r d'ESO");
     expect(out.markdownEs).toContain('3º de ESO');
   });
 

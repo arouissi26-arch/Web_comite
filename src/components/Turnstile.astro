@@ -48,12 +48,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
         quien abre una página con formulario. `async` + `defer` implícito en
         módulos evita bloquear el render.
       */}
-      <script
-        is:inline
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-        async
-        defer
-      />
+      <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
       <div
         class="cf-turnstile"
         data-sitekey={siteKey}
@@ -84,13 +79,23 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
   .turnstile-missing {
     margin: 0;
     padding: var(--space-2) var(--space-3);
-    border: 1px dashed var(--color-border);
-    border-radius: var(--radius-sm);
+    /*
+      TOKENS DEL SISTEMA, NO INVENTADOS.
+      Antes: --color-border, --radius-sm y --color-muted. Ninguno existe en
+      tokens.css (el patrón de borde es `--hairline`, el radio es
+      `--radius-ui` y el gris es `--ink-mute`). Con un token inexistente el
+      navegador descarta ESA declaración: el borde no se pintaba y el texto
+      salía en negro en vez de gris. No rompía el build, así que nadie se
+      enteró hasta que CI corrió `check:tokens`.
+    */
+    border: var(--hairline) dashed var(--rule);
+    border-radius: var(--radius-ui);
     font-size: var(--step--1);
-    color: var(--color-muted);
+    color: var(--ink-mute);
   }
 
   .turnstile-missing code {
-    font-family: var(--font-mono, monospace);
+    /* Sin token de mono en el sistema: monospace del navegador. */
+    font-family: monospace;
   }
 </style>

@@ -180,7 +180,9 @@ export async function consumeLoginToken(
 }
 
 /** Lista de miembros para el panel (incluye revocados, para poder reactivar). */
-export async function listMembers(db: Db): Promise<
+export async function listMembers(
+  db: Db,
+): Promise<
   ReadonlyArray<Member & { readonly revokedAt: string | null; readonly lastLoginAt: string | null }>
 > {
   const res = await db.execute({
@@ -192,7 +194,10 @@ export async function listMembers(db: Db): Promise<
     email: String(row['email']),
     name: String(row['name']),
     role: (String(row['role']) === 'admin' ? 'admin' : 'member') as MemberRole,
-    revokedAt: row['revoked_at'] === null || row['revoked_at'] === undefined ? null : String(row['revoked_at']),
+    revokedAt:
+      row['revoked_at'] === null || row['revoked_at'] === undefined
+        ? null
+        : String(row['revoked_at']),
     lastLoginAt:
       row['last_login_at'] === null || row['last_login_at'] === undefined
         ? null

@@ -30,12 +30,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 function hayContenidoReal() {
   for (const dir of ['vagues', 'comunicats']) {
-    let files = [];
-    try {
-      files = readdirSync(`src/content/${dir}`).filter((f) => f.endsWith('.md'));
-    } catch {
-      continue;
-    }
+    const files = (() => {
+      try {
+        return readdirSync(`src/content/${dir}`).filter((f) => f.endsWith('.md'));
+      } catch {
+        /* La carpeta no existe: no hay nada que mirar. */
+        return [];
+      }
+    })();
     for (const f of files) {
       const src = readFileSync(`src/content/${dir}/${f}`, 'utf8');
       /* `example: true` es ejemplo; ausente o false, contenido real. */

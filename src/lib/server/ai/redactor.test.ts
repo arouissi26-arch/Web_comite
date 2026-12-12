@@ -142,7 +142,7 @@ describe('ESCENARIO 3 — HTML no confiable en la fuente', () => {
     /* La cita debe estar en el TEXTO, no basta con que aparezca el literal
        dentro del marcado: lo que se verifica es que el valor no se cuele si
        su cita no está en la parte legible. */
-    expect(quoteExists("<a href=\"javascript:alert(1)\">clica</a>", fuenteConHtml)).toBe(true);
+    expect(quoteExists('<a href="javascript:alert(1)">clica</a>', fuenteConHtml)).toBe(true);
     const out = dropUnsupportedFields(
       base({ scope: { value: 'clica', quote: '<a href="javascript:alert(1)">clica</a>' } }),
       fuenteConHtml,

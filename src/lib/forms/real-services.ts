@@ -15,7 +15,7 @@
  * mock dijera que es real, el usuario creería que ha enviado algo que no ha
  * salido del navegador.
  */
-import type { ChatMessage, ChatProvider, ChatReply, GuardReason } from '../chat/providers';
+import type { ChatProvider, ChatReply, GuardReason } from '../chat/providers';
 import { postJson } from './http';
 import type {
   ContactPayload,
@@ -138,7 +138,10 @@ export function createApiChatProvider(opts: { hints: ChatHints }): ChatProvider 
     id: 'api-chat',
     simulated: false,
 
-    async send(input: string, _history: readonly ChatMessage[]): Promise<ChatReply> {
+    async send(input: string): Promise<ChatReply> {
+      /* El segundo parámetro (`history`) existía en el contrato pero no se usa:
+         el historial real se construye AQUÍ abajo, con lo que de verdad se ha
+         enviado y recibido. Se deja fuera de la firma en vez de ignorarlo. */
       const message = input.trim();
       if (message.length === 0) return { text: opts.hints.emptyInput, guard: 'scope' };
 

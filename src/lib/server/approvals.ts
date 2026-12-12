@@ -50,7 +50,11 @@ export interface ApprovalState {
   readonly required: number;
   readonly canPublish: boolean;
   /** Quién ha aprobado el contenido actual, para mostrarlo en el panel. */
-  readonly approvers: ReadonlyArray<{ readonly memberId: string; readonly name: string; readonly at: string }>;
+  readonly approvers: ReadonlyArray<{
+    readonly memberId: string;
+    readonly name: string;
+    readonly at: string;
+  }>;
 }
 
 /**

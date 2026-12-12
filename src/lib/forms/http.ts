@@ -24,7 +24,12 @@
 /** Resultado uniforme de una llamada a la API. */
 export type ApiResult<T> =
   | { readonly ok: true; readonly data: T }
-  | { readonly ok: false; readonly status: number; readonly code: string; readonly fields?: Record<string, string> };
+  | {
+      readonly ok: false;
+      readonly status: number;
+      readonly code: string;
+      readonly fields?: Record<string, string>;
+    };
 
 const DEFAULT_TIMEOUT_MS = 12_000;
 
@@ -57,15 +62,18 @@ export async function postJson<T>(
     return { ok: false, status: 0, code: 'network' };
   }
 
-  let payload: unknown = null;
-  try {
-    payload = await res.json();
-  } catch {
+  /* `null` significa «el cuerpo no era JSON»; el valor inicial del `let`
+     anterior nunca llegaba a leerse. */
+  const payload = await res.json().catch(() => undefined);
+  if (payload === undefined) {
     /* 502 de la plataforma, HTML de error, cuerpo vacío. */
     return { ok: false, status: res.status, code: 'bad_response' };
   }
 
-  const obj = (typeof payload === 'object' && payload !== null ? payload : {}) as Record<string, unknown>;
+  const obj = (typeof payload === 'object' && payload !== null ? payload : {}) as Record<
+    string,
+    unknown
+  >;
 
   if (res.ok && obj['ok'] === true) {
     return { ok: true, data: obj as T };

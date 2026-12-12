@@ -45,15 +45,32 @@ const csrfToken = session.ok ? (Astro.cookies.get(CSRF_COOKIE)?.value ?? '') : '
  * valores conocidos, así que no hay forma de inyectar texto desde el enlace.
  */
 const rawMembers = Astro.url.searchParams.get('members') ?? '';
-const memberState = ['added', 'reactivated', 'revoked', 'exists', 'self', 'last_admin', 'not_admin', 'no_member', 'invalid'].includes(rawMembers)
+const memberState = [
+  'added',
+  'reactivated',
+  'revoked',
+  'exists',
+  'self',
+  'last_admin',
+  'not_admin',
+  'no_member',
+  'invalid',
+].includes(rawMembers)
   ? rawMembers
   : null;
 
 const rawPublish = Astro.url.searchParams.get('publish') ?? '';
 const publishState = [
-  'published', 'not_enough', 'already_published', 'already_publishing',
-  'stale_branch', 'numbering_conflict', 'github_error', 'not_configured',
-  'no_member', 'not_found',
+  'published',
+  'not_enough',
+  'already_published',
+  'already_publishing',
+  'stale_branch',
+  'numbering_conflict',
+  'github_error',
+  'not_configured',
+  'no_member',
+  'not_found',
 ].includes(rawPublish)
   ? rawPublish
   : null;
@@ -96,14 +113,21 @@ const SECTIONS = [
  * Se pregunta sin sesión a propósito: es la única forma de que alguien pueda
  * entrar por primera vez.
  */
-let noMembersYet = false;
-try {
-  const c = await db.execute({ sql: 'SELECT COUNT(*) AS n FROM committee_members' });
-  noMembersYet = Number(c.rows[0]?.['n'] ?? 0) === 0;
-} catch {
-  /* Si la tabla no existe (migraciones sin aplicar), no se ofrece nada. */
-  noMembersYet = false;
-}
+/*
+ * Un `let` con `catch` que asigna false es una trampa: si la consulta va bien
+ * y luego se entra en el catch por cualquier motivo, el formulario desaparece
+ * sin decir nada. Se resuelve con una función que devuelve el valor de una
+ * sola vez.
+ */
+const noMembersYet = await (async () => {
+  try {
+    const c = await db.execute({ sql: 'SELECT COUNT(*) AS n FROM committee_members' });
+    return Number(c.rows[0]?.['n'] ?? 0) === 0;
+  } catch {
+    /* Si la tabla no existe (migraciones sin aplicar), no se ofrece nada. */
+    return false;
+  }
+})();
 
 let me: { readonly id: string; readonly name: string; readonly role: string } | null = null;
 let members: Awaited<ReturnType<typeof listMembers>> = [];
@@ -176,7 +200,7 @@ if (session.ok) {
           <input id="email" name="email" type="email" autocomplete="email" required />
           <button type="submit">Envia'm l'enllaç</button>
         </form>
-        <p class="admin-note" role="status" data-link-status hidden></p>
+        <p class="admin-note" role="status" data-link-status hidden />
 
         {/*
           CUENTA DE EMERGENCIA. Se deja abajo y discreta: si el correo falla o
@@ -187,7 +211,13 @@ if (session.ok) {
           <summary>Accés d'emergència amb contrasenya</summary>
           <form method="post" action="/api/admin/login">
             <label for="password">Contrasenya</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
             <button type="submit">Entrar</button>
           </form>
           <p class="admin-note">
@@ -197,10 +227,11 @@ if (session.ok) {
 
         {Astro.url.searchParams.get('link') === 'invalid' && (
           <p class="admin-error" role="alert">
-            L'enllaç no és vàlid o ha caducat (dura 15 minuts i només serveix una vegada). Demana'n un de nou.
+            L'enllaç no és vàlid o ha caducat (dura 15 minuts i només serveix una vegada). Demana'n
+            un de nou.
           </p>
         )}
-      
+
         {/*
           PRIMER ADMINISTRADOR. Solo aparece si no hay NINGÚN miembro: es la
           única ventana para entrar la primera vez. En cuanto existe un admin,
@@ -210,8 +241,8 @@ if (session.ok) {
           <div class="admin-seed">
             <h2>Primer administrador</h2>
             <p>
-              La base de dades encara no té cap membre. Crea el primer administrador del comité: serà
-              qui podrà afegir la resta.
+              La base de dades encara no té cap membre. Crea el primer administrador del comité:
+              serà qui podrà afegir la resta.
             </p>
             <form method="post" action="/api/admin/seed">
               <label for="seed-name">Nom i cognoms</label>
@@ -219,11 +250,18 @@ if (session.ok) {
               <label for="seed-email">Correu</label>
               <input id="seed-email" name="email" type="email" required maxlength="200" />
               <label for="seed-pass">Contrasenya d'emergència</label>
-              <input id="seed-pass" name="password" type="password" autocomplete="current-password" required />
+              <input
+                id="seed-pass"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
               <button type="submit">Crear el primer administrador</button>
             </form>
             <p class="admin-note">
-              Cal la contrasenya d'emergència perquè això no ho pugui fer qualsevol que arribi abans.
+              Cal la contrasenya d'emergència perquè això no ho pugui fer qualsevol que arribi
+              abans.
             </p>
           </div>
         )}
@@ -232,15 +270,20 @@ if (session.ok) {
       <>
         {publishState && (
           <p class="admin-note" role="status">
-            {publishState === 'published' && `Publicat. Commit ${Astro.url.searchParams.get('sha') ?? ''}.`}
+            {publishState === 'published' &&
+              `Publicat. Commit ${Astro.url.searchParams.get('sha') ?? ''}.`}
             {publishState === 'not_enough' &&
               `Encara no es pot publicar: falten síes (${Astro.url.searchParams.get('have') ?? '0'} de ${Astro.url.searchParams.get('need') ?? '3'}).`}
             {publishState === 'already_published' && 'Ja estava publicat.'}
-            {publishState === 'already_publishing' && 'Algú l’està publicant ara mateix. Espera un moment.'}
+            {publishState === 'already_publishing' &&
+              'Algú l’està publicant ara mateix. Espera un moment.'}
             {publishState === 'stale_branch' && 'La branca ha canviat. Torna-ho a provar.'}
-            {publishState === 'numbering_conflict' && 'El número ja està ocupat. Cal regenerar el borrador.'}
-            {publishState === 'github_error' && 'GitHub ha rebutjat la publicació. Mira els registres.'}
-            {publishState === 'not_configured' && 'Falten GITHUB_CONTENT_TOKEN o GITHUB_REPO a l’entorn.'}
+            {publishState === 'numbering_conflict' &&
+              'El número ja està ocupat. Cal regenerar el borrador.'}
+            {publishState === 'github_error' &&
+              'GitHub ha rebutjat la publicació. Mira els registres.'}
+            {publishState === 'not_configured' &&
+              'Falten GITHUB_CONTENT_TOKEN o GITHUB_REPO a l’entorn.'}
             {publishState === 'no_member' && 'Aquesta sessió no és d’un membre: no pot publicar.'}
             {publishState === 'not_found' && 'Aquest comunicat ja no existeix.'}
           </p>
@@ -250,7 +293,8 @@ if (session.ok) {
             {approveState === 'ok' &&
               `Sí registrat. Van ${Astro.url.searchParams.get('have') ?? '?'} de ${Astro.url.searchParams.get('need') ?? '3'}.`}
             {approveState === 'already' && 'Ja havies donat el teu sí en aquest comunicat.'}
-            {approveState === 'no_member' && 'Aquesta sessió no és d’un membre: no pot aprovar. Entra amb el teu enllaç.'}
+            {approveState === 'no_member' &&
+              'Aquesta sessió no és d’un membre: no pot aprovar. Entra amb el teu enllaç.'}
             {approveState === 'not_found' && 'Aquest comunicat ja no existeix.'}
             {approveState === 'rejected' && 'Aquest comunicat ja no es pot aprovar.'}
           </p>
@@ -317,7 +361,6 @@ if (session.ok) {
                           Publicar
                         </button>
                       </form>
-
                     </td>
                   </tr>
                 ))}
@@ -350,8 +393,9 @@ if (session.ok) {
             <strong>Criteri de la comissió, no normativa publicada.</strong> El NOF del centre no
             conté cap procediment específic sobre el dret de vaga. El bloc que s'injecta als
             comunicats recull el criteri que ha aportat la comissió i ho diu expressament al primer
-            punt: 3r i 4t d'ESO i 1r i 2n de batxillerat (1r i 2n d'ESO queden fora), avís amb 48 hores d'antelació i avís de la família quan
-            l'alumne no ve a classe perquè la falta quedi justificada.
+            punt: 3r i 4t d'ESO i 1r i 2n de batxillerat (1r i 2n d'ESO queden fora), avís amb 48
+            hores d'antelació i avís de la família quan l'alumne no ve a classe perquè la falta
+            quedi justificada.
           </p>
           <p>
             Si el centre arriba a publicar el procediment per escrit, se substitueix aquest bloc i
@@ -363,19 +407,30 @@ if (session.ok) {
           <h2>Membres del comitè</h2>
           <p>
             {me ? (
-              <>Has entrat com a <strong>{me.name}</strong> ({me.role}).</>
+              <>
+                Has entrat com a <strong>{me.name}</strong> ({me.role}).
+              </>
             ) : (
-              <>Has entrat amb la contrasenya d'emergència: pots administrar, però no aprovar comunicats.</>
+              <>
+                Has entrat amb la contrasenya d'emergència: pots administrar, però no aprovar
+                comunicats.
+              </>
             )}
           </p>
           <p>
-            Per publicar un comunicat calen <strong>3 síes de membres diferents</strong>. Aquests són
-            els membres actius:
+            Per publicar un comunicat calen <strong>3 síes de membres diferents</strong>. Aquests
+            són els membres actius:
           </p>
           {members.length > 0 ? (
             <table>
               <thead>
-                <tr><th>Nom</th><th>Correu</th><th>Rol</th><th>Última entrada</th><th></th></tr>
+                <tr>
+                  <th>Nom</th>
+                  <th>Correu</th>
+                  <th>Rol</th>
+                  <th>Última entrada</th>
+                  <th />
+                </tr>
               </thead>
               <tbody>
                 {members.map((m) => (
@@ -388,8 +443,14 @@ if (session.ok) {
                       <form method="post" action="/api/admin/members">
                         <input type="hidden" name="csrf" value={csrfToken} />
                         <input type="hidden" name="id" value={m.id} />
-                        <input type="hidden" name="action" value={m.revokedAt ? 'reactivate' : 'revoke'} />
-                        <button type="submit">{m.revokedAt ? 'Reactivar' : 'Donar de baixa'}</button>
+                        <input
+                          type="hidden"
+                          name="action"
+                          value={m.revokedAt ? 'reactivate' : 'revoke'}
+                        />
+                        <button type="submit">
+                          {m.revokedAt ? 'Reactivar' : 'Donar de baixa'}
+                        </button>
                       </form>
                     </td>
                   </tr>
@@ -444,13 +505,16 @@ if (session.ok) {
           </p>
           <form method="post" action="/api/admin/migrate">
             <input type="hidden" name="csrf" value={csrfToken} />
-            <button type="submit" class="btn btn--solid">Aplica les migracions</button>
+            <button type="submit" class="btn btn--solid">
+              Aplica les migracions
+            </button>
           </form>
           {migrateState && (
             <p class="migrate-note" role="status">
               {migrateState === 'ok' && 'Migracions aplicades. Ja pots fer servir el panel.'}
               {migrateState === 'uptodate' && 'Ja estaven aplicades: no hi havia res pendent.'}
-              {migrateState === 'error' && 'No s’han pogut aplicar. Mira els registres del servidor.'}
+              {migrateState === 'error' &&
+                'No s’han pogut aplicar. Mira els registres del servidor.'}
               {migrateState === 'disabled' && 'Les migracions estan desactivades per configuració.'}
             </p>
           )}

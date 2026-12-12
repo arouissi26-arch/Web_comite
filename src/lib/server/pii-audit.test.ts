@@ -93,7 +93,9 @@ describe('nombres presentados por el patrón «em dic / soc / me llamo / soy»',
 
 describe('varios identificadores en la misma frase', () => {
   it('los quita todos', () => {
-    const out = redact('Soc l\'Anna, el meu correu és anna@example.com i el telèfon 612345678, DNI 12345678Z');
+    const out = redact(
+      "Soc l'Anna, el meu correu és anna@example.com i el telèfon 612345678, DNI 12345678Z",
+    );
     expect(out).not.toContain('anna@example.com');
     expect(out).not.toMatch(/612345678/);
     expect(out).not.toMatch(/12345678Z/i);

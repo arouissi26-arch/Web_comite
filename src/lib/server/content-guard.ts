@@ -153,7 +153,10 @@ export function checkExamples(
  * un documento inventado en contenido publicado, y eso en una web que anuncia
  * huelgas es peligroso: alguien puede creer que hay convocatoria.
  */
-export function checkAllowExamplesInProduction({ isProduction, allowExamples = false }: GuardOptions): Problem[] {
+export function checkAllowExamplesInProduction({
+  isProduction,
+  allowExamples = false,
+}: GuardOptions): Problem[] {
   if (!isProduction || !allowExamples) return [];
   return [
     {
@@ -171,9 +174,10 @@ export function checkAllowExamplesInProduction({ isProduction, allowExamples = f
  * (si no, la web estaría vacía) y las páginas pintan el aviso. Esto es
  * informativo para el log: NO falla.
  */
-export function summarizeExamples(
-  entries: readonly { data: { example: boolean } }[],
-): { total: number; examples: number } {
+export function summarizeExamples(entries: readonly { data: { example: boolean } }[]): {
+  total: number;
+  examples: number;
+} {
   return { total: entries.length, examples: entries.filter((e) => e.data.example).length };
 }
 

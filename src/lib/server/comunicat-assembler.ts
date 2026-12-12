@@ -75,11 +75,11 @@ export const CENTER_REQUIREMENTS: CenterRequirements = {
    * que és criteri del centre, no normativa publicada.
    */
   ca: [
-    'Aquest bloc recull el criteri del centre, acordat per la comissió. No consta com a procediment publicat a les Normes d\'Organització i Funcionament (NOF).',
-    'Qui pot fer vaga: l\'alumnat de 3r d\'ESO, 4t d\'ESO, 1r de batxillerat i 2n de batxillerat. L\'alumnat de 1r i 2n d\'ESO no hi pot participar.',
-    'Amb caràcter general, el centre ha de rebre un avís amb 48 hores d\'antelació. Aquest preavís és el criteri de la comissió per poder organitzar el centre; no es presenta com una obligació legal.',
-    'Les famílies han d\'avisar quan l\'alumne no vingui a classe, perquè la falta quedi justificada. Sense aquest avís, la falta no queda justificada.',
-    'Fora d\'aquest cas, s\'aplica el procediment habitual del centre per a qualsevol altra absència.',
+    "Aquest bloc recull el criteri del centre, acordat per la comissió. No consta com a procediment publicat a les Normes d'Organització i Funcionament (NOF).",
+    "Qui pot fer vaga: l'alumnat de 3r d'ESO, 4t d'ESO, 1r de batxillerat i 2n de batxillerat. L'alumnat de 1r i 2n d'ESO no hi pot participar.",
+    "Amb caràcter general, el centre ha de rebre un avís amb 48 hores d'antelació. Aquest preavís és el criteri de la comissió per poder organitzar el centre; no es presenta com una obligació legal.",
+    "Les famílies han d'avisar quan l'alumne no vingui a classe, perquè la falta quedi justificada. Sense aquest avís, la falta no queda justificada.",
+    "Fora d'aquest cas, s'aplica el procediment habitual del centre per a qualsevol altra absència.",
   ],
   es: [
     'Este bloque recoge el criterio del centro, acordado por la comisión. No consta como procedimiento publicado en las Normas de Organización y Funcionamiento (NOF).',

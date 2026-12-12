@@ -69,8 +69,15 @@ interface Props {
   isExample?: boolean;
 }
 
-const { locale, edict, now = new Date(), heroState, displayDate, verifiedAt, isExample = false } =
-  Astro.props;
+const {
+  locale,
+  edict,
+  now = new Date(),
+  heroState,
+  displayDate,
+  verifiedAt,
+  isExample = false,
+} = Astro.props;
 const dict: Dict = useTranslations(locale);
 
 const derived: StrikeState = getStrikeState(edict, now);
@@ -354,7 +361,7 @@ const ariaCountdown = parts
     color: var(--ink);
     background-color: var(--paper-sunk);
     border: 2px solid var(--ink);
-    border-radius: var(--radius-s, 2px);
+    border-radius: var(--radius-ui);
     padding: var(--space-2) var(--space-3);
     margin-block-end: var(--space-4);
     max-width: var(--measure);
