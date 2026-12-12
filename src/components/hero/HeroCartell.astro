@@ -511,7 +511,14 @@ const ariaCountdown = parts
     line-height: 1;
     padding-block-end: 0.35em;
     margin-inline-start: 0.15em;
-    color: var(--ink-mute);
+    /*
+     * LA UNIDAD, EN TINTA SECUNDARIA, NO EN GRIS CLARO.
+     * Estaba en --ink-mute (#5F5E57, 5,86:1). Cumplía AA, pero al lado de unos
+     * números negros a 300 px parecía desactivada: «dies» es parte del dato,
+     * no una nota al pie. --ink-soft da 10,3:1 y sigue distinguiéndose de la
+     * cifra.
+     */
+    color: var(--ink-soft);
     vertical-align: baseline;
   }
 
@@ -625,7 +632,13 @@ const ariaCountdown = parts
     font-weight: var(--wght-bold);
     font-variation-settings: 'wdth' var(--wdth-ui);
     letter-spacing: var(--track-label);
-    color: var(--ink-mute);
+    /*
+     * Estas son las tres etiquetas de la derecha («Convoca», «Dates»,
+     * «Darrera verificació»). Estaban en --ink-mute y a tamaño pequeño se
+     * leían como agua: --ink-soft (10,3:1) las deja claras sin competir con el
+     * valor, que va en --ink y un punto más grande.
+     */
+    color: var(--ink-soft);
   }
 
   .hero__fact-v {
