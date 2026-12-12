@@ -654,89 +654,109 @@ if (session.ok && !dbFallo) {
             </nav>
           )}
 
-          <nav aria-label="Seccions" class="adm-nav">
-            <ul>
-              {SECTIONS.map((sec) => (
-                <li>
-                  <a href={`#${sec.id}`}>{sec.label}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          {/*
+            CUERPO DEL PANEL: barra lateral + secciones.
+            La propuesta 1 usa este contenedor para poner el menú a la
+            izquierda; el resto lo ignora y se ve como una columna, que es lo
+            que era. El contenedor no cambia nada por sí solo.
+          */}
+          <div class="adm-body">
+            {/*
+            EL MENÚ ES UN <details> REPLEGABLE.
+            Se abre y se cierra sin una línea de JavaScript y funciona con
+            teclado y lector de pantalla. En la propuesta 1 es la barra
+            lateral; en el resto se queda abierto (`open`) y se ve como
+            siempre.
+          */}
+            <details class="adm-nav" open={skin !== 'admin-1'}>
+              <summary>Seccions</summary>
+              <ul>
+                {SECTIONS.map((sec, i) => (
+                  <li>
+                    <a href={`#${sec.id}`}>
+                      {/* La numeración de la web: 01, 02, 03… en cifras tabulares
+                        para que no bailen al cambiar de dos a tres dígitos. */}
+                      <span class="u-tabular adm-nav__n">{String(i + 1).padStart(2, '0')}</span>
+                      <span class="adm-nav__label">{sec.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
 
-          <section class="adm-section" id="drafts">
-            <h2>Esborranys pendents</h2>
-            {pendingDrafts.length === 0 ? (
-              <p class="adm-note">
-                No hi ha cap esborrany pendent. Quan la comissió generi un comunicat, apareixerà
-                aquí esperant els tres síes.
-              </p>
-            ) : (
-              <>
+            <section class="adm-section" id="drafts">
+              <h2>Esborranys pendents</h2>
+              {pendingDrafts.length === 0 ? (
                 <p class="adm-note">
-                  Per publicar-ne un calen <strong>tres síes de membres diferents</strong>. Si el
-                  text canvia després d’un sí, aquell sí deixa de comptar.
+                  No hi ha cap esborrany pendent. Quan la comissió generi un comunicat, apareixerà
+                  aquí esperant els tres síes.
                 </p>
-                <div class="adm-table-wrap">
-                  <table class="adm-table">
-                    <caption>Esborranys esperant aprovació</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Número</th>
-                        <th scope="col">Títol</th>
-                        <th scope="col">Síes</th>
-                        <th scope="col">Caduca</th>
-                        <th scope="col">Accions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pendingDrafts.map((d) => (
+              ) : (
+                <>
+                  <p class="adm-note">
+                    Per publicar-ne un calen <strong>tres síes de membres diferents</strong>. Si el
+                    text canvia després d’un sí, aquell sí deixa de comptar.
+                  </p>
+                  <div class="adm-table-wrap">
+                    <table class="adm-table">
+                      <caption>Esborranys esperant aprovació</caption>
+                      <thead>
                         <tr>
-                          <td class="adm-num">{String(d['number'] ?? '—')}</td>
-                          <td>
-                            <strong>{String(d['title_ca'] ?? '')}</strong>
-                            {d['approvers'] ? (
-                              <p class="adm-help">Han dit sí: {String(d['approvers'])}</p>
-                            ) : null}
-                          </td>
-                          <td>
-                            <div class="adm-approvals">
-                              <span
-                                class:list={[
-                                  'adm-count',
-                                  Number(d['valid'] ?? 0) >= Number(d['required'] ?? 3)
-                                    ? 'adm-count--done'
-                                    : 'adm-count--pending',
-                                ]}
-                              >
-                                {String(d['valid'] ?? 0)} de {String(d['required'] ?? 3)}
-                              </span>
-                              {Number(d['stale'] ?? 0) > 0 && (
-                                <span class="adm-help">
-                                  {String(d['stale'])} d’una versió anterior (el text ha canviat)
+                          <th scope="col">Número</th>
+                          <th scope="col">Títol</th>
+                          <th scope="col">Síes</th>
+                          <th scope="col">Caduca</th>
+                          <th scope="col">Accions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pendingDrafts.map((d) => (
+                          <tr>
+                            <td class="adm-num">{String(d['number'] ?? '—')}</td>
+                            <td>
+                              <strong>{String(d['title_ca'] ?? '')}</strong>
+                              {d['approvers'] ? (
+                                <p class="adm-help">Han dit sí: {String(d['approvers'])}</p>
+                              ) : null}
+                            </td>
+                            <td>
+                              <div class="adm-approvals">
+                                <span
+                                  class:list={[
+                                    'adm-count',
+                                    Number(d['valid'] ?? 0) >= Number(d['required'] ?? 3)
+                                      ? 'adm-count--done'
+                                      : 'adm-count--pending',
+                                  ]}
+                                >
+                                  {String(d['valid'] ?? 0)} de {String(d['required'] ?? 3)}
                                 </span>
-                              )}
-                            </div>
-                          </td>
-                          <td class="adm-num">
-                            {String(d['expires_at'] ?? '')
-                              .slice(0, 16)
-                              .replace('T', ' ')}
-                          </td>
-                          <td>
-                            <div class="adm-form--inline">
-                              <form
-                                method="post"
-                                action="/api/admin/approve"
-                                class="adm-form--inline"
-                              >
-                                <input type="hidden" name="csrf" value={csrfToken} />
-                                <input type="hidden" name="draft" value={String(d['id'])} />
-                                <button type="submit" class="adm-btn adm-btn--small">
-                                  Dona el meu sí
-                                </button>
-                              </form>
-                              {/*
+                                {Number(d['stale'] ?? 0) > 0 && (
+                                  <span class="adm-help">
+                                    {String(d['stale'])} d’una versió anterior (el text ha canviat)
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td class="adm-num">
+                              {String(d['expires_at'] ?? '')
+                                .slice(0, 16)
+                                .replace('T', ' ')}
+                            </td>
+                            <td>
+                              <div class="adm-form--inline">
+                                <form
+                                  method="post"
+                                  action="/api/admin/approve"
+                                  class="adm-form--inline"
+                                >
+                                  <input type="hidden" name="csrf" value={csrfToken} />
+                                  <input type="hidden" name="draft" value={String(d['id'])} />
+                                  <button type="submit" class="adm-btn adm-btn--small">
+                                    Dona el meu sí
+                                  </button>
+                                </form>
+                                {/*
                               PUBLICAR SOLO CON LOS 3 SÍES. El botón se pinta
                               `disabled` hasta que el servidor dice que se
                               puede; y aunque alguien lo fuerce con las
@@ -744,290 +764,296 @@ if (session.ok && !dbFallo) {
                               lo vuelve a comprobar. El botón es comodidad, el
                               servidor es la barrera.
                             */}
-                              <form
-                                method="post"
-                                action="/api/admin/publish"
-                                class="adm-form--inline"
-                              >
-                                <input type="hidden" name="csrf" value={csrfToken} />
-                                <input type="hidden" name="draft" value={String(d['id'])} />
-                                <button
-                                  type="submit"
-                                  class="adm-btn adm-btn--small"
-                                  disabled={!d['canPublish']}
+                                <form
+                                  method="post"
+                                  action="/api/admin/publish"
+                                  class="adm-form--inline"
                                 >
-                                  Publicar
-                                </button>
-                              </form>
-                            </div>
+                                  <input type="hidden" name="csrf" value={csrfToken} />
+                                  <input type="hidden" name="draft" value={String(d['id'])} />
+                                  <button
+                                    type="submit"
+                                    class="adm-btn adm-btn--small"
+                                    disabled={!d['canPublish']}
+                                  >
+                                    Publicar
+                                  </button>
+                                </form>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </section>
+
+            <section class="adm-section" id="chat">
+              <h2>Interruptor del xat</h2>
+              <p class="adm-lead">
+                L’estat es llegeix de la base de dades a cada petició. Si el xat falla, apagar-lo té
+                efecte immediat, sense desplegar res.
+              </p>
+              <form method="post" action="/api/admin/toggle" class="adm-form--inline">
+                <input type="hidden" name="csrf" value={csrfToken} />
+                <input type="hidden" name="key" value="chat_enabled" />
+                <button type="submit" name="value" value="0" class="adm-btn">
+                  Apagar el xat
+                </button>
+                <button type="submit" name="value" value="1" class="adm-btn adm-btn--ghost">
+                  Encendre el xat
+                </button>
+              </form>
+            </section>
+
+            <section class="adm-section" id="requirements">
+              <h2>Requisits del centre</h2>
+              <p class="adm-lead">
+                <strong>Criteri de la comissió, no normativa publicada.</strong> El NOF del centre
+                no conté cap procediment específic sobre el dret de vaga. El bloc que s'injecta als
+                comunicats recull el criteri que ha aportat la comissió i ho diu expressament al
+                primer punt: 3r i 4t d'ESO i 1r i 2n de batxillerat (1r i 2n d'ESO queden fora),
+                avís amb 48 hores d'antelació i avís de la família quan l'alumne no ve a classe
+                perquè la falta quedi justificada.
+              </p>
+              <p>
+                Si el centre arriba a publicar el procediment per escrit, se substitueix aquest bloc
+                i se'n retira l'advertència.
+              </p>
+            </section>
+
+            <section class="adm-section" id="members">
+              <h2>Membres del comitè</h2>
+              <p class="adm-lead">
+                {me ? (
+                  <>
+                    Has entrat com a <strong>{me.name}</strong>
+                    {me.role === 'admin' ? ' (administrador)' : ' (membre)'}. Pots aprovar
+                    comunicats i donar el teu sí.
+                  </>
+                ) : (
+                  <>
+                    Has entrat amb la contrassenya d’emergència: pots administrar, però{' '}
+                    <strong>no aprovar</strong> comunicats, perquè una aprovació ha de portar el nom
+                    de qui la fa.
+                  </>
+                )}
+              </p>
+
+              {memberState && (
+                <p
+                  class:list={[
+                    'adm-msg',
+                    memberState === 'added' ||
+                    memberState === 'reactivated' ||
+                    memberState === 'revoked'
+                      ? 'adm-msg--ok'
+                      : 'adm-msg--error',
+                  ]}
+                  role="status"
+                >
+                  {memberState === 'added' && 'Membre afegit. Ja pot entrar amb el seu correu.'}
+                  {memberState === 'reactivated' && 'Membre reactivat. Ja pot tornar a entrar.'}
+                  {memberState === 'revoked' && 'Membre donat de baixa. No pot tornar a entrar.'}
+                  {memberState === 'exists' && 'Aquest correu ja és d’un membre actiu.'}
+                  {memberState === 'self' && 'No pots donar-te de baixa a tu mateix.'}
+                  {memberState === 'last_admin' &&
+                    'No pots deixar el comitè sense cap administrador.'}
+                  {memberState === 'not_admin' && 'Aquesta acció és només per a administradors.'}
+                  {memberState === 'invalid' && 'Falten dades o el correu no és vàlid.'}
+                </p>
+              )}
+
+              {members.length > 0 ? (
+                <div class="adm-table-wrap">
+                  <table class="adm-table">
+                    <caption>
+                      {(() => {
+                        /* «1 membres actius» estaba mal escrito. El plural se
+                         calcula, no se da por hecho. */
+                        const actius = members.filter((m) => !m.revokedAt).length;
+                        return actius === 1
+                          ? `1 membre actiu de ${members.length}`
+                          : `${actius} membres actius de ${members.length}`;
+                      })()}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Nom</th>
+                        <th scope="col">Correu</th>
+                        <th scope="col">Rol</th>
+                        <th scope="col">Última entrada</th>
+                        <th scope="col">
+                          <span class="u-visually-hidden">Accions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {members.map((m) => (
+                        <tr>
+                          <td>
+                            <strong>{m.name}</strong>
+                            {m.revokedAt ? <p class="adm-help">Donat de baixa</p> : null}
+                          </td>
+                          <td class="adm-mono">{m.email}</td>
+                          <td>{m.role === 'admin' ? 'Administrador' : 'Membre'}</td>
+                          <td class="adm-num">
+                            {m.lastLoginAt ? m.lastLoginAt.slice(0, 16).replace('T', ' ') : 'mai'}
+                          </td>
+                          <td>
+                            <form
+                              method="post"
+                              action="/api/admin/members"
+                              class="adm-form--inline"
+                            >
+                              <input type="hidden" name="csrf" value={csrfToken} />
+                              <input type="hidden" name="id" value={m.id} />
+                              <input
+                                type="hidden"
+                                name="action"
+                                value={m.revokedAt ? 'reactivate' : 'revoke'}
+                              />
+                              <button
+                                type="submit"
+                                class:list={[
+                                  'adm-btn',
+                                  'adm-btn--small',
+                                  !m.revokedAt && 'adm-btn--ghost',
+                                ]}
+                              >
+                                {m.revokedAt ? 'Reactivar' : 'Donar de baixa'}
+                              </button>
+                            </form>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </>
-            )}
-          </section>
-
-          <section class="adm-section" id="chat">
-            <h2>Interruptor del xat</h2>
-            <p class="adm-lead">
-              L’estat es llegeix de la base de dades a cada petició. Si el xat falla, apagar-lo té
-              efecte immediat, sense desplegar res.
-            </p>
-            <form method="post" action="/api/admin/toggle" class="adm-form--inline">
-              <input type="hidden" name="csrf" value={csrfToken} />
-              <input type="hidden" name="key" value="chat_enabled" />
-              <button type="submit" name="value" value="0" class="adm-btn">
-                Apagar el xat
-              </button>
-              <button type="submit" name="value" value="1" class="adm-btn adm-btn--ghost">
-                Encendre el xat
-              </button>
-            </form>
-          </section>
-
-          <section class="adm-section" id="requirements">
-            <h2>Requisits del centre</h2>
-            <p class="adm-lead">
-              <strong>Criteri de la comissió, no normativa publicada.</strong> El NOF del centre no
-              conté cap procediment específic sobre el dret de vaga. El bloc que s'injecta als
-              comunicats recull el criteri que ha aportat la comissió i ho diu expressament al
-              primer punt: 3r i 4t d'ESO i 1r i 2n de batxillerat (1r i 2n d'ESO queden fora), avís
-              amb 48 hores d'antelació i avís de la família quan l'alumne no ve a classe perquè la
-              falta quedi justificada.
-            </p>
-            <p>
-              Si el centre arriba a publicar el procediment per escrit, se substitueix aquest bloc i
-              se'n retira l'advertència.
-            </p>
-          </section>
-
-          <section class="adm-section" id="members">
-            <h2>Membres del comitè</h2>
-            <p class="adm-lead">
-              {me ? (
-                <>
-                  Has entrat com a <strong>{me.name}</strong>
-                  {me.role === 'admin' ? ' (administrador)' : ' (membre)'}. Pots aprovar comunicats
-                  i donar el teu sí.
-                </>
               ) : (
-                <>
-                  Has entrat amb la contrassenya d’emergència: pots administrar, però{' '}
-                  <strong>no aprovar</strong> comunicats, perquè una aprovació ha de portar el nom
-                  de qui la fa.
-                </>
-              )}
-            </p>
-
-            {memberState && (
-              <p
-                class:list={[
-                  'adm-msg',
-                  memberState === 'added' ||
-                  memberState === 'reactivated' ||
-                  memberState === 'revoked'
-                    ? 'adm-msg--ok'
-                    : 'adm-msg--error',
-                ]}
-                role="status"
-              >
-                {memberState === 'added' && 'Membre afegit. Ja pot entrar amb el seu correu.'}
-                {memberState === 'reactivated' && 'Membre reactivat. Ja pot tornar a entrar.'}
-                {memberState === 'revoked' && 'Membre donat de baixa. No pot tornar a entrar.'}
-                {memberState === 'exists' && 'Aquest correu ja és d’un membre actiu.'}
-                {memberState === 'self' && 'No pots donar-te de baixa a tu mateix.'}
-                {memberState === 'last_admin' &&
-                  'No pots deixar el comitè sense cap administrador.'}
-                {memberState === 'not_admin' && 'Aquesta acció és només per a administradors.'}
-                {memberState === 'invalid' && 'Falten dades o el correu no és vàlid.'}
-              </p>
-            )}
-
-            {members.length > 0 ? (
-              <div class="adm-table-wrap">
-                <table class="adm-table">
-                  <caption>
-                    {(() => {
-                      /* «1 membres actius» estaba mal escrito. El plural se
-                         calcula, no se da por hecho. */
-                      const actius = members.filter((m) => !m.revokedAt).length;
-                      return actius === 1
-                        ? `1 membre actiu de ${members.length}`
-                        : `${actius} membres actius de ${members.length}`;
-                    })()}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Nom</th>
-                      <th scope="col">Correu</th>
-                      <th scope="col">Rol</th>
-                      <th scope="col">Última entrada</th>
-                      <th scope="col">
-                        <span class="u-visually-hidden">Accions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {members.map((m) => (
-                      <tr>
-                        <td>
-                          <strong>{m.name}</strong>
-                          {m.revokedAt ? <p class="adm-help">Donat de baixa</p> : null}
-                        </td>
-                        <td class="adm-mono">{m.email}</td>
-                        <td>{m.role === 'admin' ? 'Administrador' : 'Membre'}</td>
-                        <td class="adm-num">
-                          {m.lastLoginAt ? m.lastLoginAt.slice(0, 16).replace('T', ' ') : 'mai'}
-                        </td>
-                        <td>
-                          <form method="post" action="/api/admin/members" class="adm-form--inline">
-                            <input type="hidden" name="csrf" value={csrfToken} />
-                            <input type="hidden" name="id" value={m.id} />
-                            <input
-                              type="hidden"
-                              name="action"
-                              value={m.revokedAt ? 'reactivate' : 'revoke'}
-                            />
-                            <button
-                              type="submit"
-                              class:list={[
-                                'adm-btn',
-                                'adm-btn--small',
-                                !m.revokedAt && 'adm-btn--ghost',
-                              ]}
-                            >
-                              {m.revokedAt ? 'Reactivar' : 'Donar de baixa'}
-                            </button>
-                          </form>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p class="adm-note">
-                Encara no hi ha cap membre donat d’alta. Afegeix-los aquí sota.
-              </p>
-            )}
-
-            {me?.role === 'admin' ? (
-              <div class="adm-seed">
-                <h3>Afegir un membre</h3>
                 <p class="adm-note">
-                  Rep un correu amb un enllaç per entrar. No cal contrasenya: si un dia deixa el
-                  comitè, es dona de baixa i perd l’accés a l’instant.
+                  Encara no hi ha cap membre donat d’alta. Afegeix-los aquí sota.
                 </p>
-                <form method="post" action="/api/admin/members" class="adm-form">
-                  <input type="hidden" name="csrf" value={csrfToken} />
-                  <input type="hidden" name="action" value="add" />
-                  <div class="adm-field">
-                    <label class="adm-label" for="m-name">
-                      Nom i cognoms
-                    </label>
-                    <input
-                      class="adm-input"
-                      id="m-name"
-                      name="name"
-                      type="text"
-                      required
-                      maxlength="80"
-                      autocomplete="name"
-                    />
-                  </div>
-                  <div class="adm-field">
-                    <label class="adm-label" for="m-email">
-                      Correu
-                    </label>
-                    <input
-                      class="adm-input"
-                      id="m-email"
-                      name="email"
-                      type="email"
-                      required
-                      maxlength="200"
-                      autocomplete="email"
-                    />
-                  </div>
-                  <div class="adm-field">
-                    <label class="adm-label" for="m-role">
-                      Rol
-                    </label>
-                    <select class="adm-select" id="m-role" name="role">
-                      <option value="member">Membre (aprova comunicats)</option>
-                      <option value="admin">Administrador (a més, gestiona membres)</option>
-                    </select>
-                  </div>
-                  <button type="submit" class="adm-btn">
-                    Afegir el membre
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <p class="adm-note">Només un administrador pot afegir o treure membres.</p>
-            )}
-          </section>
+              )}
 
-          <section class="adm-section" id="migracions">
-            <h2>Migracions de la base de dades</h2>
-            <p class="adm-lead">
-              Crea les taules a la base de dades. És segur prémer-ho més d’una vegada: només
-              s’aplica el que falta.{' '}
-              <strong>Fes-ho una vegada després del primer desplegament.</strong>
-            </p>
-            <form method="post" action="/api/admin/migrate" class="adm-form">
-              <input type="hidden" name="csrf" value={csrfToken} />
-              <button type="submit" class="adm-btn">
-                Aplica les migracions
-              </button>
-            </form>
-            {migrateState && (
-              <p
-                class:list={[
-                  'adm-msg',
-                  migrateState === 'error' || migrateState === 'disabled'
-                    ? 'adm-msg--error'
-                    : 'adm-msg--ok',
-                ]}
-                role="status"
-              >
-                {migrateState === 'ok' && 'Migracions aplicades. Ja pots fer servir el panel.'}
-                {migrateState === 'uptodate' && 'Ja estaven aplicades: no hi havia res pendent.'}
-                {migrateState === 'error' &&
-                  'No s’han pogut aplicar. Mira els registres del servidor.'}
-                {migrateState === 'disabled' &&
-                  'Les migracions estan desactivades per configuració.'}
+              {me?.role === 'admin' ? (
+                <div class="adm-seed">
+                  <h3>Afegir un membre</h3>
+                  <p class="adm-note">
+                    Rep un correu amb un enllaç per entrar. No cal contrasenya: si un dia deixa el
+                    comitè, es dona de baixa i perd l’accés a l’instant.
+                  </p>
+                  <form method="post" action="/api/admin/members" class="adm-form">
+                    <input type="hidden" name="csrf" value={csrfToken} />
+                    <input type="hidden" name="action" value="add" />
+                    <div class="adm-field">
+                      <label class="adm-label" for="m-name">
+                        Nom i cognoms
+                      </label>
+                      <input
+                        class="adm-input"
+                        id="m-name"
+                        name="name"
+                        type="text"
+                        required
+                        maxlength="80"
+                        autocomplete="name"
+                      />
+                    </div>
+                    <div class="adm-field">
+                      <label class="adm-label" for="m-email">
+                        Correu
+                      </label>
+                      <input
+                        class="adm-input"
+                        id="m-email"
+                        name="email"
+                        type="email"
+                        required
+                        maxlength="200"
+                        autocomplete="email"
+                      />
+                    </div>
+                    <div class="adm-field">
+                      <label class="adm-label" for="m-role">
+                        Rol
+                      </label>
+                      <select class="adm-select" id="m-role" name="role">
+                        <option value="member">Membre (aprova comunicats)</option>
+                        <option value="admin">Administrador (a més, gestiona membres)</option>
+                      </select>
+                    </div>
+                    <button type="submit" class="adm-btn">
+                      Afegir el membre
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <p class="adm-note">Només un administrador pot afegir o treure membres.</p>
+              )}
+            </section>
+
+            <section class="adm-section" id="migracions">
+              <h2>Migracions de la base de dades</h2>
+              <p class="adm-lead">
+                Crea les taules a la base de dades. És segur prémer-ho més d’una vegada: només
+                s’aplica el que falta.{' '}
+                <strong>Fes-ho una vegada després del primer desplegament.</strong>
               </p>
-            )}
-          </section>
+              <form method="post" action="/api/admin/migrate" class="adm-form">
+                <input type="hidden" name="csrf" value={csrfToken} />
+                <button type="submit" class="adm-btn">
+                  Aplica les migracions
+                </button>
+              </form>
+              {migrateState && (
+                <p
+                  class:list={[
+                    'adm-msg',
+                    migrateState === 'error' || migrateState === 'disabled'
+                      ? 'adm-msg--error'
+                      : 'adm-msg--ok',
+                  ]}
+                  role="status"
+                >
+                  {migrateState === 'ok' && 'Migracions aplicades. Ja pots fer servir el panel.'}
+                  {migrateState === 'uptodate' && 'Ja estaven aplicades: no hi havia res pendent.'}
+                  {migrateState === 'error' &&
+                    'No s’han pogut aplicar. Mira els registres del servidor.'}
+                  {migrateState === 'disabled' &&
+                    'Les migracions estan desactivades per configuració.'}
+                </p>
+              )}
+            </section>
 
-          <section class="adm-section" id="config">
-            <h2>Configuració de la web</h2>
-            <p class="adm-note">
-              Què li falta a la web per funcionar, en català clar. Diu quines variables estan
-              posades i quines no — <strong>mai el valor</strong> d’una clau.
-            </p>
-            <p>
-              <a class="adm-btn adm-btn--ghost" href="/ca/admin/config/">
-                Veure què falta
-              </a>
-            </p>
-          </section>
+            <section class="adm-section" id="config">
+              <h2>Configuració de la web</h2>
+              <p class="adm-note">
+                Què li falta a la web per funcionar, en català clar. Diu quines variables estan
+                posades i quines no — <strong>mai el valor</strong> d’una clau.
+              </p>
+              <p>
+                <a class="adm-btn adm-btn--ghost" href="/ca/admin/config/">
+                  Veure què falta
+                </a>
+              </p>
+            </section>
 
-          <section class="adm-section" id="session">
-            <h2>Sessió</h2>
-            <p class="adm-note">
-              En tancar-la, l’enllaç del correu deixa de servir i aquest navegador oblida la sessió.
-            </p>
-            <form method="post" action="/api/admin/logout" class="adm-form">
-              <button type="submit" class="adm-btn adm-btn--ghost">
-                Tancar la sessió
-              </button>
-            </form>
-          </section>
+            <section class="adm-section" id="session">
+              <h2>Sessió</h2>
+              <p class="adm-note">
+                En tancar-la, l’enllaç del correu deixa de servir i aquest navegador oblida la
+                sessió.
+              </p>
+              <form method="post" action="/api/admin/logout" class="adm-form">
+                <button type="submit" class="adm-btn adm-btn--ghost">
+                  Tancar la sessió
+                </button>
+              </form>
+            </section>
+          </div>
         </div>
       </>
     )

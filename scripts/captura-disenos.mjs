@@ -62,6 +62,27 @@ for (const n of [1, 2, 3, 4]) {
   await p.addStyleTag({ content: '*{animation:none!important;transition:none!important}' });
 
   const clase = await p.locator('.adm').first().getAttribute('class');
+
+  /* Diagnóstico: qué estilo acaba ganando en el primer titular de sección. */
+  if (n === 1) {
+    const h = await p.evaluate(() => {
+      const el = document.querySelector('.adm-section > h2');
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      return {
+        texto: el.textContent?.slice(0, 30),
+        familia: cs.fontFamily.slice(0, 30),
+        tamano: cs.fontSize,
+        espaciado: cs.letterSpacing,
+        peso: cs.fontWeight,
+        /* ¿La variable tipográfica existe DENTRO del panel? Si aquí sale
+           vacío, el problema no es la regla: es que el token no llega. */
+        step2: cs.getPropertyValue('--step-2').trim(),
+        step3: cs.getPropertyValue('--step-3').trim(),
+      };
+    });
+    console.log('   h2 →', JSON.stringify(h));
+  }
   const secciones = await p.locator('.adm-section').count();
   const selector = await p.locator('.adm-skins__opt').count();
   await p.screenshot({ path: `capturas/diseno-${n}.png`, fullPage: false });

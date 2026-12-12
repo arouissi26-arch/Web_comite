@@ -38,83 +38,353 @@ const { skin } = Astro.props;
 <div hidden data-skin={skin}></div>
 
 <!-- ── PROPUESTA 1 · «MESA DE TRABAJO» ──────────────────────────────────
-     Menú fijo a la izquierda y contenido a la derecha. Para quien entra a
-     diario y quiere ver de un vistazo qué hay pendiente sin bajar. -->
+     Barra lateral replegable + la estética de la web: titular grande de
+     cartel, aire, y el mismo vocabulario de la página 404 (kicker con regla,
+     títulos de display, etiquetas en caja natural). -->
 <style is:global>
+  /*
+   * ANCHO: el panel base vive dentro de `.container`, que limita a ~72rem.
+   * Aquí el panel necesita el ancho de la ventana para que la barra lateral
+   * se pegue al borde. Se sale del contenedor por los lados, que es lo único
+   * que se toca del armazón: la cabecera y el pie de la web siguen igual.
+   */
   .adm--1 {
-    /* La columna del menú se reserva DENTRO del ancho de la página. */
-    padding-inline-start: 16rem;
-    position: relative;
+    /* El titular de cartel usa tracking negativo; sin restablecerlo aquí, el
+       texto del panel lo hereda y las palabras se leen pegadas. */
+    letter-spacing: normal;
+    width: 100vw;
+    max-width: none;
+    margin-inline: calc(50% - 50vw);
+    padding-inline: clamp(var(--space-4), 4vw, var(--space-8));
+    padding-block-end: var(--space-16);
   }
 
+  /* ── Cabecera: el titular de cartel de la web ───────────────────────── */
   .adm--1 .adm-head {
-    padding-block-end: var(--space-3);
+    display: grid;
+    gap: var(--space-1);
     border-block-end: var(--rule) solid var(--ink);
-    margin-block-end: var(--space-3);
+    padding-block: var(--space-8) var(--space-3);
+    margin-block-end: var(--space-6);
   }
 
+  .adm--1 .adm-title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-poster);
+  }
+
+  .adm--1 .adm-who {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+  }
+
+  /* ── Cuerpo: barra lateral + contenido ──────────────────────────────── */
+  .adm--1 .adm-body {
+    display: grid;
+    grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+    /* UNA columna de contenido: las secciones se apilan en la 2, no se
+       reparten en celdas. */
+    grid-auto-flow: row dense;
+    grid-auto-rows: min-content;
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  /* ── La barra lateral, REPLEGABLE ───────────────────────────────────── */
   .adm--1 .adm-nav {
-    position: absolute;
-    inset-block-start: 7rem;
-    inset-inline-start: 0;
-    width: 14.5rem;
+    position: sticky;
+    /*
+     * El desplazamiento hay que contarlo con la cabecera fija del sitio: si
+     * solo se dejan `var(--space-4)`, al saltar a una sección el «Seccions»
+     * se mete DEBAJO de la cabecera y desaparece. El token `--header-h` es el
+     * alto real de la cabecera del sitio (62 px); se suma esa cifra más aire.
+     * Si la cabecera cambia de alto, el token cambia con ella y esto sigue
+     * bien sin tocar números a mano.
+     */
+    inset-block-start: calc(var(--header-h, 62px) + var(--space-3));
     margin: 0;
-    padding: var(--space-3);
-    border: var(--hairline) solid var(--ink-mute);
-    border-inline-start: 4px solid var(--mark);
-    background: var(--paper-sunk);
+    padding: 0;
+    border: 0;
+    background: none;
+    /* La línea de la izquierda es lo que la ata visualmente al contenido. */
+    border-inline-start: var(--rule) solid var(--ink);
   }
 
-  /* Una sola columna: con flex-wrap el menú se partía en dos. */
+  /*
+   * `details/summary`: se repliega sin una línea de JavaScript y funciona con
+   * teclado y lector de pantalla. Un acordeón hecho a mano con divs y un clic
+   * es exactamente lo que se rompe cuando el JS no carga.
+   */
+  .adm--1 .adm-nav > summary {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    color: var(--ink-mute);
+    list-style: none;
+  }
+
+  .adm--1 .adm-nav > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Una raya que se convierte en aspa: el indicador no depende de un icono. */
+  .adm--1 .adm-nav > summary::after {
+    content: '→';
+    margin-inline-start: auto;
+    color: var(--ink);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .adm--1 .adm-nav[open] > summary::after {
+    transform: rotate(90deg);
+  }
+
+  .adm--1 .adm-nav > summary:hover {
+    color: var(--ink);
+  }
+
   .adm--1 .adm-nav ul {
     display: flex;
     flex-direction: column;
     flex-wrap: nowrap;
     width: 100%;
+    margin: 0;
+    padding: 0 0 var(--space-2);
+    list-style: none;
+  }
+
+  /* El número al estilo de la web: pequeño, en gris, alineado. */
+  /*
+   * El número y la etiqueta iban pegados («02Comunicats») porque el enlace es
+   * `display:flex` con `gap`, pero el `gap` no separa si el hijo no es un
+   * ítem flexible de verdad. Se fija el ancho del número y se separa con
+   * margen, que no depende del motor de flex.
+   */
+  .adm--1 .adm-nav__n {
+    flex: 0 0 auto;
+    inline-size: 2rem;
+    margin-inline-end: var(--space-2);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    color: var(--ink-mute);
+    text-align: start;
+  }
+
+  .adm--1 .adm-nav a:hover .adm-nav__n {
+    color: var(--ink);
   }
 
   .adm--1 .adm-nav li {
-    border-block-end: var(--hairline) solid color-mix(in srgb, var(--ink-mute) 35%, transparent);
+    border-block-end: var(--hairline) solid color-mix(in srgb, var(--ink-mute) 30%, transparent);
   }
 
-  .adm--1 .adm-nav li:last-child {
-    border-block-end: 0;
+  .adm--1 .adm-nav li:first-child {
+    border-block-start: var(--hairline) solid color-mix(in srgb, var(--ink-mute) 30%, transparent);
   }
 
   .adm--1 .adm-nav a {
-    display: block;
-    padding-block: var(--space-1);
-    font-weight: 600;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    /* Sin esto, el nombre de la sección se pega al número y se lee como una
+       sola palabra («Esborranyspendents»). */
+    white-space: nowrap;
+    padding: var(--space-2) var(--space-3);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-semi);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    line-height: var(--lh-ui);
     text-decoration: none;
+    color: var(--ink);
   }
 
   .adm--1 .adm-nav a:hover {
-    background: var(--paper);
-    text-decoration: underline;
+    background: var(--paper-sunk);
   }
 
+  .adm--1 .adm-nav a:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ── Secciones: aire, regla de tinta y titulares grandes ────────────── */
+  /*
+   * Las secciones van SIEMPRE a la columna 2 y a una fila propia. Sin esto,
+   * siendo hijas del grid, cada una ocupaba una celda y salían dos columnas
+   * de secciones mezcladas (el menú en la 1, la primera sección en la 2…).
+   */
   .adm--1 .adm-section {
-    border: var(--hairline) solid color-mix(in srgb, var(--ink-mute) 45%, transparent);
-    padding: var(--space-4);
-    margin-block-end: var(--space-6);
+    grid-column: 2;
+    border: 0;
+    border-block-start: var(--rule) solid var(--ink);
+    padding: 0;
+    padding-block-start: var(--space-3);
+    margin-block: 0 var(--space-12);
   }
 
-  .adm--1 .adm-section > h2 {
-    margin-block-start: 0;
-    padding-block-end: var(--space-1);
-    border-block-end: var(--rule) solid var(--mark);
+  /* El menú ocupa la columna 1 y se queda pegado arriba. */
+  .adm--1 .adm-nav {
+    grid-column: 1;
+    grid-row: 1 / span 99;
   }
 
-  /* En pantalla estrecha el menú deja de flotar y se pone arriba. */
-  @media (max-width: 64rem) {
+  /*
+   * POR QUÉ TRES CLASES.
+   *
+   * El <style> del panel es `scoped`, así que Astro le añade atributos
+   * `[data-astro-cid-…]` a cada selector: `.adm-section[data-astro-cid-x] > h2[
+   * data-astro-cid-x]` pesa (0,3,1) y le ganaba a `.adm--1 .adm-section > h2`
+   * (0,2,1). Resultado: los titulares se quedaban a 12,84 px aunque la regla
+   * existiera y estuviera bien escrita.
+   *
+   * `.adm.adm--1.adm--1` (una clase «de más») pesa (0,3,1) y además gana por
+   * orden solo si hiciera falta. Sin `!important`, que es lo último que
+   * querríamos en un panel.
+   */
+  .adm.adm--1.adm--1 .adm-section > h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-title);
+    margin-block: 0 var(--space-3);
+    text-transform: none;
+  }
+
+  /*
+   * La regla de la izquierda sobra: la sección ya tiene su regla de tinta
+   * arriba y el titular grande. Menos adornos, más jerarquía.
+   */
+  .adm--1 .adm-note,
+  .adm--1 .adm-help {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-long);
+    color: var(--ink-soft);
+    max-width: 68ch;
+  }
+
+  /* ── Botones: los de la web, no los del panel ───────────────────────── */
+  .adm--1 .adm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-4);
+    border: var(--rule) solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-semi);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+    letter-spacing: var(--track-ui);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .adm--1 .adm-btn:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .adm--1 .adm-btn--ghost {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .adm--1 .adm-btn--ghost:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .adm--1 .adm-btn:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: var(--space-1);
+  }
+
+  /* ── Campos: papel hundido y borde de tinta, como la web ────────────── */
+  .adm--1 .adm-input,
+  .adm--1 .adm-select {
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper-sunk);
+    color: var(--ink);
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-variation-settings: 'wdth' var(--wdth-ui);
+  }
+
+  .adm--1 .adm-input:hover,
+  .adm--1 .adm-select:hover {
+    background: var(--paper);
+  }
+
+  .adm--1 .adm-input:focus-visible,
+  .adm--1 .adm-select:focus-visible {
+    outline: var(--rule) solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .adm--1 .adm-label {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+  }
+
+  /* ── Tablas: líneas de tinta, cabeceras en caja natural ─────────────── */
+  .adm--1 .adm-table th {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    font-weight: var(--wght-bold);
+    letter-spacing: var(--track-label);
+    text-align: start;
+    color: var(--ink-mute);
+    border-block-end: var(--rule) solid var(--ink);
+    padding: var(--space-2);
+  }
+
+  .adm--1 .adm-table td {
+    border-block-end: var(--hairline) solid color-mix(in srgb, var(--ink-mute) 40%, transparent);
+    padding: var(--space-2);
+  }
+
+  /* ── Pantalla estrecha: la barra deja de ser columna ────────────────── */
+  @media (max-width: 60rem) {
     .adm--1 {
-      padding-inline-start: 0;
+      width: auto;
+      margin-inline: 0;
+    }
+
+    .adm--1 .adm-body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
     }
 
     .adm--1 .adm-nav {
       position: static;
-      width: auto;
-      margin-block-end: var(--space-4);
+      border-inline-start: 0;
+      border: var(--rule) solid var(--ink);
     }
   }
 </style>
