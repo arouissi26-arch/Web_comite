@@ -161,7 +161,17 @@ const approveState = ['ok', 'already', 'no_member', 'not_found', 'rejected'].inc
   : null;
 
 const rawMigrate = Astro.url.searchParams.get('migrate') ?? '';
-const migrateState = ['ok', 'uptodate', 'error', 'disabled'].includes(rawMigrate)
+const migrateState = [
+  'ok',
+  'uptodate',
+  'error',
+  'disabled',
+  'name',
+  'short',
+  'mismatch',
+  'limit',
+  'account',
+].includes(rawMigrate)
   ? rawMigrate
   : null;
 
@@ -318,13 +328,57 @@ if (session.ok) {
         <p class="stamp">Primera puesta en marcha</p>
         <h1 class="adm-login__title">Un paso y el panel está listo</h1>
         <p class="adm-lead">
-          La base de datos está conectada pero todavía no tiene las tablas. Se crean con un clic y
-          es seguro pulsarlo más de una vez: solo se aplica lo que falta.
+          La base de datos está conectada pero todavía no está acabada de preparar. Escribe tu
+          nombre y una contraseña, y pulsa el botón: se prepara la base y se crea tu cuenta a la
+          vez. Es seguro pulsarlo más de una vez.
         </p>
         <form method="post" action="/api/admin/migrate" class="adm-form">
           <input type="hidden" name="csrf" value={Astro.cookies.get('admin_csrf')?.value ?? ''} />
-          <button type="submit" class="adm-btn">
-            Crear las tablas
+          <div class="adm-field">
+            <label class="adm-label" for="setup-name">
+              Nombre y apellidos
+            </label>
+            <input
+              class="adm-input"
+              id="setup-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              required
+              maxlength="80"
+              placeholder="Aissa …"
+            />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="setup-pass">
+              Contraseña (mínimo 12 caracteres)
+            </label>
+            <input
+              class="adm-input"
+              id="setup-pass"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="12"
+            />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="setup-pass2">
+              Repite la contraseña
+            </label>
+            <input
+              class="adm-input"
+              id="setup-pass2"
+              name="password2"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="12"
+            />
+          </div>
+          <button type="submit" class="adm-btn adm-btn--solid">
+            Preparar la base y crear la cuenta
           </button>
         </form>
         {migrateState && (
@@ -337,6 +391,12 @@ if (session.ok) {
             {migrateState === 'error' &&
               'No se han podido aplicar. Vuelve a intentarlo en un rato; si sigue igual, la base de datos necesita una revisión.'}
             {migrateState === 'disabled' && 'Las migraciones están desactivadas por configuración.'}
+            {migrateState === 'name' && 'El nombre debe tener al menos 2 caracteres.'}
+            {migrateState === 'short' && 'La contraseña debe tener al menos 12 caracteres.'}
+            {migrateState === 'mismatch' && 'Las dos contraseñas no coinciden.'}
+            {migrateState === 'limit' && 'Demasiados intentos seguidos. Espera unos minutos.'}
+            {migrateState === 'account' &&
+              'La base de datos ya está preparada, pero la cuenta no se ha podido crear. Vuelve a intentarlo: el nombre y la contraseña se han borrado por seguridad.'}
           </p>
         )}
         <details class="adm-details">
@@ -1694,5 +1754,25 @@ if (session.ok) {
     } catch {
       if (linkStatus) linkStatus.textContent = 'No hay conexión. Vuelve a intentarlo.';
     }
+  });
+</script>
+
+/* * LOS AVISOS DEL NAVEGADOR, EN ESPAÑOL. * * `minlength` y `required` los valida el navegador
+antes de enviar, y su * mensaje viene en el idioma del navegador, no en el del sitio. Aquí se *
+reescriben los dos que pueden aparecer en el alta. El freno del servidor * sigue estando: esto solo
+mejora lo que se lee. */
+<script>
+  const CORTA = 'La contraseña debe tener al menos 12 caracteres.';
+  const VACIO = 'Falta rellenar este campo.';
+  const revisar = (campo: EventTarget | null): void => {
+    const el = campo as HTMLInputElement | null;
+    if (!el || typeof el.setCustomValidity !== 'function') return;
+    if (el.validity.valueMissing) el.setCustomValidity(VACIO);
+    else if (el.validity.tooShort) el.setCustomValidity(CORTA);
+    else el.setCustomValidity('');
+  };
+  document.querySelectorAll('#setup-name, #setup-pass, #setup-pass2').forEach((campo) => {
+    campo.addEventListener('invalid', () => revisar(campo));
+    campo.addEventListener('input', () => revisar(campo));
   });
 </script>

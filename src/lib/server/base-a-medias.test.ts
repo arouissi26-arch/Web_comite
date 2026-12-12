@@ -101,3 +101,85 @@ describe('un fallo de esquema no se disfraza de «vuelve a intentarlo»', () => 
     expect(src).toMatch(/owner=\$\{esDeEsquema \? 'base' : 'error'\}/);
   });
 });
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────
+ * LOS DOS FALLOS QUE APARECIERON AL PROBAR EL BOTÓN ÚNICO (2026-12-12)
+ * ─────────────────────────────────────────────────────────────────────────
+ */
+
+describe('la pantalla de puesta al día enseña TODOS los motivos', () => {
+  /*
+   * QUÉ PASÓ
+   * El endpoint devolvía `?migrate=name` (nombre demasiado corto), `short`,
+   * `mismatch` y `limit`, y las dos páginas sabían escribir el texto de cada
+   * uno. Pero antes de llegar ahí, `migrateState` filtraba la lista de valores
+   * admitidos y solo dejaba pasar cuatro: `ok`, `uptodate`, `error`,
+   * `disabled`. Resultado: el aviso se descartaba y la persona se quedaba
+   * mirando el formulario sin saber qué había hecho mal. Se veía en el código:
+   * el texto existía y la condición que lo pinta era inalcanzable.
+   */
+  for (const pagina of ['src/pages/ca/admin.astro', 'src/pages/es/admin.astro']) {
+    const src = readFileSync(pagina, 'utf8');
+    const nombre = pagina.split('/').slice(-1)[0];
+
+    it(`${nombre} admite los estados que el endpoint devuelve`, () => {
+      /* Los cuatro que ya estaban. */
+      for (const estado of ['ok', 'uptodate', 'error', 'disabled']) {
+        expect(src).toContain(`'${estado}'`);
+      }
+      /* Los cuatro que se perdían. */
+      for (const estado of ['name', 'short', 'mismatch', 'limit']) {
+        expect(src).toContain(`'${estado}'`);
+      }
+      /* Y el de «la base sí, la cuenta no». */
+      expect(src).toContain("'account'");
+    });
+
+    it(`${nombre} pinta un texto para cada estado nuevo`, () => {
+      /* Si se añade un estado a la lista pero no su texto, no hay aviso. */
+      for (const estado of ['name', 'short', 'mismatch', 'limit', 'account']) {
+        expect(src).toContain(`migrateState === '${estado}'`);
+      }
+    });
+  }
+});
+
+describe('los datos de la cuenta se validan ANTES de migrar', () => {
+  /*
+   * QUÉ PASÓ
+   * El endpoint migraba primero y validaba después. Con un nombre de una letra,
+   * la base ya quedaba completa: la pantalla de puesta en marcha desaparecía y
+   * el aviso se quedaba en una página que ya no existía. El usuario veía el
+   * panel normal, sin explicación, y el estado «base a medias» se había perdido
+   * para siempre.
+   *
+   * Este test fija el ORDEN en el código: la comprobación de `nombre.length`
+   * tiene que aparecer antes de la llamada a `migrate(`.
+   */
+  const src = readFileSync('src/pages/api/admin/migrate.ts', 'utf8');
+
+  it('comprueba la longitud del nombre antes de migrar', () => {
+    const migrar = src.indexOf('await migrate(db)');
+    const validarNombre = src.indexOf('nombre.length < 2');
+    expect(migrar).toBeGreaterThan(-1);
+    expect(validarNombre).toBeGreaterThan(-1);
+    expect(validarNombre).toBeLessThan(migrar);
+  });
+
+  it('no deja el aviso de cuenta inalcanzable tras migrar', () => {
+    /* La validación no puede repetirse después de `migrate(`. */
+    const trasMigrar = src.slice(src.indexOf('await migrate(db)'));
+    expect(trasMigrar).not.toContain('nombre.length < 2');
+  });
+
+  it('la contraseña nunca se escribe en la URL de vuelta', () => {
+    /*
+     * Si la creación de la cuenta falla, la respuesta es una redirección. Poner
+     * ahí la contraseña la dejaría en el historial y en los registros del
+     * proxy. Se devuelve un resumen del nombre, no la clave.
+     */
+    expect(src).not.toMatch(/redirect\(`[^`]*\$\{clave\}/);
+    expect(src).not.toMatch(/migrate=[^'`]*password/);
+  });
+});

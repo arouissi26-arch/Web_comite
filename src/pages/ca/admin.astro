@@ -208,7 +208,17 @@ const approveState = ['ok', 'already', 'no_member', 'not_found', 'rejected'].inc
   : null;
 
 const rawMigrate = Astro.url.searchParams.get('migrate') ?? '';
-const migrateState = ['ok', 'uptodate', 'error', 'disabled'].includes(rawMigrate)
+const migrateState = [
+  'ok',
+  'uptodate',
+  'error',
+  'disabled',
+  'name',
+  'short',
+  'mismatch',
+  'limit',
+  'account',
+].includes(rawMigrate)
   ? rawMigrate
   : null;
 
@@ -369,13 +379,57 @@ if (session.ok && !dbFallo) {
         <p class="stamp">Primera posada en marxa</p>
         <h1 class="adm-login__title">Un pas i el panell està a punt</h1>
         <p class="adm-lead">
-          La base de dades està connectada però encara no té les taules. Es creen amb un clic i és
-          segur prémer-ho més d’una vegada: només s’aplica el que falta.
+          La base de dades està connectada però encara no està acabada de preparar. Escriu el teu
+          nom i una contrasenya, i prem el botó: es prepara la base i es crea la teva compte alhora.
+          És segur prémer-ho més d’una vegada.
         </p>
         <form method="post" action="/api/admin/migrate" class="adm-form">
           <input type="hidden" name="csrf" value={Astro.cookies.get('admin_csrf')?.value ?? ''} />
-          <button type="submit" class="adm-btn">
-            Crear les taules
+          <div class="adm-field">
+            <label class="adm-label" for="setup-name">
+              Nom i cognoms
+            </label>
+            <input
+              class="adm-input"
+              id="setup-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              required
+              maxlength="80"
+              placeholder="Aissa …"
+            />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="setup-pass">
+              Contrasenya (mínim 12 caràcters)
+            </label>
+            <input
+              class="adm-input"
+              id="setup-pass"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="12"
+            />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="setup-pass2">
+              Repeteix la contrasenya
+            </label>
+            <input
+              class="adm-input"
+              id="setup-pass2"
+              name="password2"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="12"
+            />
+          </div>
+          <button type="submit" class="adm-btn adm-btn--solid">
+            Preparar la base i crear la compte
           </button>
         </form>
         {migrateState && (
@@ -388,6 +442,13 @@ if (session.ok && !dbFallo) {
             {migrateState === 'error' &&
               'No s’han pogut aplicar. Torna-ho a provar d’aquí a una estona; si continua, la base de dades necessita una revisió.'}
             {migrateState === 'disabled' && 'Les migracions estan desactivades per configuració.'}
+            {migrateState === 'name' && 'El nom ha de tenir com a mínim 2 caràcters.'}
+            {migrateState === 'short' && 'La contrasenya ha de tenir com a mínim 12 caràcters.'}
+            {migrateState === 'mismatch' && 'Les dues contrasenyes no coincideixen.'}
+            {migrateState === 'limit' &&
+              'Massa intents seguits. Espera uns minuts i torna-ho a provar.'}
+            {migrateState === 'account' &&
+              'La base de dades ja està preparada, però la compte no s’ha pogut crear. Torna-ho a provar: el nom i la contrasenya s’han esborrat per seguretat.'}
           </p>
         )}
         <details class="adm-details">
@@ -1633,5 +1694,26 @@ if (session.ok && !dbFallo) {
     } catch {
       if (linkStatus) linkStatus.textContent = 'No hi ha connexió. Torna-ho a provar.';
     }
+  });
+</script>
+
+/* * LOS AVISOS DEL NAVEGADOR, EN CATALÁN. * * `minlength` y `required` los valida el navegador
+antes de enviar, y su * mensaje viene en el idioma del navegador o del sistema, no en el del sitio:
+* un catalanohablante con el móvil en inglés veía «Please lengthen this text to * 12 characters or
+more». Aquí se reescriben los dos mensajes que pueden * aparecer en el alta. El freno del servidor
+sigue estando: esto solo mejora * lo que se lee. */
+<script>
+  const CORTA = 'La contrasenya ha de tenir com a mínim 12 caràcters.';
+  const VACIO = 'Falta omplir aquest camp.';
+  const revisar = (campo: EventTarget | null): void => {
+    const el = campo as HTMLInputElement | null;
+    if (!el || typeof el.setCustomValidity !== 'function') return;
+    if (el.validity.valueMissing) el.setCustomValidity(VACIO);
+    else if (el.validity.tooShort) el.setCustomValidity(CORTA);
+    else el.setCustomValidity('');
+  };
+  document.querySelectorAll('#setup-name, #setup-pass, #setup-pass2').forEach((campo) => {
+    campo.addEventListener('invalid', () => revisar(campo));
+    campo.addEventListener('input', () => revisar(campo));
   });
 </script>
