@@ -759,10 +759,19 @@
      Tres capas, de la más segura a la más vistosa:
        1. Entrada de la primera pantalla: CSS puro. No espera a ninguna
           descarga (en 3G el contenido sigue saliendo a la primera pintura).
-       2. Cortinilla amarilla entre páginas: CSS, la activa un script inline
-          de 1 línea en <head> solo si se llega desde otra página del sitio.
+       2. Paso entre páginas del sitio: una BANDA DE MARCADOR que barre la
+          pantalla de izquierda a derecha. La decide el script inline de
+          <head> (BaseLayout) y solo si se llega desde otra página del sitio:
+            · `.wipe--vt`: el navegador hace la view transition; la banda se
+              dibuja con sus pseudo-elementos (sin capa propia que compita).
+            · `.wipe--curtain`: navegador sin view transitions entre
+              documentos; la cortinilla `.curtain` cubre y se retira.
+          Las dos cosas a la vez se pelearon en la primera versión (la página
+          nueva, amarilla, se fundía sobre la vieja y la cabecera quedaba por
+          encima de la cortinilla): ahora es una u otra.
        3. GSAP (diferido, src/lib/anim): scroll, ratón y efectos de texto.
-     Con `prefers-reduced-motion: reduce` no se anima nada de esto.
+     Con `prefers-reduced-motion: reduce` no se anima nada de esto, tampoco
+     la view transition.
      ═══════════════════════════════════════════════════════════════════════ */
 
   .curtain {
@@ -787,13 +796,70 @@
     pointer-events: none;
   }
 
+  /* Máscara de las líneas que suben (SplitText). Sin este margen el recorte
+     se comía acentos y descendentes («À», «g», «ç») mientras dura la
+     animación; al acabar, el texto vuelve a su HTML original. */
+  .mov-l-mask {
+    overflow-clip-margin: 0.2em;
+  }
+
+  /* Imprimir con la capa a medias no puede dejar huecos: todo lo que GSAP
+     preparó (`data-mov` y las piezas de SplitText) sale entero en papel. */
+  @media print {
+    .curtain,
+    .scroll-progress {
+      display: none;
+    }
+
+    [data-mov],
+    [data-mov] *,
+    .mov-l,
+    .mov-w,
+    .mov-c {
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      clip-path: none !important;
+    }
+  }
+
+  /* Movimiento reducido: el cambio de página es SECO. Poner las duraciones a
+     0 desde tokens no bastaba: el grupo de la cabecera y su fundido usan la
+     duración por defecto del navegador (0,25 s), no un token. */
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition {
+      navigation: none;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
+    /* Se llega desde otra página del sitio: la entrada espera a la banda. */
     .wipe {
+      --intro-delay: 240ms;
+    }
+
+    .wipe--curtain {
       --intro-delay: 380ms;
     }
 
-    .wipe .curtain {
+    .wipe--curtain .curtain {
       animation: cefa-curtain var(--dur-slow) var(--ease-inout) 60ms both;
+    }
+
+    /* LA BANDA (view transition). Debajo de las dos capturas hay papel
+       amarillo: la página vieja se retira desde la izquierda y la nueva
+       entra detrás, `--wipe-lag` más tarde. Lo que queda entre los dos
+       bordes es la banda. La cabecera tiene su propio grupo y no se mueve. */
+    .wipe--vt::view-transition-image-pair(root) {
+      background-color: var(--mark);
+    }
+
+    .wipe--vt::view-transition-old(root) {
+      animation: cefa-wipe-old var(--dur-wipe) var(--ease-inout) both;
+    }
+
+    .wipe--vt::view-transition-new(root) {
+      animation: cefa-wipe-new var(--dur-wipe) var(--ease-inout) var(--wipe-lag) both;
     }
 
     /* Titular de cada página: sube desde una máscara. `backwards`: al acabar
@@ -837,6 +903,26 @@
 
     to {
       transform: translateX(101%);
+    }
+  }
+
+  @keyframes cefa-wipe-old {
+    from {
+      clip-path: inset(0 0 0 0);
+    }
+
+    to {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+
+  @keyframes cefa-wipe-new {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0 0 0 0);
     }
   }
 

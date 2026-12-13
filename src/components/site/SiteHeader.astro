@@ -142,17 +142,19 @@ const pad = (n: number) => String(n).padStart(2, '0');
       </a>
 
       {
-        /* SO: botón real solo cuando el módulo de sonido ha cargado (empieza
-          `hidden`, así nunca hay un botón muerto). Barras dibujadas con CSS. */
+        /* SO: el botón funciona solo cuando el módulo de sonido ha cargado.
+          Hasta entonces `data-sound-pending` lo deja INVISIBLE pero con su
+          hueco (con `hidden` aparecía después y empujaba la navegación: un
+          salto de maquetación en cada página). Sin JS no se pinta. */
       }
       <button
         class="sound-toggle"
         type="button"
         aria-pressed="false"
         data-sound-toggle
+        data-sound-pending
         data-on={dict.sound.on}
         data-off={dict.sound.off}
-        hidden
       >
         <span class="u-visually-hidden">{dict.sound.label}</span>
         <span class="sound-toggle__bars" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -524,14 +526,19 @@ const pad = (n: number) => String(n).padStart(2, '0');
     color: var(--on-ink);
   }
 
-  /* Botón de sonido: mismo cuadrado que el conmutador de idioma. Solo en
-     escritorio (en móvil está en el pie: la cabecera no tiene sitio). */
+  /*
+   * Botón de sonido: mismo cuadrado que el conmutador de idioma, SOLO entre
+   * 768 y 1199 px (cabecera con menú, donde sobra sitio). Medido con el botón
+   * a partir de 1200: la cabecera desbordaba la ventana entre 1320 y ~1500 px
+   * (a 1366 la página tenía 11 px de scroll horizontal; en castellano, 2 px
+   * incluso a 1440). Ahí y en móvil, el interruptor está en el pie.
+   */
   .sound-toggle {
     display: none;
   }
 
-  @media (min-width: 768px) {
-    .sound-toggle:not([hidden]) {
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .sound-toggle {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -546,12 +553,26 @@ const pad = (n: number) => String(n).padStart(2, '0');
     }
   }
 
+  /* Hasta que el módulo carga: hueco reservado, nada visible ni enfocable. */
+  .sound-toggle[data-sound-pending] {
+    visibility: hidden;
+  }
+
+  @media (scripting: none) {
+    .sound-toggle {
+      display: none;
+    }
+  }
+
   .sound-toggle:hover,
   .sound-toggle[aria-pressed='true'] {
     background-color: var(--ink);
     color: var(--on-ink);
   }
 
+  /* Tres barras de nivel (alturas distintas: con tres puntos iguales se leía
+     «…», un menú de «más opciones»). Encendido: suben y oscilan unos ciclos
+     y se quedan quietas; nada se mueve sin fin en la cabecera. */
   .sound-toggle__bars {
     display: flex;
     align-items: flex-end;
@@ -561,10 +582,18 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   .sound-toggle__bars i {
     inline-size: 3px;
-    block-size: 3px;
+    block-size: 5px;
     background-color: currentColor;
     transform-origin: 50% 100%;
     transition: block-size var(--dur-base) var(--ease-out);
+  }
+
+  .sound-toggle__bars i:nth-child(2) {
+    block-size: 9px;
+  }
+
+  .sound-toggle__bars i:nth-child(3) {
+    block-size: 3px;
   }
 
   .sound-toggle[aria-pressed='true'] .sound-toggle__bars i {
@@ -573,21 +602,21 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   @media (prefers-reduced-motion: no-preference) {
     .sound-toggle[aria-pressed='true'] .sound-toggle__bars i {
-      animation: cefa-eq 820ms var(--ease-inout) infinite alternate;
+      animation: cefa-eq 410ms var(--ease-inout) 5 alternate;
     }
 
     .sound-toggle[aria-pressed='true'] .sound-toggle__bars i:nth-child(2) {
-      animation-delay: -300ms;
+      animation-delay: -150ms;
     }
 
     .sound-toggle[aria-pressed='true'] .sound-toggle__bars i:nth-child(3) {
-      animation-delay: -560ms;
+      animation-delay: -280ms;
     }
   }
 
   @keyframes cefa-eq {
     from {
-      transform: scaleY(0.25);
+      transform: scaleY(0.3);
     }
 
     to {
