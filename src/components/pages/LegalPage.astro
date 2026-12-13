@@ -43,16 +43,31 @@ const blocks =
           k: locale === 'ca' ? 'Què no fem' : 'Qué no hacemos',
           v:
             locale === 'ca'
-              ? 'No hi ha cookies, ni píxels publicitaris, ni analítica de tercers, ni perfils. No es fan cessions a tercers.'
-              : 'No hay cookies, ni píxeles publicitarios, ni analítica de terceros, ni perfiles. No se hacen cesiones a terceros.',
+              ? 'No hi ha cookies publicitàries ni de seguiment, ni píxels, ni analítica de tercers, ni perfils. Només hi ha dues cookies pròpies, explicades més avall. No es fan cessions a tercers.'
+              : 'No hay cookies publicitarias ni de seguimiento, ni píxeles, ni analítica de terceros, ni perfiles. Solo hay dos cookies propias, explicadas más abajo. No se hacen cesiones a terceros.',
         },
         {
           /* Debe coincidir con lo que hace /api/track (src/lib/server/analitica.ts). */
           k: locale === 'ca' ? 'Comptador de visites' : 'Contador de visitas',
           v:
             locale === 'ca'
-              ? 'Comptem quantes vegades es carrega cada pàgina per saber si la informació arriba. No fem servir cookies ni desem la teva IP: de cada visita només es conserva una empremta que canvia cada dia i no permet reconèixer-te. Ens basem en l’interès legítim de saber si la web serveix. Si el teu navegador envia «No em rastregis» (DNT) o Global Privacy Control, no es compta res. Les dades agregades es conserven com a màxim 400 dies.'
-              : 'Contamos cuántas veces se carga cada página para saber si la información llega. No usamos cookies ni guardamos tu IP: de cada visita solo se conserva una huella que cambia cada día y no permite reconocerte. Nos basamos en el interés legítimo de saber si la web sirve. Si tu navegador envía «No me rastrees» (DNT) o Global Privacy Control, no se cuenta nada. Los datos agregados se conservan como máximo 400 días.',
+              ? 'Comptem quantes vegades es carrega cada pàgina per saber si la informació arriba. Si no acceptes cookies, no desem la teva IP ni res al teu dispositiu: de cada visita només es conserva una empremta que canvia cada dia i no permet reconèixer-te (interès legítim). Si el teu navegador envia «No em rastregis» (DNT) o Global Privacy Control, no es compta res. Les dades agregades es conserven com a màxim 400 dies.'
+              : 'Contamos cuántas veces se carga cada página para saber si la información llega. Si no aceptas cookies, no guardamos tu IP ni nada en tu dispositivo: de cada visita solo se conserva una huella que cambia cada día y no permite reconocerte (interés legítimo). Si tu navegador envía «No me rastrees» (DNT) o Global Privacy Control, no se cuenta nada. Los datos agregados se conservan como máximo 400 días.',
+        },
+        {
+          k: locale === 'ca' ? 'Cookies' : 'Cookies',
+          v:
+            locale === 'ca'
+              ? 'cefa_consent (tècnica, 180 dies): recorda si has acceptat o rebutjat; no cal consentiment. cefa_vid (de mesura, 395 dies): un identificador aleatori i anònim que només es crea si prems «Accepta les cookies»; serveix per saber quants visitants diferents tornen i no s’utilitza per a res més. El servidor en desa un hash amb clau secreta, mai l’identificador. Pots rebutjar-la o canviar la decisió quan vulguis amb «Configuració de cookies», al peu de pàgina; en rebutjar, s’esborra.'
+              : 'cefa_consent (técnica, 180 días): recuerda si has aceptado o rechazado; no requiere consentimiento. cefa_vid (de medición, 395 días): un identificador aleatorio y anónimo que solo se crea si pulsas «Aceptar las cookies»; sirve para saber cuántos visitantes distintos vuelven y no se usa para nada más. El servidor guarda un hash con clave secreta, nunca el identificador. Puedes rechazarla o cambiar la decisión cuando quieras con «Configuración de cookies», en el pie de página; al rechazar, se borra.',
+        },
+        {
+          /* Debe coincidir con la CSP (img-src) y con MapPage.astro. */
+          k: locale === 'ca' ? 'Mapa' : 'Mapa',
+          v:
+            locale === 'ca'
+              ? 'El mapa no es carrega fins que prems «Carrega el mapa». Llavors el teu navegador demana les imatges del mapa a OpenStreetMap (tile.openstreetmap.org), que rep la teva adreça IP i les dades normals d’una petició web. Si no prems el botó, no hi ha cap petició a tercers.'
+              : 'El mapa no se carga hasta que pulsas «Carrega el mapa». Entonces tu navegador pide las imágenes del mapa a OpenStreetMap (tile.openstreetmap.org), que recibe tu dirección IP y los datos normales de una petición web. Si no pulsas el botón, no hay ninguna petición a terceros.',
         },
         {
           k: locale === 'ca' ? 'Quant de temps' : 'Cuánto tiempo',

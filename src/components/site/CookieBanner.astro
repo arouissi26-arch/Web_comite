@@ -1,0 +1,138 @@
+---
+/**
+ * CookieBanner.astro — petición de consentimiento para la cookie de medición.
+ *
+ * Pieza compuesta (puede llevar `<style>` propio). Se pinta oculta y el script
+ * la muestra solo si NO hay decisión guardada. No es un muro: la web se puede
+ * usar igual sin responder, y los dos botones pesan lo mismo (mismo tamaño,
+ * misma jerarquía de borde): rechazar no es más difícil que aceptar.
+ *
+ * Con «No me rastrees» / GPC no se muestra: se trata como rechazo.
+ */
+import type { Locale } from '../../i18n';
+import { useTranslations } from '../../i18n';
+import { route } from '../../lib/routes';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const dict = useTranslations(locale);
+---
+
+<section class="cookie-banner" data-cookie-banner hidden aria-labelledby="cookie-title">
+  <div class="cookie-banner__inner container">
+    <div class="cookie-banner__text">
+      <h2 id="cookie-title" class="cookie-banner__title">{dict.cookies.title}</h2>
+      <p>
+        {dict.cookies.body}{' '}
+        <a href={route(locale, 'privacy')}>{dict.cookies.more}</a>.
+      </p>
+    </div>
+    <div class="cookie-banner__actions">
+      <button type="button" class="btn btn--solid" data-cookie-accept>{dict.cookies.accept}</button>
+      <button type="button" class="btn btn--solid" data-cookie-reject>{dict.cookies.reject}</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    COOKIE_CONSENT,
+    COOKIE_VID,
+    CONSENT_DAYS,
+    VID_DAYS,
+    borrarCookie,
+    consentimiento,
+    escribirCookie,
+    leerCookie,
+    nuevoVid,
+    senalNoRastrear,
+  } from '../../lib/consent';
+
+  const banner = document.querySelector<HTMLElement>('[data-cookie-banner]');
+  const ajustes = document.querySelectorAll<HTMLElement>('[data-cookie-settings]');
+
+  if (banner) {
+    if (senalNoRastrear()) {
+      /* Tratado como rechazo: ni banner, ni cookie, ni botón de ajustes. */
+      borrarCookie(COOKIE_VID);
+      ajustes.forEach((b) => (b.hidden = true));
+    } else if (consentimiento() === null) {
+      banner.hidden = false;
+    }
+
+    banner.querySelector('[data-cookie-accept]')?.addEventListener('click', () => {
+      escribirCookie(COOKIE_CONSENT, '1', CONSENT_DAYS);
+      if (!leerCookie(COOKIE_VID)) escribirCookie(COOKIE_VID, nuevoVid(), VID_DAYS);
+      banner.hidden = true;
+    });
+
+    banner.querySelector('[data-cookie-reject]')?.addEventListener('click', () => {
+      escribirCookie(COOKIE_CONSENT, '0', CONSENT_DAYS);
+      borrarCookie(COOKIE_VID);
+      banner.hidden = true;
+    });
+
+    ajustes.forEach((b) =>
+      b.addEventListener('click', () => {
+        banner.hidden = false;
+        banner.querySelector<HTMLElement>('button')?.focus();
+      }),
+    );
+  }
+</script>
+
+<style>
+  .cookie-banner {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-nav);
+    background-color: var(--paper);
+    color: var(--ink);
+    border-block-start: var(--rule-heavy) solid var(--ink);
+    padding-block: var(--space-4);
+  }
+
+  .cookie-banner[hidden] {
+    display: none;
+  }
+
+  .cookie-banner__inner {
+    display: grid;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  .cookie-banner__title {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-bold);
+    margin-block-end: var(--space-1);
+  }
+
+  .cookie-banner__text p {
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    max-width: var(--measure-tight);
+  }
+
+  .cookie-banner__text a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .cookie-banner__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 48rem) {
+    .cookie-banner__inner {
+      grid-template-columns: 1fr auto;
+    }
+  }
+</style>

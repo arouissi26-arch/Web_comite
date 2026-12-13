@@ -13,6 +13,17 @@
  * mejora, no un requisito. Hay un equivalente textual y navegable con teclado.
  */
 import PageLayout from '../../layouts/PageLayout.astro';
+/*
+ * CSS DE LEAFLET: IMPORT ESTÁTICO, A PROPÓSITO.
+ *
+ * Antes se importaba dentro del script con `await import('leaflet/dist/leaflet.css')`.
+ * Con `inlineStylesheets: 'always'` Astro solo incluye en el HTML el CSS que
+ * alcanza desde la página; un CSS que solo cuelga de un import dinámico NO se
+ * emite, pero el JS compilado seguía pidiéndolo («Unable to preload CSS … 404»)
+ * y el mapa fallaba SIEMPRE en producción. Aquí cuesta ~4 KB gzip solo en esta
+ * página; lo pesado (Leaflet JS) sigue cargándose únicamente al pulsar.
+ */
+import 'leaflet/dist/leaflet.css';
 import { useTranslations, formatDate } from '../../i18n';
 import { loadVagues, nextVaga, toEdict, nowFrom } from '../../lib/content';
 import { getStrikeState } from '../../lib/strike';
@@ -171,85 +182,87 @@ const pointsJson = JSON.stringify(
     /* Sin JS que lo muestre el botón no sirve: se hace visible aquí. */
     btn.hidden = false;
 
-    btn.addEventListener(
-      'click',
-      async () => {
-        btn.disabled = true;
-        if (status) status.textContent = 'Carregant el mapa…';
+    /* Sin `{ once: true }`: tras un fallo (red, bloqueador) el botón se vuelve a
+       activar y DEBE poder reintentarse. Con `once`, el segundo clic no hacía
+       nada y la página parecía rota. `cargando` evita dobles cargas. */
+    let cargando = false;
+    btn.addEventListener('click', async () => {
+      if (cargando) return;
+      cargando = true;
+      btn.disabled = true;
+      if (status) status.textContent = 'Carregant el mapa…';
 
-        try {
-          const L = (await import('leaflet')).default;
-          await import('leaflet/dist/leaflet.css');
+      try {
+        const L = (await import('leaflet')).default;
 
-          canvas.hidden = false;
-          btn.hidden = true;
+        canvas.hidden = false;
+        btn.hidden = true;
 
-          const points: Point[] = JSON.parse(canvas.dataset.points ?? '[]');
+        const points: Point[] = JSON.parse(canvas.dataset.points ?? '[]');
 
-          const map = L.map(canvas, {
-            scrollWheelZoom: false,
-            /* Atribución obligatoria por la política de OSM: siempre visible. */
-            attributionControl: true,
-          });
+        const map = L.map(canvas, {
+          scrollWheelZoom: false,
+          /* Atribución obligatoria por la política de OSM: siempre visible. */
+          attributionControl: true,
+        });
 
-          /* Teselas en gris por CSS: no hay proveedor de teselas monocromas
+        /* Teselas en gris por CSS: no hay proveedor de teselas monocromas
              gratuito sin clave, así que se desatura la estándar de OSM con un
              filtro. El resultado casa con la paleta y NO oculta la atribución. */
-          const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution:
-              '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a>',
-          });
-          tiles.addTo(map);
-          canvas.classList.add('is-desaturated');
+        const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a>',
+        });
+        tiles.addTo(map);
+        canvas.classList.add('is-desaturated');
 
-          const bounds = L.latLngBounds([]);
+        const bounds = L.latLngBounds([]);
 
-          for (const p of points) {
-            /* divIcon, NO el icono por defecto: el PNG por defecto de Leaflet
+        for (const p of points) {
+          /* divIcon, NO el icono por defecto: el PNG por defecto de Leaflet
                se resuelve por una ruta relativa que los bundlers rompen. Un
                div con el número es además más coherente con el sistema. */
-            const icon = L.divIcon({
-              className: 'map-pin',
-              html: `<span class="map-pin__box">${p.n}</span>`,
-              iconSize: [28, 28],
-              iconAnchor: [14, 14],
-            });
-
-            const marker = L.marker([p.lat, p.lng], {
-              icon,
-              keyboard: true,
-              title: p.name,
-              alt: `${p.n}. ${p.name}`,
-            }).addTo(map);
-
-            marker.bindPopup(
-              `<strong>${p.name}</strong><br>${p.time}${p.address ? `<br>${p.address}` : ''}`,
-            );
-            bounds.extend([p.lat, p.lng]);
-          }
-
-          if (points.length > 0) map.fitBounds(bounds.pad(0.25));
-          else map.setView([41.3874, 2.1686], 13);
-
-          if (status) status.textContent = 'El mapa està carregat';
-
-          /* Los marcadores deben poder usarse con teclado: Leaflet los hace
-             enfocables, pero sin `outline` visible no se ven. */
-          canvas.querySelectorAll<HTMLElement>('.leaflet-marker-icon').forEach((el) => {
-            el.setAttribute('tabindex', '0');
+          const icon = L.divIcon({
+            className: 'map-pin',
+            html: `<span class="map-pin__box">${p.n}</span>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
           });
-        } catch (err) {
-          if (status) {
-            status.textContent =
-              'No s’ha pogut carregar el mapa. La llista de punts d’abaix és completa.';
-          }
-          btn.disabled = false;
-          console.error('[mapa]', err);
+
+          const marker = L.marker([p.lat, p.lng], {
+            icon,
+            keyboard: true,
+            title: p.name,
+            alt: `${p.n}. ${p.name}`,
+          }).addTo(map);
+
+          marker.bindPopup(
+            `<strong>${p.name}</strong><br>${p.time}${p.address ? `<br>${p.address}` : ''}`,
+          );
+          bounds.extend([p.lat, p.lng]);
         }
-      },
-      { once: true },
-    );
+
+        if (points.length > 0) map.fitBounds(bounds.pad(0.25));
+        else map.setView([41.3874, 2.1686], 13);
+
+        if (status) status.textContent = 'El mapa està carregat';
+
+        /* Los marcadores deben poder usarse con teclado: Leaflet los hace
+             enfocables, pero sin `outline` visible no se ven. */
+        canvas.querySelectorAll<HTMLElement>('.leaflet-marker-icon').forEach((el) => {
+          el.setAttribute('tabindex', '0');
+        });
+      } catch (err) {
+        if (status) {
+          status.textContent =
+            'No s’ha pogut carregar el mapa. La llista de punts d’abaix és completa.';
+        }
+        btn.disabled = false;
+        cargando = false;
+        console.error('[mapa]', err);
+      }
+    });
   }
 </script>
 

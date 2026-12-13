@@ -1,20 +1,23 @@
 /**
- * POST /api/track — contador de visitas. Sin cookies.
+ * POST /api/track — contador de visitas.
  *
- * CÓMO SE CUENTA
- * Las páginas públicas son estáticas (no pasan por el servidor), así que el
- * conteo lo dispara una baliza mínima del cliente (`sendBeacon`, en
- * BaseLayout.astro). Antes esta ruta existía pero NADIE la llamaba: la tabla
- * `page_views` estaba siempre vacía.
+ * DOS MODOS
+ *   · SIN consentimiento (por defecto): sin cookies. Se guarda un HMAC-SHA256
+ *     de (día + IP) con clave secreta. Cambia cada día: no permite seguir a
+ *     nadie de un día a otro.
+ *   · CON consentimiento: la persona pulsó «Accepta» y el navegador envía `vid`,
+ *     un id aleatorio de su cookie `cefa_vid`. Se guarda un HMAC de ese id
+ *     (prefijo «k»), estable entre días, para saber cuántos visitantes
+ *     DISTINTOS vuelven. El servidor no puede comprobar el consentimiento: lo
+ *     garantiza el cliente, que no envía `vid` sin él ni con DNT/GPC.
  *
- * QUÉ NO SE GUARDA
- *   · Ni IP: se guarda un HMAC-SHA256 de (día + IP) con clave secreta
- *     (RATE_LIMIT_PEPPER). Antes era un SHA-256 SIN clave: con solo 2^32
- *     direcciones IPv4, cualquiera con la base podía recuperar las IPs.
- *   · Ni user-agent, ni cookies, ni sesión, ni identificador que sobreviva
- *     al día: «visitantes únicos» solo tiene sentido DENTRO de un día.
- *   · Nada si la persona envía Do-Not-Track / Global Privacy Control (el
- *     cliente no lanza la baliza).
+ * QUÉ NO SE GUARDA, en ningún modo: IP, user-agent, ni el `vid` en claro.
+ * Antes la huella era un SHA-256 SIN clave: con solo 2^32 direcciones IPv4,
+ * cualquiera con la base podía recuperar las IPs.
+ *
+ * CÓMO SE CUENTA: las páginas son estáticas, así que lo dispara una baliza
+ * (`sendBeacon`, en BaseLayout.astro). Antes esta ruta existía pero NADIE la
+ * llamaba: `page_views` estaba siempre vacía.
  *
  * RETENCIÓN: lo anterior a RETENCION_DIAS se borra solo.
  *
@@ -26,7 +29,7 @@ import { z } from 'zod';
 import { getDb } from '../../lib/server/db';
 import { consume } from '../../lib/server/rate-limit';
 import { hmacSha256, secret } from '../../lib/server/crypto';
-import { ES_ROBOT, RETENCION_DIAS } from '../../lib/server/analitica';
+import { ES_ROBOT, PREFIJO_CONSENTIMIENTO, RETENCION_DIAS } from '../../lib/server/analitica';
 
 export const prerender = false;
 
@@ -42,6 +45,11 @@ const event = z.object({
     .regex(/^\/(?:ca|es)\/[a-z0-9\-_/]*$/)
     .refine((p) => !/(^|\/)admin(\/|$)/.test(p)),
   kind: z.enum(['view', 'pdf', 'outbound']).default('view'),
+  /** Id anónimo de la cookie `cefa_vid` (16 bytes en base64url). Solo con consentimiento. */
+  vid: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{22}$/)
+    .optional(),
 });
 
 const noContent = (): Response =>
@@ -101,8 +109,13 @@ async function contar(request: Request): Promise<Response> {
   if (!limit.allowed) return noContent();
 
   const day = new Date().toISOString().slice(0, 10);
-  /* HMAC con clave: sin RATE_LIMIT_PEPPER esto lanza y no se guarda nada. */
-  const bucket = hmacSha256(secret('RATE_LIMIT_PEPPER'), `track:${day}:${ip}`).slice(0, 32);
+  /* HMAC con clave: sin RATE_LIMIT_PEPPER esto lanza y no se guarda nada.
+     «k» + 31 hex con consentimiento; 32 hex sin él. `k` no es un dígito
+     hexadecimal, así que los dos tipos nunca se confunden. */
+  const pepper = secret('RATE_LIMIT_PEPPER');
+  const bucket = parsed.data.vid
+    ? `${PREFIJO_CONSENTIMIENTO}${hmacSha256(pepper, `vid:${parsed.data.vid}`).slice(0, 31)}`
+    : hmacSha256(pepper, `track:${day}:${ip}`).slice(0, 32);
 
   await db.execute({
     sql: `INSERT INTO page_views (day_date, page, kind, visitor_hash, count)

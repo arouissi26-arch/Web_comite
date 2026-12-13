@@ -10,8 +10,9 @@
  *   · «Visites» = cargas de página con el comptador actiu. No cuenta a quien
  *     envía «No em rastregis» (DNT/GPC) ni a los robots conocidos, así que es
  *     una cota INFERIOR de la gente real.
- *   · «Visitants únics» solo vale DENTRO de un día: de un día a otro el
- *     identificador cambia a propósito. Sumar días no da personas distintas.
+ *   · «Visitants únics» de cada día vale DENTRO de ese día. Sumar días no da
+ *     personas distintas. Solo quien aceptó la cookie se puede seguir entre
+ *     días, y por eso «han tornat» cuenta únicamente a esas personas.
  *
  * LO LEGAL: la lista de comprobaciones dice lo que se verifica ahora; lo que
  * es una decisión de diseño se dice aparte. Nada de esto es un certificado.
@@ -40,8 +41,9 @@ const etiquetaEvento: Record<string, string> = {
 ---
 
 <p class="adm-lead">
-  Quantes vegades s’han carregat les pàgines públiques. El comptador no fa servir cookies, no desa
-  cap IP i no identifica ningú: només suma.
+  Quantes vegades s’han carregat les pàgines públiques. No es desa cap IP ni cap dada personal.
+  Sense consentiment no hi ha cookies; amb «Accepta», una cookie anònima permet saber quants
+  visitants diferents tornen.
 </p>
 
 {datos.error ? <p class="adm-warn">{datos.error}</p> : null}
@@ -63,6 +65,23 @@ const etiquetaEvento: Record<string, string> = {
     <p class="adm-kpi__foot">visites</p>
   </div>
 </div>
+
+<div class="adm-kpis">
+  <div class="adm-kpi">
+    <p class="adm-kpi__label">Amb cookies acceptades</p>
+    <p class="adm-kpi__n u-tabular">{datos.conCookie}</p>
+    <p class="adm-kpi__foot">visitants diferents, últims 30 dies</p>
+  </div>
+  <div class="adm-kpi">
+    <p class="adm-kpi__label">Han tornat</p>
+    <p class="adm-kpi__n u-tabular">{datos.conCookieVuelven}</p>
+    <p class="adm-kpi__foot">d’ells, en 2 o més dies diferents</p>
+  </div>
+</div>
+<p class="adm-note">
+  Aquestes dues xifres només compten qui ha acceptat les cookies. Qui les rebutja (o envia «No em
+  rastregis») també surt a les visites de dalt, però no es pot seguir d’un dia a un altre.
+</p>
 
 {
   sinDatos ? (
@@ -220,15 +239,26 @@ const etiquetaEvento: Record<string, string> = {
     pots afirmar a la política de privacitat.
   </p>
   <ul class="adm-note">
-    <li>No fixa cap cookie i no escriu res al dispositiu (ni localStorage).</li>
     <li>
-      No desa la IP: desa un HMAC de (dia + IP) amb clau secreta. L’identificador canvia cada dia,
-      així que no permet seguir ningú d’un dia a un altre.
+      Sense consentiment no fixa cap cookie ni escriu res al dispositiu. Només es recorda la decisió
+      (cookie tècnica <code>cefa_consent</code>, 180 dies).
+    </li>
+    <li>
+      Amb «Accepta» es crea <code>cefa_vid</code>: un identificador aleatori i anònim, 395 dies. El
+      servidor en desa un HMAC amb clau secreta, mai l’identificador. Si es rebutja, s’esborra.
+    </li>
+    <li>
+      No desa la IP: sense cookie, desa un HMAC de (dia + IP) amb clau secreta, que canvia cada dia
+      i no permet seguir ningú.
     </li>
     <li>No desa l’user-agent; els robots coneguts es descarten sense registrar-los.</li>
     <li>
-      No compta qui té activat «No em rastregis» (DNT) o Global Privacy Control: el navegador ni
-      envia la visita.
+      Amb «No em rastregis» (DNT) o Global Privacy Control no es compta res, no surt el bàner i no
+      es crea cap cookie: es tracta com un rebuig.
+    </li>
+    <li>
+      El servidor no pot comprovar el consentiment: és el navegador qui no envia l’identificador si
+      no s’ha acceptat.
     </li>
     <li>No s’inclou el panel d’administració ni cap pàgina que no sigui /ca/ o /es/.</li>
     <li>

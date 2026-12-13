@@ -18,6 +18,7 @@ import '../styles/base.css';
 import '../styles/components.css';
 import { useTranslations, type Locale } from '../i18n';
 import { tokenHex } from '../lib/server/palette';
+import CookieBanner from '../components/site/CookieBanner.astro';
 interface Props {
   locale: Locale;
   /** Ruta de ESTE idioma, sin prefijo y CON barra final: /calendari/ */
@@ -67,6 +68,14 @@ const dict = useTranslations(locale);
  * «https://…//ca/calendari/»: `new URL` normaliza y no deja pasar el caso.
  */
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+/*
+ * ¿SE MIDE ESTA PÁGINA? Todas las públicas, sí; el panel y las internas, no.
+ *
+ * Antes se decidía con `noindex`, pero `noindex` es del SEO: PageLayout lo
+ * activa en TODA la web mientras haya contenido de ejemplo (`demoContent`), así
+ * que ni la baliza ni el banner aparecían. Son dos asuntos distintos.
+ */
+const seMide = !/(^|\/)(admin|_sistema)(\/|$)/.test(path);
 const canonical = new URL(`${base}/${locale}${path}`, Astro.site ?? 'https://cefa.cat').href;
 /* Sin `altPath`, el otro idioma usa la misma ruta (correcto sólo cuando las
    rutas coinciden, p. ej. /mapa/). Las páginas reales siempre lo pasan. */
@@ -175,34 +184,37 @@ const themeColor = tokenHex('--paper');
     <link rel="manifest" href={`${base}/manifest.webmanifest`} />
     <link rel="sitemap" href={`${base}/sitemap.xml`} />
   </head>
-  <body data-track={noindex ? undefined : `${base}/api/track`}>
+  <body data-track={seMide ? `${base}/api/track` : undefined}>
     <a class="skip-link" href="#contingut">{dict.a11y.skipToContent}</a>
     <slot />
     {
-      /* CONTADOR DE VISITAS, SIN COOKIES.
-        Una sola baliza al cargar. No se lanza si la persona envía «No me
-        rastrees» (DNT) o Global Privacy Control, ni en el panel, ni en páginas
-        noindex (sin `data-track`). No guarda nada en el dispositivo. Lo que
-        llega al servidor se explica en /api/track y en la política de
-        privacidad. */
+      /* CONTADOR DE VISITAS.
+        Una sola baliza al cargar. Sin consentimiento no guarda nada en el
+        dispositivo y el servidor solo ve una huella que cambia cada día. Con
+        «Accepta», añade el id anónimo de `cefa_vid`. No se lanza con DNT/GPC,
+        ni en el panel, ni en páginas noindex. Ver /api/track y la política. */
     }
     <script>
+      import { senalNoRastrear, vidConConsentimiento } from '../lib/consent';
       const url = document.body.dataset['track'];
-      const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
-      const noRastrear = nav.doNotTrack === '1' || nav.globalPrivacyControl === true;
       const ruta = location.pathname.toLowerCase();
       if (
         url &&
-        !noRastrear &&
-        typeof nav.sendBeacon === 'function' &&
+        !senalNoRastrear() &&
+        typeof navigator.sendBeacon === 'function' &&
         /^\/(ca|es)\//.test(ruta) &&
         !/\/admin(\/|$)/.test(ruta)
       ) {
-        nav.sendBeacon(
+        /* `vid` SOLO si la persona aceptó la cookie; si no, no viaja nada. */
+        const vid = vidConConsentimiento();
+        navigator.sendBeacon(
           url,
-          new Blob([JSON.stringify({ page: ruta, kind: 'view' })], { type: 'application/json' }),
+          new Blob([JSON.stringify({ page: ruta, kind: 'view', ...(vid ? { vid } : {}) })], {
+            type: 'application/json',
+          }),
         );
       }
     </script>
+    {seMide ? <CookieBanner locale={locale} /> : null}
   </body>
 </html>
