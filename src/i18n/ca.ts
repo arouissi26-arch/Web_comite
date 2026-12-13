@@ -357,8 +357,17 @@ export const ca = {
     legalDescription:
       'Titular del lloc, condicions d’ús i límits de la informació publicada. La CEFA no és l’organització convocant de les vagues.',
     rights: 'Els teus drets',
+    /*
+     * DOS VARIANTES, según haya correo configurado o no.
+     *
+     * El texto decía «escrivint al correu de la comissió» y no había ni correo
+     * configurado ni enlace: un derecho que la propia página no permite
+     * ejercer. No se inventa una dirección; se adapta el texto a la realidad.
+     */
     rightsBody:
       'Pots demanar accés, rectificació o supressió de les teves dades escrivint al correu de la comissió.',
+    rightsBodyNoEmail:
+      'Pots demanar accés, rectificació o supressió de les teves dades pel formulari de contacte. El correu de la comissió encara no està configurat; mentre no ho estigui, aquest formulari és la via disponible.',
   },
 
   footer: {

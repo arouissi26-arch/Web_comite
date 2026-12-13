@@ -11,6 +11,32 @@ resumen del brief), se corrige lo que incumple y se deja constancia de lo que
   (342 pares medidos) · `auditoria/antes-despues/` (3 comparativos)
 - **Público:** móvil, entrada por WhatsApp/Instagram/Telegram.
 
+## El contador de visitas gastaba el cupo del formulario de contacto
+
+`/api/track` registra una visita por página. Su límite era
+`scope: 'contact'`, **el mismo que el formulario de contacto**. El contador se
+lleva por la pareja `(scope, ip)`, así que las dos cosas sumaban en el mismo
+sitio: cada página vista gastaba uno de los **tres envíos diarios** que permite
+el formulario.
+
+El resultado es que un visitante normal —tres páginas y luego escribe— recibía
+un **429 sin haber enviado nada**. Y al revés: quien enviaba el formulario se
+quedaba sin poder registrar más visitas ese día, así que las métricas se
+hundían justo para la gente que más interactúa.
+
+Ahora `/api/track` tiene su propio scope, `'track'`, con su límite de 200/día.
+El tipo `RateLimitScope` es una unión cerrada y rechaza cualquier nombre que no
+esté declarado, que es la razón por la que el fallo no pudo pasar inadvertido al
+compilador una vez cambiado el valor.
+
+Hay tres scopes compartidos más, y son **a propósito**: `admin_login` lo usan
+`/admin/login` y `/admin/entrar-propietario`, y `admin_owner_signup` las dos
+vías de alta. Comparten contador porque son la misma operación de seguridad:
+con contadores separados, quien agota el límite de contraseñas por una puerta
+podría seguir probando por la otra. La prueba de `despliegue.test.ts` exige que
+todo scope compartido esté documentado en una lista, de modo que uno nuevo no
+pueda colarse por descuido.
+
 ## Cómo leer esta tabla
 
 `ESTADO` = situación encontrada. `RESULTADO` ∈ **PASS** (verificado con
@@ -264,3 +290,60 @@ documento sin avisar):
    no cede nunca; cede la etiqueta del menú.
 7. **La confirmación de un formulario no es texto de ayuda.** El estado de éxito
    se pinta como un dato, no a 12 px en gris.
+
+---
+
+## Dependencias: lo que `npm audit` dice y lo que importa (2026-12-13)
+
+`npm audit --omit=dev` da **8 avisos en dependencias de producción** (4 moderados,
+4 altos). Revisados uno a uno:
+
+| Aviso                                                                                 | ¿Afecta a esta web?                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`astro` — XSS inyectando el nombre de la etiqueta** (`GHSA-mh32-jxcr-mh9f`, ≤7.4.4) | **No explotable aquí.** El fallo necesita una etiqueta cuyo NOMBRE venga de datos (`<{algo}>`). En `src/` no hay ninguna: comprobado con `grep -rnE '<\s*\{[A-Za-z_]'`. Sin esa construcción no hay vector. |
+| `path-to-regexp` — regex con retroceso excesivo (alto)                                | Entra por `@astrojs/vercel` → `@vercel/routing-utils`, y sólo se usa para **generar el fichero de rutas en el build**. No ejecuta peticiones del visitante en tiempo de ejecución.                          |
+| `tar` — extracción síncrona (alto)                                                    | Herramienta del **instalador** (`npm`, `node-gyp`). No viaja al sitio publicado.                                                                                                                            |
+| `css-what` — selectores CSS (moderado)                                                | Dependencia del parser que usa Astro en el build. No procesa entrada del visitante.                                                                                                                         |
+
+**Por qué no se actualiza Astro a 7.5.1, que lo corrige:** esa versión exige
+**Node ≥ 22.23.4** y este entorno tiene 22.22.3. Al intentarlo, `astro build`
+aborta con `Node.js v22.22.3 is not supported by Astro!`. Un parche de
+seguridad que impide construir no es un parche: es una caída. Se revisará
+cuando el runtime suba de versión, y el vector real no está presente.
+
+**Lección repetida:** `npm audit` cuenta avisos, no riesgos. Antes de tocar una
+dependencia por un aviso hay que responder dos preguntas: ¿el código vulnerable
+se ejecuta con datos de fuera?, y ¿la versión que lo arregla se puede instalar?
+Aquí las respuestas son «no» y «no».
+
+---
+
+## El `preload` de fuentes retrasaba la primera pintura (2026-12-13)
+
+Se medía FCP alto con conexión lenta, y la causa no era el peso: eran los dos
+`<link rel="preload">` de las fuentes.
+
+Primero apareció un defecto relacionado: el `preload` apuntaba a `/fonts/…`
+—la copia de `public/`, que existe para que `render-og.mjs` lea los ficheros
+del disco— mientras el `@font-face` usaba `/_astro/…` con hash. **El navegador
+descargaba cada fuente dos veces**: 4 peticiones y 84 KB de más.
+
+Al corregir eso y medir de nuevo, quedó el problema de fondo. Con 3G emulado
+(400 kbps, 400 ms de latencia), tres medidas por variante, sirviendo los dos
+ficheros desde disco y sin intercepción:
+
+|                   | FCP mediana  |
+| ----------------- | ------------ |
+| **Con** `preload` | **6.168 ms** |
+| **Sin** `preload` | **4.474 ms** |
+
+El `preload` adelantaba la descarga pero el navegador **retenía la primera
+pintura** esperándola. Y no hacía falta: `font-display: swap` ya pinta con la
+fuente de reserva —medida con `size-adjust` y métricas verticales igualadas para
+que el cambio no se note—.
+
+**Lección:** un `preload` no es gratis. Hay que medirlo en la conexión del
+usuario, no en fibra. Y ojo con el banco de pruebas: medir interceptando la
+petición con `p.route` dio 68 ms falsos, porque la intercepción se salta la
+latencia emulada. La cifra válida salió comparando dos ficheros servidos de
+verdad desde disco.

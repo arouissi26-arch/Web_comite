@@ -114,7 +114,24 @@ export default defineConfig({
     routing: { prefixDefaultLocale: true, redirectToDefaultLocale: false },
   },
   vite: {
-    build: { cssCodeSplit: false },
+    build: {
+      /*
+       * SEPARAR EL CSS POR PÁGINA NO SE TOCA SIN MEDIR.
+       *
+       * Estaba en `false` y, junto con `inlineStylesheets: 'always'`, el CSS de
+       * TODO el sitio se emitía DUPLICADO dentro del HTML de cada página:
+       * `@layer tokens`, `@layer base` y `@layer components` aparecían dos
+       * veces, con longitudes idénticas byte a byte (2610, 4642 y 10955), y los
+       * 6 `@font-face` salían 12. La portada pesaba 227 KB de HTML.
+       *
+       * Con `true` cada página lleva sólo su CSS, una vez: la portada baja a
+       * 74 KB y las internas a 52–58 KB. Sigue yendo TODO embebido (nada de
+       * hojas externas que bloqueen el render) y verificado que no cambia lo
+       * que se ve: fuentes cargadas, colores de la paleta y el pie del
+       * comunicado impreso sigue a 276 mm con una sola URL.
+       */
+      cssCodeSplit: true,
+    },
     server: {
       // El preview de este entorno se sirve desde un host aleatorio
       // (*.e2b.app). Sin esta lista, Vite responde 403 y el usuario ve una

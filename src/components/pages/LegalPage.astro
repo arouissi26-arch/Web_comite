@@ -14,7 +14,7 @@
 import PageLayout from '../../layouts/PageLayout.astro';
 import { useTranslations } from '../../i18n';
 import { route } from '../../lib/routes';
-import { LAST_REVIEW } from '../../lib/site';
+import { CONTACT_EMAIL, LAST_REVIEW } from '../../lib/site';
 
 interface Props {
   locale: 'ca' | 'es';
@@ -33,7 +33,12 @@ const blocks =
   kind === 'privacy'
     ? [
         { k: dict.legal.scope, v: dict.legal.scopeBody },
-        { k: dict.legal.rights, v: dict.legal.rightsBody },
+        {
+          k: dict.legal.rights,
+          /* Si no hay correo configurado, el texto remite al formulario en
+             lugar de pedir escribir a una dirección que no existe. */
+          v: CONTACT_EMAIL ? dict.legal.rightsBody : dict.legal.rightsBodyNoEmail,
+        },
         {
           k: locale === 'ca' ? 'Què no fem' : 'Qué no hacemos',
           v:
@@ -85,11 +90,19 @@ página legal tiene la suya. */
     <div class="container legal__inner">
       <p class="legal__kicker">{dict.footer.legalTitle}</p>
       <h1 class="legal__title" id="legal-title">{title}</h1>
+      {
+        /*
+        «Pendent de revisió jurídica» SALÍA DOS VECES SEGUIDAS.
+
+        Estaba en la línea de metadatos (junto a la fecha) y otra vez como
+        etiqueta del recuadro de aviso, justo debajo: la misma frase repetida a
+        40 px de distancia. Se queda en el recuadro, que es donde va acompañada
+        de la explicación; en la línea de fecha basta «Actualitzat el …».
+      */
+      }
       <p class="legal__meta">
         {dict.footer.updated}
         <time datetime={LAST_REVIEW}>{LAST_REVIEW.split('-').reverse().join('/')}</time>
-        <span class="legal__sep">·</span>
-        {dict.legal.pending}
       </p>
 
       <div class="legal__draft">
@@ -107,6 +120,22 @@ página legal tiene la suya. */
           ))
         }
       </dl>
+
+      {
+        /*
+         * ENLACE A LA VÍA REAL.
+         *
+         * Mientras no haya correo, el texto de derechos remite al formulario;
+         * un texto que menciona un formulario sin enlazarlo obliga a buscarlo.
+         * En cuanto `CONTACT_EMAIL` esté configurada, el párrafo habla del
+         * correo y este enlace deja de pintarse: no hay nada que añadir.
+         */
+        kind === 'privacy' && !CONTACT_EMAIL && (
+          <p class="legal__draft-body">
+            <a href={route(locale, 'contact')}>{dict.contact.title}</a>
+          </p>
+        )
+      }
 
       <p class="legal__cross">
         <a href={otherRoute} hreflang={otherLocale} lang={otherLocale}>

@@ -59,11 +59,22 @@ jobs:
       - name: Señalización del contenido de ejemplo
         run: node scripts/check-demo.mjs
 
-      # La CSP con hashes se regenera al final del build, pero se comprueba
-      # aquí de forma explícita: si alguien añade un script inline y la CSP
-      # se queda atrás, los scripts se bloquean en producción y solo se ve en
-      # la consola del navegador. Mejor que falle el CI.
-      - name: CSP coincide con el build
-        run: npx vitest run src/lib/server/csp.test.ts
+      # Las pruebas del HTML CONSTRUIDO.
+      #
+      # OJO, ESTO ERA UN AGUJERO: `src/lib/enlaces.test.ts` y
+      # `src/lib/metadatos.test.ts` llevan `describe.skipIf(!hayBuild)`, porque
+      # necesitan leer los ficheros generados. El paso `test` corre ANTES del
+      # build, así que allí se saltan siempre. Hasta ahora sólo se re-ejecutaba
+      # `csp.test.ts` después de construir: los enlaces internos y los
+      # metadatos NO se comprobaban nunca en el CI, sólo a mano.
+      #
+      # Ahora se pasan los tres juntos, después del build, que es cuando el
+      # `skipIf` deja de saltárselos.
+      - name: Pruebas sobre el HTML construido (CSP, enlaces, metadatos)
+        run: >
+          npx vitest run
+          src/lib/server/csp.test.ts
+          src/lib/enlaces.test.ts
+          src/lib/metadatos.test.ts
 
       # El presupuesto de JS/CSS ya corre dentro de `npm run build`.
