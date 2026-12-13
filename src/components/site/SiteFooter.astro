@@ -109,6 +109,9 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
     </div>
   </div>
 
+  {/* Rótulo de cierre, a sangre: la última línea del cartel. Decorativo. */}
+  <p class="site-footer__poster" aria-hidden="true">{SITE.shortName}</p>
+
   <div class="site-footer__base">
     <div class="container site-footer__base-inner">
       <p class="site-footer__meta">
@@ -148,6 +151,30 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
     letter-spacing: var(--track-poster);
     line-height: 1;
     color: var(--mark);
+  }
+
+  /*
+   * RÓTULO A SANGRE. Ocupa el ancho del pie (unidades `cqi` del propio pie),
+   * en tinta suave sobre tinta: se lee como marca de agua de imprenta, no
+   * compite con los enlaces. Las letras se apoyan en la regla de la base.
+   */
+  .site-footer {
+    container-type: inline-size;
+  }
+
+  .site-footer__poster {
+    font-family: var(--font-display);
+    font-size: 50cqi;
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-poster);
+    letter-spacing: var(--track-poster);
+    line-height: 0.74;
+    color: var(--ink-soft);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    user-select: none;
+    padding-block-start: var(--space-4);
   }
 
   .site-footer__name {

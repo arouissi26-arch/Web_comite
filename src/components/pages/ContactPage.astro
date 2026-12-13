@@ -80,8 +80,6 @@ const labels = {
       <div class="ct__form-wrap">
         <h2 class="ct__form-title">{dict.contact.formTitle}</h2>
 
-        <p class="mock-note">{dict.contact.mockNote}</p>
-
         <form class="form" data-contact-form novalidate>
           {/* Resumen de errores: recibe el foco y se anuncia. */}
           <div class="form__errors" data-errors role="alert" tabindex="-1" hidden></div>
@@ -426,16 +424,6 @@ const labels = {
     font-variation-settings: 'wdth' var(--wdth-title);
     letter-spacing: var(--track-title);
     line-height: 1.05;
-  }
-
-  .mock-note {
-    font-size: var(--step--1);
-    color: var(--ink-soft);
-    background-color: var(--paper-sunk);
-    border-inline-start: var(--rule) solid var(--ink-mute);
-    padding: var(--space-2) var(--space-3);
-    margin-block: var(--space-3) var(--space-6);
-    max-width: 48ch;
   }
 
   .form {

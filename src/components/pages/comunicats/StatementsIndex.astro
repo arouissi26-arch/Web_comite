@@ -162,8 +162,23 @@ const hasExamples = comunicats.some((c) => c.data.example);
     color: var(--ink);
   }
 
+  .st-row__link {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
   .st-row__link:hover {
     background-color: var(--paper-sunk);
+  }
+
+  /* La flecha avanza: dice «esto te lleva» sin mover el texto que se lee. */
+  .st-row__arrow {
+    display: inline-block;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  .st-row__link:hover .st-row__arrow,
+  .st-row__link:focus-visible .st-row__arrow {
+    transform: translateX(var(--space-2));
   }
 
   /*

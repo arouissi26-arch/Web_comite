@@ -264,8 +264,6 @@ export const es: Dict = {
     rate: 'Has hecho demasiados envíos seguidos. Espera un rato y vuelve a intentarlo.',
     unavailable: 'El servicio no está disponible en este momento. Vuelve a intentarlo más tarde.',
     network: 'No hay conexión con el servidor. Comprueba tu conexión y vuelve a intentarlo.',
-    mockNote:
-      'Este formulario es una demostración: no envía nada ni guarda ningún dato. La conexión real queda pendiente.',
     errorRequired: 'Este campo es obligatorio.',
     errorEmail: 'Escribe una dirección de correo válida.',
     errorConsent: 'Hay que aceptar el tratamiento de datos para enviar el mensaje.',
@@ -301,8 +299,6 @@ export const es: Dict = {
       unsubscribed: 'Baja completada',
       unsubscribedBody: 'No recibirás más correos. No hace falta hacer nada más.',
     },
-    mockNote:
-      'Esta página es una demostración: no envía ningún correo ni guarda ninguna dirección. El servicio real queda pendiente de conectar.',
   },
 
   about: {
