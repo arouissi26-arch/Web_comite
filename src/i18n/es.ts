@@ -233,8 +233,8 @@ export const es: Dict = {
     intro:
       'Para dudas sobre el procedimiento, correcciones en la información o solicitudes de prensa.',
     emailLabel: 'Correo de la comisión',
-    emailPending:
-      'Pendiente de configurar. La comisión debe definir la dirección genérica antes de publicar el sitio.',
+    /* No repetir «Pendiente de configurar»: el sello de al lado ya lo dice. */
+    emailPending: 'La comisión debe definir la dirección genérica antes de publicar el sitio.',
     formTitle: 'Escríbenos',
     name: 'Nombre',
     email: 'Correo electrónico',
@@ -307,8 +307,8 @@ export const es: Dict = {
     membersLabel: 'Miembros',
     membersHidden:
       'La lista de miembros no se publica mientras no haya autorización de las familias. Es una decisión deliberada: son menores.',
-    membersHiddenConfig:
-      'Para activarla, pon PUBLIC_SHOW_MEMBERS=true cuando las autorizaciones estén recogidas.',
+    /* Texto para quien visita, no para quien programa. */
+    membersHiddenConfig: 'La publicaremos cuando esas autorizaciones estén recogidas.',
     noPhotos: 'No publicamos fotos ni redes sociales personales de los miembros.',
     contactCta: 'Escribe a la comisión',
     howWeWork: 'Cómo trabajamos',

@@ -235,8 +235,11 @@ export const ca = {
     intro:
       'Per a dubtes sobre el procediment, correccions en la informació o sol·licituds de premsa.',
     emailLabel: 'Correu de la comissió',
-    emailPending:
-      'Pendent de configurar. La comissió ha de definir l’adreça genèrica abans de publicar el lloc.',
+    /*
+     * NO repetir «Pendent de configurar»: el sello de al lado ya lo dice.
+     * Antes la frase empezaba igual y se leía dos veces seguidas.
+     */
+    emailPending: 'La comissió ha de definir l’adreça genèrica abans de publicar el lloc.',
     formTitle: 'Escriu-nos',
     name: 'Nom',
     email: 'Correu electrònic',
@@ -309,8 +312,13 @@ export const ca = {
     membersLabel: 'Membres',
     membersHidden:
       'La llista de membres no es publica mentre no hi hagi autorització de les famílies. És una decisió deliberada: són menors.',
-    membersHiddenConfig:
-      'Per activar-la, posa PUBLIC_SHOW_MEMBERS=true quan les autoritzacions estiguin recollides.',
+    /*
+     * Texto para QUIEN VISITA, no para quien programa. Antes decía «posa
+     * PUBLIC_SHOW_MEMBERS=true», una variable de entorno en una página
+     * pública. Quien administra ya tiene el detalle técnico en el panel de
+     * configuración, que es donde se arregla.
+     */
+    membersHiddenConfig: 'La publicarem quan aquestes autoritzacions estiguin recollides.',
     noPhotos: 'No publiquem fotos ni xarxes socials personals dels membres.',
     contactCta: 'Escriu a la comissió',
     howWeWork: 'Com treballem',

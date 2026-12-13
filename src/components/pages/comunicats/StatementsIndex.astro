@@ -177,9 +177,24 @@ const hasExamples = comunicats.some((c) => c.data.example);
     background-color: var(--paper-sunk);
   }
 
+  /*
+   * EL NÚMERO ES UN DATO, Y NO SE PARTE.
+   *
+   * Estaba a --step-5 (hasta 176 px) dentro de una columna de 5,5 rem (88 px).
+   * El navegador partía «003» letra a letra y lo apilaba en tres líneas:
+   * «0» / «0» / «3», que se lee como tres números distintos y dejaba la fila
+   * con un hueco de un palmo. Se veía en la página de comunicados y nadie lo
+   * había mirado de cerca.
+   *
+   * La solución es la misma que ya usa `LatestStatement`: el número se queda en
+   * UNA línea y encoge hasta caber. `clamp` con `cqi` mide la columna, no la
+   * pantalla, así que también funciona en el móvil.
+   */
   .st-row__num {
     font-family: var(--font-display);
     font-size: var(--step-2);
+    white-space: nowrap;
+    text-wrap: nowrap;
     font-weight: var(--wght-black);
     font-variation-settings: 'wdth' var(--wdth-poster);
     letter-spacing: var(--track-poster);
@@ -224,11 +239,13 @@ const hasExamples = comunicats.some((c) => c.data.example);
 
   @media (min-width: 768px) {
     .st-row__num {
-      font-size: var(--step-4);
+      /* Un poco más pequeño que --step-4: en tres cifras no hace falta más. */
+      font-size: clamp(var(--step-0), 14.5cqi, var(--step-4));
     }
 
     .st-row__link {
-      grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+      /* 8,5 rem: el ancho que pide «003» a --step-4 sin encogerse. */
+      grid-template-columns: 8.5rem minmax(0, 1fr) auto;
       align-items: center;
       gap: var(--space-6);
       min-height: 88px;
@@ -241,7 +258,12 @@ const hasExamples = comunicats.some((c) => c.data.example);
     }
 
     .st-row__num {
-      font-size: var(--step-5);
+      /*
+       * El techo es --step-4: por encima, «003» no cabe ni en 8,5 rem y volvería
+       * a partirse. El número sigue siendo grande (56–88 px), que es lo que
+       * buscaba el diseño, sin romper la fila.
+       */
+      font-size: clamp(var(--step-1), 14.5cqi, var(--step-4));
     }
   }
 </style>

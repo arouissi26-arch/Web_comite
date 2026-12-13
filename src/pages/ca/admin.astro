@@ -1697,12 +1697,23 @@ if (session.ok && !dbFallo) {
   });
 </script>
 
-/* * LOS AVISOS DEL NAVEGADOR, EN CATALÁN. * * `minlength` y `required` los valida el navegador
-antes de enviar, y su * mensaje viene en el idioma del navegador o del sistema, no en el del sitio:
-* un catalanohablante con el móvil en inglés veía «Please lengthen this text to * 12 characters or
-more». Aquí se reescriben los dos mensajes que pueden * aparecer en el alta. El freno del servidor
-sigue estando: esto solo mejora * lo que se lee. */
 <script>
+  /*
+   * LOS AVISOS DEL NAVEGADOR, EN CATALÁN.
+   *
+   * `minlength` y `required` los valida el navegador antes de enviar, y su
+   * mensaje viene en el idioma del navegador o del sistema, no en el del sitio:
+   * un catalanohablante con el móvil en inglés veía «Please lengthen this text
+   * to 12 characters or more». Aquí se reescriben los dos mensajes que pueden
+   * aparecer en el alta. El freno del servidor sigue estando: esto solo mejora
+   * lo que se lee.
+   *
+   * OJO: este comentario va DENTRO del bloque de script. Puesto fuera, entre
+   * dos bloques, Astro lo trata como texto y lo pinta en la página: se veía el
+   * código fuente al pie del panel. Y no se puede escribir la etiqueta de
+   * cierre aquí dentro, ni entre comillas: el navegador la lee como el final
+   * del bloque y rompe la compilación (pasó: «Unterminated string»).
+   */
   const CORTA = 'La contrasenya ha de tenir com a mínim 12 caràcters.';
   const VACIO = 'Falta omplir aquest camp.';
   const revisar = (campo: EventTarget | null): void => {
