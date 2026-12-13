@@ -11,7 +11,7 @@
 import type { APIRoute } from 'astro';
 import { contactInput } from '../../lib/server/schemas';
 import { getDb } from '../../lib/server/db';
-import { verifyTurnstile } from '../../lib/server/turnstile';
+import { TurnstileConfigError, verifyTurnstile } from '../../lib/server/turnstile';
 import { consume } from '../../lib/server/rate-limit';
 import { escapeHtml, reserveQuota, sendEmail } from '../../lib/server/email';
 
@@ -62,7 +62,22 @@ export const POST: APIRoute = async ({ request }) => {
   const input = parsed.data;
 
   const ip = request.headers.get('x-real-ip') ?? 'unknown';
-  const captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: ip });
+  /*
+   * SI FALTA LA CLAVE, SE RESPONDE 503, NO SE ROMPE.
+   * `verifyTurnstile` lanza `TurnstileConfigError` sin `TURNSTILE_SECRET_KEY`
+   * (falla cerrado, correcto), pero nadie lo capturaba: el formulario recibía
+   * un 500 con la traza del servidor. Hoy esa clave no está puesta, así que ese
+   * era el camino normal.
+   */
+  let captcha: Awaited<ReturnType<typeof verifyTurnstile>>;
+  try {
+    captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: ip });
+  } catch (err) {
+    if (err instanceof TurnstileConfigError) {
+      return json({ ok: false, code: 'service_unavailable' }, 503);
+    }
+    throw err;
+  }
   if (!captcha.ok) return json({ ok: false, code: 'captcha_failed' }, 400);
 
   const db = getDb();

@@ -39,12 +39,7 @@ const leer = (f) => readFileSync(f, 'utf8');
  * Ahora se busca la raíz que de verdad se sirve, y si no hay ninguna, el script
  * FALLA. Un guardián que se salta a sí mismo no es un guardián.
  */
-const RAIZ = [
-  '.vercel/output/static',
-  'dist',
-]
-  .map((d) => d)
-  .find((d) => hay(`${d}/ca/index.html`));
+const RAIZ = ['.vercel/output/static', 'dist'].map((d) => d).find((d) => hay(`${d}/ca/index.html`));
 
 if (!RAIZ) {
   console.error(

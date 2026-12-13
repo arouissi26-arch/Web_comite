@@ -87,3 +87,28 @@ describe('unsubscribe: el límite se aplica al texto real', () => {
     expect(src).toMatch(/413/);
   });
 });
+
+describe('un error de CONFIGURACIÓN no puede llegar como 500 al visitante', () => {
+  /*
+   * DEFECTO ENCONTRADO EN LA REVISIÓN LÍNEA A LÍNEA
+   *
+   * `verifyTurnstile` LANZA `TurnstileConfigError` cuando falta
+   * `TURNSTILE_SECRET_KEY`. Es lo correcto (falla cerrado), pero `/api/contact`
+   * y `/api/subscribe` lo llamaban sin capturar: el visitante recibía un 500
+   * con la traza del servidor en lugar de «no disponible».
+   *
+   * Y no era un caso raro: hoy esa clave NO está configurada (el propio build
+   * lo avisa), así que era el camino normal del formulario de contacto.
+   *
+   * La invariante: quien llame a `verifyTurnstile` tiene que distinguir el
+   * error de configuración y devolver 503.
+   */
+  for (const endpoint of ['src/pages/api/contact.ts', 'src/pages/api/subscribe.ts']) {
+    it(`${endpoint} captura TurnstileConfigError y responde 503`, () => {
+      const src = readFileSync(endpoint, 'utf8');
+      expect(src).toContain('TurnstileConfigError');
+      expect(src).toMatch(/catch\s*\([^)]*\)\s*\{[\s\S]{0,200}TurnstileConfigError/);
+      expect(src).toMatch(/service_unavailable[\s\S]{0,40}503|503[\s\S]{0,80}service_unavailable/);
+    });
+  }
+});

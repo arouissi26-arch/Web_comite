@@ -394,7 +394,17 @@ const labels = {
    * distingue por forma, no por color, y no compite con una vaga real.
    */
   .ct__pending-tag {
-    display: inline-block;
+    /*
+     * `block`, NO `inline-block`.
+     *
+     * El marcado es `<p><span>señal</span> frase</p>`: con salto de línea entre
+     * los dos, el HTML inserta un espacio y la frase seguía AL LADO del sello,
+     * pegada al borde discontinuo («Pendent de configurarLa comissió ha de…» en
+     * cuanto el ancho aprieta). Con `block`, la frase empieza debajo siempre, y
+     * el margen inferior del sello ya hace su trabajo.
+     */
+    display: block;
+    width: fit-content;
     font-family: var(--font-ui);
     font-weight: var(--wght-bold);
     letter-spacing: var(--track-label);

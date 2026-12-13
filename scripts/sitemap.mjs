@@ -139,5 +139,31 @@ if (problems.length > 0) {
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${blocks.join('\n')}\n</urlset>\n`;
 
-writeFileSync(join(DIST, 'sitemap.xml'), xml);
+/*
+ * SE ESCRIBE EN LOS DOS DESTINOS.
+ *
+ * El mismo build produce `.vercel/output/static/` (lo que sirve Vercel) y
+ * `dist/` (lo que sirve GitHub Pages, copiado por `static-out.mjs`). Este
+ * script trabaja sobre `dist/` porque es donde están las páginas ya copiadas.
+ *
+ * Antes escribía SOLO en `dist/sitemap.xml`, así que el sitemap de Vercel
+ * seguía siendo el que genera `src/pages/sitemap.xml.ts` desde la lista de
+ * claves de `routes.ts`: 22 URLs, incluidas la portada, el calendario y los
+ * comunicados, que hoy llevan `noindex, nofollow` porque su contenido es de
+ * ejemplo. Es decir: el fichero que se entregaba a Google en el dominio real
+ * pedía indexar páginas que el propio HTML prohíbe indexar.
+ *
+ * Este script sí lo sabe porque ESCANEA el HTML y descarta los `noindex`; por
+ * eso su versión (8 URLs hoy) es la buena y es la que debe llegar a los dos
+ * destinos. Con contenido real, las noindex desaparecen solas y el recuento
+ * sube sin tocar el código.
+ */
+const destinos = [join(process.cwd(), 'dist')];
+const vercel = join(process.cwd(), '.vercel', 'output', 'static');
+if (existsSync(vercel)) destinos.push(vercel);
+
+for (const destino of destinos) {
+  writeFileSync(join(destino, 'sitemap.xml'), xml);
+}
+console.log(`[sitemap] escrito en ${destinos.length} destino(s)`);
 console.log(`[sitemap] ${blocks.length} URLs lógicas · alternates verificadas · _sistema excluido`);
