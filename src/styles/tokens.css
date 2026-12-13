@@ -189,6 +189,7 @@
     --dur-fast: 120ms;
     --dur-base: 200ms;
     --dur-slow: 640ms;
+    --dur-intro: 900ms; /* entrada de la primera pantalla (CSS, sin JS) */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
 
@@ -272,6 +273,7 @@
       --dur-fast: 0ms;
       --dur-base: 0ms;
       --dur-slow: 0ms;
+      --dur-intro: 0ms;
     }
   }
 }

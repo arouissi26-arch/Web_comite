@@ -61,6 +61,27 @@ const BASE = {
   'object-src': ["'none'"],
 };
 
+/**
+ * Cuerpos de TODOS los scripts inline que el navegador ejecutaría.
+ *
+ * Antes solo se buscaba `<script type="module">`: un `<script>` clásico (como
+ * el de la cortinilla en <head>) quedaba fuera de la CSP y producción lo
+ * habría bloqueado sin avisar. Y el test usaba la MISMA expresión, así que
+ * tampoco lo veía. Ahora: cualquier <script> sin `src` cuyo tipo sea vacío,
+ * `module` o JavaScript. Los `application/json` y `ld+json` no se ejecutan.
+ */
+export function inlineScripts(html) {
+  const out = [];
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+    const attrs = m[1] ?? '';
+    if (/\bsrc\s*=/.test(attrs)) continue;
+    const type = /\btype\s*=\s*"([^"]*)"/.exec(attrs)?.[1]?.trim().toLowerCase() ?? '';
+    if (type && type !== 'module' && type !== 'text/javascript') continue;
+    out.push(m[2] ?? '');
+  }
+  return out;
+}
+
 /** Recorre el HTML construido y recoge el hash de cada script inline. */
 function collectHashes() {
   const hashes = new Set();
@@ -71,10 +92,8 @@ function collectHashes() {
       if (statSync(full).isDirectory()) walk(full);
       else if (name.endsWith('.html')) {
         const html = readFileSync(full, 'utf8');
-        /* Un solo tipo de script inline en este sitio: <script type="module">. */
-        for (const m of html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)) {
-          if (m[1] === undefined) continue;
-          const digest = createHash('sha256').update(m[1], 'utf8').digest('base64');
+        for (const body of inlineScripts(html)) {
+          const digest = createHash('sha256').update(body, 'utf8').digest('base64');
           hashes.add(`'sha256-${digest}'`);
         }
       }

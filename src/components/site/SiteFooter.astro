@@ -99,6 +99,19 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
             {dict.cookies.settings}
           </button>
         </li>
+        <li>
+          <button
+            type="button"
+            class="site-footer__link-button"
+            aria-pressed="false"
+            data-sound-toggle
+            data-on={dict.sound.on}
+            data-off={dict.sound.off}
+            hidden
+          >
+            {dict.sound.label}: <span data-sound-state>{dict.sound.off}</span>
+          </button>
+        </li>
       </ul>
 
       <p class="site-footer__lang">

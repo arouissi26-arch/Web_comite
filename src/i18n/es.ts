@@ -34,6 +34,12 @@ export const es: Dict = {
     subscribeShort: 'Suscripción',
   },
 
+  sound: {
+    label: 'Sonido de la interfaz',
+    on: 'activado',
+    off: 'desactivado',
+  },
+
   sections: {
     home: 'Inicio',
     calendar: 'Calendario de huelgas',

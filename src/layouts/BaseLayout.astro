@@ -183,10 +183,39 @@ const themeColor = tokenHex('--paper');
     <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} sizes="180x180" />
     <link rel="manifest" href={`${base}/manifest.webmanifest`} />
     <link rel="sitemap" href={`${base}/sitemap.xml`} />
+    {
+      /* CORTINILLA ENTRE PÁGINAS (DESIGN § 10). Una línea, inline y antes de
+        pintar: si se llega desde OTRA página de este sitio, marca <html> para
+        que la cortinilla amarilla (CSS puro) cubra y se retire. Al recargar,
+        al volver atrás o al llegar desde fuera no hace nada. Con movimiento
+        reducido, tampoco. Su hash entra solo en la CSP (scripts/csp-hashes). */
+    }
+    <script is:inline>
+      try {
+        const n = performance.getEntriesByType('navigation')[0];
+        const r = document.referrer;
+        if (
+          !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+          n &&
+          n.type === 'navigate' &&
+          r &&
+          new URL(r).origin === location.origin
+        )
+          document.documentElement.classList.add('wipe');
+      } catch {
+        /* Navegador sin Navigation Timing: sin cortinilla, nada más. */
+      }
+    </script>
   </head>
   <body data-track={seMide ? `${base}/api/track` : undefined}>
     <a class="skip-link" href="#contingut">{dict.a11y.skipToContent}</a>
+    <div class="scroll-progress" aria-hidden="true"></div>
     <slot />
+    <div class="curtain" aria-hidden="true"></div>
+    {/* Movimiento (GSAP) y sonido: diferidos, después de la carga. */}
+    <script>
+      import '../lib/anim/loader';
+    </script>
     {
       /* CONTADOR DE VISITAS.
         Una sola baliza al cargar. Sin consentimiento no guarda nada en el

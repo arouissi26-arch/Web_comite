@@ -79,9 +79,15 @@ describe.skipIf(!hasBuild)('coherencia entre el HTML construido y la CSP', () =>
         if (statSync(full).isDirectory()) walk(full);
         else if (name.endsWith('.html')) {
           const html = readFileSync(full, 'utf8');
-          for (const m of html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)) {
-            if (m[1] === undefined) continue;
-            hashes.add(`sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}`);
+          /* Detección PROPIA, no la del generador: si los dos compartieran
+             expresión, compartirían punto ciego (DESIGN § 16, n.º 14). Aquí se
+             mira TODO <script> sin src y solo se perdonan los de datos. */
+          for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+            const attrs = m[1] ?? '';
+            if (/\bsrc\s*=/i.test(attrs)) continue;
+            if (/\btype\s*=\s*"application\/(ld\+)?json"/i.test(attrs)) continue;
+            const body = m[2] ?? '';
+            hashes.add(`sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}`);
           }
         }
       }
@@ -111,5 +117,17 @@ describe.skipIf(!hasBuild)('coherencia entre el HTML construido y la CSP', () =>
 
     const sobrantes = [...declarados].filter((h) => !reales.has(h));
     expect(sobrantes, 'La CSP autoriza hashes de un build anterior.').toEqual([]);
+  });
+});
+
+describe('generador de hashes (scripts/csp-hashes.mjs)', () => {
+  it('incluye los <script> clásicos, no solo los type="module"', async () => {
+    const { inlineScripts } = (await import('../../../scripts/csp-hashes.mjs')) as {
+      inlineScripts: (html: string) => string[];
+    };
+    const html =
+      '<script>a()</script><script type="module">b()</script>' +
+      '<script type="application/json">{"c":1}</script><script src="/x.js"></script>';
+    expect(inlineScripts(html)).toEqual(['a()', 'b()']);
   });
 });
