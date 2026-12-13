@@ -103,7 +103,11 @@ describe('un error de CONFIGURACIÓN no puede llegar como 500 al visitante', () 
    * La invariante: quien llame a `verifyTurnstile` tiene que distinguir el
    * error de configuración y devolver 503.
    */
-  for (const endpoint of ['src/pages/api/contact.ts', 'src/pages/api/subscribe.ts']) {
+  for (const endpoint of [
+    'src/pages/api/contact.ts',
+    'src/pages/api/subscribe.ts',
+    'src/pages/api/chat.ts',
+  ]) {
     it(`${endpoint} captura TurnstileConfigError y responde 503`, () => {
       const src = readFileSync(endpoint, 'utf8');
       expect(src).toContain('TurnstileConfigError');
@@ -111,4 +115,19 @@ describe('un error de CONFIGURACIÓN no puede llegar como 500 al visitante', () 
       expect(src).toMatch(/service_unavailable[\s\S]{0,40}503|503[\s\S]{0,80}service_unavailable/);
     });
   }
+});
+
+describe('invariante: nadie llama a verifyTurnstile sin capturar el error', () => {
+  /*
+   * Este test recorre TODOS los endpoints, no una lista escrita a mano. El
+   * defecto apareció tres veces (contact, subscribe, chat) porque cada
+   * endpoint se escribió copiando el anterior. Si mañana se añade un cuarto
+   * formulario, esta comprobación lo caza sin que nadie se acuerde.
+   */
+  it('todo el que verifica el captcha distingue el fallo de configuración', () => {
+    const culpables = endpoints()
+      .filter((f) => readFileSync(f, 'utf8').includes('verifyTurnstile('))
+      .filter((f) => !readFileSync(f, 'utf8').includes('TurnstileConfigError'));
+    expect(culpables).toEqual([]);
+  });
 });

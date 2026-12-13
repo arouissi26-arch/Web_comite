@@ -15,6 +15,8 @@ export const ca = {
     siteName: "CEFA · Comissió d'Estudiants FEDAC Amílcar",
     shortName: 'CEFA',
     tagline: 'Enllaç informatiu sobre convocatòries de vaga estudiantil',
+    /* Variante corta para el <title> de portada. Ver es.ts. */
+    taglineShort: 'Informació sobre convocatòries de vaga estudiantil',
     description:
       'Informació clara, veraç i actualitzada sobre les convocatòries de vaga estudiantil i els procediments del centre per exercir aquest dret.',
     locale: 'ca_ES',
@@ -341,6 +343,19 @@ export const ca = {
     scope: 'Abast',
     scopeBody:
       'Aquest lloc només recull dades si les envies tu mateix (formulari o subscripció). No hi ha analytics, ni cookies de seguiment, ni píxels publicitaris.',
+    /*
+     * DESCRIPCIÓN PARA BUSCADORES, distinta del texto de la página.
+     *
+     * La etiqueta `description` se estaba rellenando con `pendingBody` —el
+     * aviso de que el texto legal está pendiente de revisión—, así que Google
+     * leía «Aquest text és un esborrany i no pot considerar-se definitiu» como
+     * resumen de la página. Eso no describe el contenido: describe un problema
+     * interno. Estas dos frases sí dicen de qué va cada página.
+     */
+    privacyDescription:
+      'Quines dades recull aquest lloc, per a què serveixen, quant de temps es guarden i com demanar-ne la supressió. Sense analítica ni cookies de seguiment.',
+    legalDescription:
+      'Titular del lloc, condicions d’ús i límits de la informació publicada. La CEFA no és l’organització convocant de les vagues.',
     rights: 'Els teus drets',
     rightsBody:
       'Pots demanar accés, rectificació o supressió de les teves dades escrivint al correu de la comissió.',
