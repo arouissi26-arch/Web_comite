@@ -129,7 +129,29 @@ const top = [...real].sort((a, b) => b.js - a.js).slice(0, 5);
 console.log(`\n  JS inicial por página (las cinco más pesadas):`);
 for (const r of top) console.log(`    ${kb(r.js).padStart(8)}  ${r.page}`);
 
+/*
+ * CAPA DIFERIDA: GSAP y sonido (src/lib/anim). No es JS inicial —se pide tras
+ * `load`, cuando el navegador está libre, y nada espera por ella— pero SÍ se
+ * descarga en la primera visita. Se mide aparte para que no crezca a escondidas.
+ */
+const DEFERRED_BUDGET = 64 * 1024;
+const astroDir = join(DIST, '_astro');
+let deferred = 0;
+try {
+  for (const name of readdirSync(astroDir)) {
+    if (/^(movimiento|sonido)\.[\w-]+\.js$/.test(name))
+      deferred += gz(readFileSync(join(astroDir, name)));
+  }
+} catch {
+  /* sin _astro: no hay JS */
+}
+console.log(`\n  Capa diferida (GSAP + sonido): ${kb(deferred)}   (límite ${kb(DEFERRED_BUDGET)})`);
+
 let fail = false;
+if (deferred > DEFERRED_BUDGET) {
+  console.error(`\n  ✗ La capa de movimiento supera su presupuesto diferido`);
+  fail = true;
+}
 if (worstJs.js > JS_BUDGET) {
   console.error(`\n  ✗ JS inicial por encima del presupuesto en ${worstJs.page}`);
   fail = true;

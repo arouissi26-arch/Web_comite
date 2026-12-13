@@ -183,10 +183,60 @@ const themeColor = tokenHex('--paper');
     <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} sizes="180x180" />
     <link rel="manifest" href={`${base}/manifest.webmanifest`} />
     <link rel="sitemap" href={`${base}/sitemap.xml`} />
+    {
+      /* BANDA ENTRE PÁGINAS (DESIGN § 10). Inline y antes de pintar: solo si
+        se llega desde OTRA página de este sitio con un enlace (no al recargar,
+        ni al volver atrás, ni desde fuera, ni en el panel, ni con movimiento
+        reducido). Marca <html> con `wipe` (la entrada espera a la banda) y
+        decide QUIÉN la dibuja, para que nunca sean dos a la vez:
+          · `wipe--vt`: el navegador hace view transition → la banda son sus
+            pseudo-elementos. Se quita al acabar: si la página vuelve de la
+            caché de atrás/adelante, su transición es el fundido normal.
+          · `wipe--curtain`: sin view transition → la cortinilla `.curtain`.
+        Su hash entra solo en la CSP (scripts/csp-hashes). */
+    }
+    <script is:inline>
+      try {
+        const d = document.documentElement;
+        const n = performance.getEntriesByType('navigation')[0];
+        const r = document.referrer;
+        if (
+          !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+          !/\/admin(\/|$)/.test(location.pathname) &&
+          n &&
+          n.type === 'navigate' &&
+          r &&
+          new URL(r).origin === location.origin
+        ) {
+          d.classList.add('wipe');
+          if ('onpagereveal' in window) {
+            addEventListener(
+              'pagereveal',
+              (e) => {
+                const vt = e.viewTransition;
+                if (!vt) return d.classList.add('wipe--curtain');
+                const fin = () => d.classList.remove('wipe--vt');
+                d.classList.add('wipe--vt');
+                vt.finished.then(fin, fin);
+              },
+              { once: true },
+            );
+          } else d.classList.add('wipe--curtain');
+        }
+      } catch {
+        /* Navegador sin Navigation Timing: sin banda, nada más. */
+      }
+    </script>
   </head>
   <body data-track={seMide ? `${base}/api/track` : undefined}>
     <a class="skip-link" href="#contingut">{dict.a11y.skipToContent}</a>
+    <div class="scroll-progress" aria-hidden="true"></div>
     <slot />
+    <div class="curtain" aria-hidden="true"></div>
+    {/* Movimiento (GSAP) y sonido: diferidos, después de la carga. */}
+    <script>
+      import '../lib/anim/loader';
+    </script>
     {
       /* CONTADOR DE VISITAS.
         Una sola baliza al cargar. Sin consentimiento no guarda nada en el

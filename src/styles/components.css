@@ -753,6 +753,225 @@
     color: var(--ink);
     font-weight: var(--wght-bold);
   }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     MOTION — ver DESIGN.md § 10
+     Tres capas, de la más segura a la más vistosa:
+       1. Entrada de la primera pantalla: CSS puro. No espera a ninguna
+          descarga (en 3G el contenido sigue saliendo a la primera pintura).
+       2. Paso entre páginas del sitio: una BANDA DE MARCADOR que barre la
+          pantalla de izquierda a derecha. La decide el script inline de
+          <head> (BaseLayout) y solo si se llega desde otra página del sitio:
+            · `.wipe--vt`: el navegador hace la view transition; la banda se
+              dibuja con sus pseudo-elementos (sin capa propia que compita).
+            · `.wipe--curtain`: navegador sin view transitions entre
+              documentos; la cortinilla `.curtain` cubre y se retira.
+          Las dos cosas a la vez se pelearon en la primera versión (la página
+          nueva, amarilla, se fundía sobre la vieja y la cabecera quedaba por
+          encima de la cortinilla): ahora es una u otra.
+       3. GSAP (diferido, src/lib/anim): scroll, ratón y efectos de texto.
+     Con `prefers-reduced-motion: reduce` no se anima nada de esto, tampoco
+     la view transition.
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  .curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background-color: var(--mark);
+    transform: translateX(-101%);
+    pointer-events: none;
+  }
+
+  /* Barra de lectura: la llena GSAP con el scroll. Sin GSAP queda a 0. */
+  .scroll-progress {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-start: 0;
+    z-index: 999;
+    block-size: 4px;
+    background-color: var(--mark);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    pointer-events: none;
+  }
+
+  /* Máscara de las líneas que suben (SplitText). Sin este margen el recorte
+     se comía acentos y descendentes («À», «g», «ç») mientras dura la
+     animación; al acabar, el texto vuelve a su HTML original. */
+  .mov-l-mask {
+    overflow-clip-margin: 0.2em;
+  }
+
+  /* Imprimir con la capa a medias no puede dejar huecos: todo lo que GSAP
+     preparó (`data-mov` y las piezas de SplitText) sale entero en papel. */
+  @media print {
+    .curtain,
+    .scroll-progress {
+      display: none;
+    }
+
+    [data-mov],
+    [data-mov] *,
+    .mov-l,
+    .mov-w,
+    .mov-c {
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      clip-path: none !important;
+    }
+  }
+
+  /* Movimiento reducido: el cambio de página es SECO. Poner las duraciones a
+     0 desde tokens no bastaba: el grupo de la cabecera y su fundido usan la
+     duración por defecto del navegador (0,25 s), no un token. */
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition {
+      navigation: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Se llega desde otra página del sitio: la entrada espera a la banda. */
+    .wipe {
+      --intro-delay: 240ms;
+    }
+
+    .wipe--curtain {
+      --intro-delay: 380ms;
+    }
+
+    .wipe--curtain .curtain {
+      animation: cefa-curtain var(--dur-slow) var(--ease-inout) 60ms both;
+    }
+
+    /* LA BANDA (view transition). Debajo de las dos capturas hay papel
+       amarillo: la página vieja se retira desde la izquierda y la nueva
+       entra detrás, `--wipe-lag` más tarde. Lo que queda entre los dos
+       bordes es la banda. La cabecera tiene su propio grupo y no se mueve. */
+    .wipe--vt::view-transition-image-pair(root) {
+      background-color: var(--mark);
+    }
+
+    .wipe--vt::view-transition-old(root) {
+      animation: cefa-wipe-old var(--dur-wipe) var(--ease-inout) both;
+    }
+
+    .wipe--vt::view-transition-new(root) {
+      animation: cefa-wipe-new var(--dur-wipe) var(--ease-inout) var(--wipe-lag) both;
+    }
+
+    /* Titular de cada página: sube desde una máscara. `backwards`: al acabar
+       no queda ningún recorte (los descendentes de la fuente respiran). */
+    main h1:not(.u-visually-hidden) {
+      animation: cefa-rise var(--dur-intro) var(--ease-out) var(--intro-delay, 0ms) backwards;
+    }
+
+    /* Portada: coreografía del cartel. */
+    .hero__digits {
+      display: inline-block;
+      animation: cefa-lift var(--dur-intro) var(--ease-out) calc(var(--intro-delay, 0ms) + 60ms)
+        backwards;
+    }
+
+    .hero__unit {
+      animation: cefa-fade var(--dur-slow) var(--ease-out) calc(var(--intro-delay, 0ms) + 420ms)
+        backwards;
+    }
+
+    .hero__stamp-row .stamp {
+      animation: cefa-stamp 280ms var(--ease-out) calc(var(--intro-delay, 0ms) + 640ms) backwards;
+    }
+
+    .hero__date .mark-plate,
+    main .mark-plate:first-of-type {
+      animation: cefa-plate var(--dur-slow) var(--ease-out) calc(var(--intro-delay, 0ms) + 520ms)
+        backwards;
+    }
+
+    .hero__meta {
+      animation: cefa-fade var(--dur-intro) var(--ease-out) calc(var(--intro-delay, 0ms) + 760ms)
+        backwards;
+    }
+  }
+
+  @keyframes cefa-curtain {
+    from {
+      transform: translateX(0);
+    }
+
+    to {
+      transform: translateX(101%);
+    }
+  }
+
+  @keyframes cefa-wipe-old {
+    from {
+      clip-path: inset(0 0 0 0);
+    }
+
+    to {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+
+  @keyframes cefa-wipe-new {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes cefa-rise {
+    from {
+      transform: translateY(0.45em);
+      clip-path: inset(0 0 100% 0);
+    }
+
+    to {
+      transform: translateY(0);
+      clip-path: inset(-0.5em -0.5em -0.5em -0.5em);
+    }
+  }
+
+  @keyframes cefa-lift {
+    from {
+      transform: translateY(18%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes cefa-fade {
+    from {
+      transform: translateY(var(--space-4));
+      opacity: 0;
+    }
+  }
+
+  @keyframes cefa-stamp {
+    from {
+      transform: scale(1.45);
+      opacity: 0;
+    }
+
+    60% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes cefa-plate {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
 }
 @layer utilities {
   /* =========================================================================

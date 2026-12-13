@@ -33,6 +33,12 @@ export const ca = {
     subscribeShort: 'Subscripció',
   },
 
+  sound: {
+    label: 'So de la interfície',
+    on: 'activat',
+    off: 'desactivat',
+  },
+
   sections: {
     home: 'Inici',
     calendar: 'Calendari de vagues',
