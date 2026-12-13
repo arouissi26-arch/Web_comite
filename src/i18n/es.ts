@@ -333,10 +333,10 @@ export const es: Dict = {
     changelogEmpty: 'Todavía no hay cambios registrados.',
     scope: 'Alcance',
     scopeBody:
-      'Este sitio recoge datos si los envías tú mismo (formulario o suscripción) y cuenta visitas de forma agregada y sin cookies. No hay cookies de seguimiento ni píxeles publicitarios.',
+      'Este sitio recoge datos si los envías tú mismo (formulario o suscripción) y cuenta visitas de forma agregada; una cookie anónima de medición solo se crea si la aceptas. No hay cookies de seguimiento ni publicitarias.',
     /* Descripción para buscadores, distinta del texto de la página. Ver ca.ts. */
     privacyDescription:
-      'Qué datos recoge este sitio, para qué sirven, cuánto tiempo se guardan y cómo pedir su supresión. Contamos visitas sin cookies y sin guardar la IP.',
+      'Qué datos recoge este sitio, cuánto tiempo se guardan y cómo pedir su supresión. Contamos visitas sin guardar la IP; la cookie de medición es opcional.',
     legalDescription:
       'Titular del sitio, condiciones de uso y límites de la información publicada. La CEFA no es la organización convocante de las huelgas.',
     rights: 'Tus derechos',
@@ -346,6 +346,14 @@ export const es: Dict = {
       'Puedes pedir acceso, rectificación o supresión de tus datos por el formulario de contacto. El correo de la comisión todavía no está configurado; mientras no lo esté, ese formulario es la vía disponible.',
   },
 
+  cookies: {
+    title: 'Cookies y visitas',
+    body: 'Contamos las visitas sin cookies y sin guardar la IP. Si aceptas, una cookie anónima nos deja saber cuántos visitantes distintos vuelven. No la usamos para nada más.',
+    accept: 'Aceptar las cookies',
+    reject: 'Rechazar las cookies',
+    more: 'Más información en privacidad',
+    settings: 'Configuración de cookies',
+  },
   footer: {
     disclaimer:
       'La CEFA es una comisión informativa de estudiantes. No es un sindicato ni una organización política y no convoca huelgas.',

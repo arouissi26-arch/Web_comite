@@ -93,6 +93,36 @@ describe('/api/track', () => {
     expect(Number(f[0]?.['count'])).toBe(2);
   });
 
+  describe('con cookie aceptada (vid)', () => {
+    const VID = 'AbCdEfGhIjKlMnOpQrStUv'; // 22 caracteres, base64url
+
+    it('guarda un HMAC con prefijo «k», no el id', async () => {
+      await enviar({ page: '/ca/', kind: 'view', vid: VID });
+      const hash = String((await filas())[0]?.['visitor_hash']);
+      expect(hash).toMatch(/^k[0-9a-f]{31}$/);
+      expect(JSON.stringify(await filas())).not.toContain(VID);
+    });
+
+    it('es estable aunque cambie la IP (es la persona, no la conexión)', async () => {
+      await enviar({ page: '/ca/', kind: 'view', vid: VID }, { 'x-real-ip': '198.51.100.1' });
+      await client.execute('DELETE FROM rate_limits').catch(() => undefined);
+      await enviar({ page: '/es/', kind: 'view', vid: VID }, { 'x-real-ip': '198.51.100.2' });
+      const hashes = new Set((await filas()).map((f) => String(f['visitor_hash'])));
+      expect(hashes.size).toBe(1);
+    });
+
+    it('sin vid, la huella NUNCA empieza por «k» (no se confunden)', async () => {
+      await enviar({ page: '/ca/', kind: 'view' });
+      expect(String((await filas())[0]?.['visitor_hash'])).toMatch(/^[0-9a-f]{32}$/);
+    });
+
+    it('un vid mal formado no guarda nada y no da error', async () => {
+      const res = await enviar({ page: '/ca/', kind: 'view', vid: '<script>' });
+      expect(res.status).toBe(204);
+      expect(await filas()).toHaveLength(0);
+    });
+  });
+
   it.each([
     ['el panel', { page: '/ca/admin/', kind: 'view' }],
     ['una subruta del panel', { page: '/ca/admin/visites/', kind: 'view' }],
@@ -144,18 +174,24 @@ describe('cargarVisitas (lo que ve el panel)', () => {
     await ins(hoy, '/es/', 'view', 'a', 2);
     await ins(ayer, '/ca/', 'view', 'a', 4);
     await ins(hoy, '/ca/pdf/x', 'pdf', 'a', 5);
+    /* Dos personas con cookie: «k1» vino hoy y ayer; «k2» solo hoy. */
+    await ins(hoy, '/ca/', 'view', 'k1', 1);
+    await ins(ayer, '/es/', 'view', 'k1', 1);
+    await ins(hoy, '/ca/', 'view', 'k2', 1);
 
     const { cargarVisitas } = await import('../../components/admin/panel-datos');
     const d = await cargarVisitas(client);
 
     expect(d.error).toBeNull();
-    expect(d.hoy).toBe(6); // 3 + 1 + 2
-    expect(d.unicosHoy).toBe(2); // a y b
-    expect(d.treintaDias).toBe(10);
+    expect(d.hoy).toBe(8); // 3 + 1 + 2 + 1 + 1
+    expect(d.unicosHoy).toBe(4); // a, b, k1, k2
+    expect(d.treintaDias).toBe(13);
+    expect(d.conCookie).toBe(2); // k1 y k2
+    expect(d.conCookieVuelven).toBe(1); // solo k1 volvió otro día
     expect(d.dias).toHaveLength(30);
-    expect(d.paginas[0]).toEqual({ page: '/ca/', visitas: 8, unicos: 2 });
-    expect(d.porIdioma.find((l) => l.lang === 'ca')?.total).toBe(8);
-    expect(d.porIdioma.find((l) => l.lang === 'es')?.total).toBe(2);
+    expect(d.paginas[0]).toEqual({ page: '/ca/', visitas: 10, unicos: 4 });
+    expect(d.porIdioma.find((l) => l.lang === 'ca')?.total).toBe(10);
+    expect(d.porIdioma.find((l) => l.lang === 'es')?.total).toBe(3);
     expect(d.eventos).toEqual([{ kind: 'pdf', total: 5 }]);
     /* Los PDF no inflan las visitas. */
     expect(d.paginas.some((p) => p.page.includes('pdf'))).toBe(false);
@@ -213,27 +249,68 @@ describe('comprobaciones de privacidad', () => {
   });
 });
 
-describe('baliza del cliente y política', () => {
+describe('baliza, banner y política', () => {
   const layout = readFileSync('src/layouts/BaseLayout.astro', 'utf8');
+  const consent = readFileSync('src/lib/consent.ts', 'utf8');
+  const banner = readFileSync('src/components/site/CookieBanner.astro', 'utf8');
+  const footer = readFileSync('src/components/site/SiteFooter.astro', 'utf8');
   const legal = readFileSync('src/components/pages/LegalPage.astro', 'utf8');
+  const scriptDe = (src: string): string => src.slice(src.indexOf('<script>'));
 
   it('respeta DNT y Global Privacy Control, y no se lanza en el panel', () => {
-    expect(layout).toMatch(/doNotTrack === '1'/);
-    expect(layout).toMatch(/globalPrivacyControl/);
+    expect(consent).toMatch(/doNotTrack === '1'/);
+    expect(consent).toMatch(/globalPrivacyControl/);
+    expect(layout).toMatch(/senalNoRastrear\(\)/);
     expect(layout).toMatch(/admin/);
   });
-  it('no escribe nada en el dispositivo', () => {
-    const script = layout.slice(layout.indexOf('<script>'));
-    expect(script).not.toMatch(/document\.cookie|localStorage|sessionStorage|indexedDB/);
+  it('la baliza no escribe nada en el dispositivo', () => {
+    expect(scriptDe(layout)).not.toMatch(/document\.cookie|localStorage|sessionStorage|indexedDB/);
   });
-  it('las páginas noindex no llevan data-track', () => {
-    expect(layout).toMatch(/data-track=\{noindex \? undefined/);
+  it('el id solo viaja con consentimiento y sin DNT/GPC', () => {
+    expect(consent).toMatch(/senalNoRastrear\(\) \|\| consentimiento\(\) !== 'si'/);
+    expect(layout).toMatch(/vidConConsentimiento\(\)/);
   });
-  it('la política de privacidad CUENTA que hay contador (en los dos idiomas)', () => {
+  it('no se crea ninguna cookie sin pulsar «Accepta»', () => {
+    const js = scriptDe(banner);
+    /* escribirCookie del id solo aparece dentro del manejador de aceptar. */
+    const aceptar = js.slice(js.indexOf('data-cookie-accept'), js.indexOf('data-cookie-reject'));
+    expect(aceptar).toMatch(/escribirCookie\(COOKIE_VID/);
+    expect(js.replace(aceptar, '')).not.toMatch(/escribirCookie\(COOKIE_VID/);
+  });
+  it('rechazar pesa lo mismo que aceptar y borra el id', () => {
+    expect(banner).toMatch(/class="btn btn--solid" data-cookie-accept/);
+    expect(banner).toMatch(/class="btn btn--solid" data-cookie-reject/);
+    expect(scriptDe(banner)).toMatch(/borrarCookie\(COOKIE_VID\)/);
+  });
+  it('se puede cambiar la decisión desde el pie', () => {
+    expect(footer).toMatch(/data-cookie-settings/);
+    expect(scriptDe(banner)).toMatch(/\[data-cookie-settings\]/);
+  });
+  it('el panel y lo interno no llevan banner ni data-track', () => {
+    expect(layout).toMatch(/data-track=\{seMide \?/);
+    expect(layout).toMatch(/seMide \? <CookieBanner/);
+    expect(layout).toMatch(/\(admin\|_sistema\)/);
+  });
+  it('medir NO depende de noindex (la web entera es noindex con contenido de ejemplo)', () => {
+    expect(layout).not.toMatch(/data-track=\{noindex/);
+    expect(layout).not.toMatch(/noindex \? null : <CookieBanner/);
+  });
+  it('la política explica las dos cookies, con duración, en los dos idiomas', () => {
+    for (const t of [
+      'cefa_consent',
+      'cefa_vid',
+      '180',
+      '395',
+      'Configuració de cookies',
+      'Configuración de cookies',
+    ]) {
+      expect(
+        legal + readFileSync('src/i18n/ca.ts', 'utf8') + readFileSync('src/i18n/es.ts', 'utf8'),
+      ).toContain(t);
+    }
     expect(legal).toMatch(/Comptador de visites/);
     expect(legal).toMatch(/Contador de visitas/);
-    expect(legal).toMatch(/400 d/);
-    /* La afirmación falsa de antes ya no puede volver. */
-    expect(legal).not.toMatch(/No hi ha analytics|No hay analítica/);
+    /* Las afirmaciones falsas de antes no pueden volver. */
+    expect(legal).not.toMatch(/No hi ha analytics|No hay analítica|sense cookies\./);
   });
 });

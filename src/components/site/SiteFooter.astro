@@ -94,6 +94,11 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
             </li>
           ))
         }
+        <li>
+          <button type="button" class="site-footer__link-button" data-cookie-settings>
+            {dict.cookies.settings}
+          </button>
+        </li>
       </ul>
 
       <p class="site-footer__lang">
@@ -191,6 +196,26 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
     text-decoration: none;
     font-size: var(--step--1);
     border-block-end: var(--hairline) solid transparent;
+  }
+
+  /* Mismo aspecto que un enlace del pie, pero es un botón: abre el banner. */
+  .site-footer__link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-block-end: var(--hairline) solid transparent;
+    color: var(--on-ink);
+    font: inherit;
+    font-size: var(--step--1);
+    cursor: pointer;
+  }
+
+  .site-footer__link-button:hover {
+    color: var(--mark);
+    border-block-end-color: var(--mark);
   }
 
   .site-footer__col a:hover {

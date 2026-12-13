@@ -41,10 +41,17 @@ const VERCEL = join(ROOT, 'vercel.json');
  */
 const TURNSTILE = 'https://challenges.cloudflare.com';
 
+/**
+ * TESELAS DEL MAPA (OpenStreetMap). Solo `img-src`, solo ese host, y solo se
+ * piden cuando alguien pulsa «Carrega el mapa». Sin esto el navegador bloqueaba
+ * las teselas y el mapa salía en blanco aunque Leaflet cargara.
+ */
+const OSM_TILES = 'https://tile.openstreetmap.org';
+
 const BASE = {
   'default-src': ["'self'"],
   'style-src': ["'self'", "'unsafe-inline'"],
-  'img-src': ["'self'", 'data:'],
+  'img-src': ["'self'", 'data:', OSM_TILES],
   'font-src': ["'self'"],
   'connect-src': ["'self'", TURNSTILE],
   'frame-src': [TURNSTILE],

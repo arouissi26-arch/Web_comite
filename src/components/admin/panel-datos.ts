@@ -238,6 +238,10 @@ export interface DatosVisitas {
   readonly paginas: ReadonlyArray<{ page: string; visitas: number; unicos: number }>;
   readonly porIdioma: ReadonlyArray<{ lang: string; total: number }>;
   readonly eventos: ReadonlyArray<{ kind: string; total: number }>;
+  /** Visitantes distintos (30 días) de quien aceptó la cookie. */
+  readonly conCookie: number;
+  /** De ellos, los que volvieron en 2 o más días distintos. */
+  readonly conCookieVuelven: number;
   readonly primerDia: string | null;
   readonly ultimoDia: string | null;
   readonly error: string | null;
@@ -246,9 +250,10 @@ export interface DatosVisitas {
 /**
  * Todo lo del panel de visitas.
  *
- * PRIVACIDAD: solo agregados. `visitor_hash` se usa para CONTAR distintos
- * dentro de un día; no se devuelve ni se muestra, y de un día a otro es otro
- * valor (el HMAC lleva la fecha), así que no permite seguir a nadie.
+ * PRIVACIDAD: solo agregados. `visitor_hash` se usa para CONTAR; no se
+ * devuelve ni se muestra. Sin cookie cambia cada día (el HMAC lleva la fecha);
+ * con la cookie aceptada es estable, y solo entonces se cuentan «los que
+ * vuelven».
  */
 export async function cargarVisitas(db: Db): Promise<DatosVisitas> {
   const vacio: DatosVisitas = {
@@ -260,13 +265,15 @@ export async function cargarVisitas(db: Db): Promise<DatosVisitas> {
     paginas: [],
     porIdioma: [],
     eventos: [],
+    conCookie: 0,
+    conCookieVuelven: 0,
     primerDia: null,
     ultimoDia: null,
     error: null,
   };
   try {
     const desde = "date('now', '-29 days')";
-    const [porDia, paginas, idiomas, eventos, meta] = await Promise.all([
+    const [porDia, paginas, idiomas, eventos, meta, cookies] = await Promise.all([
       db.execute({
         sql: `SELECT day_date AS dia, SUM(count) AS visitas, COUNT(DISTINCT visitor_hash) AS unicos
                 FROM page_views WHERE kind = 'view' AND day_date >= ${desde}
@@ -292,6 +299,17 @@ export async function cargarVisitas(db: Db): Promise<DatosVisitas> {
       }),
       db.execute({
         sql: 'SELECT MIN(day_date) AS primero, MAX(day_date) AS ultimo FROM page_views',
+        args: [],
+      }),
+      /* Solo huellas de quien aceptó la cookie (prefijo «k»): son estables
+         entre días. Se cuentan, no se devuelven. */
+      db.execute({
+        sql: `SELECT COUNT(*) AS distintos,
+                     COALESCE(SUM(CASE WHEN dias >= 2 THEN 1 ELSE 0 END), 0) AS vuelven
+                FROM (SELECT COUNT(DISTINCT day_date) AS dias
+                        FROM page_views
+                       WHERE kind = 'view' AND visitor_hash LIKE 'k%' AND day_date >= ${desde}
+                       GROUP BY visitor_hash)`,
         args: [],
       }),
     ]);
@@ -332,6 +350,8 @@ export async function cargarVisitas(db: Db): Promise<DatosVisitas> {
         kind: String(r['kind']),
         total: Number(r['n'] ?? 0),
       })),
+      conCookie: Number(cookies.rows[0]?.['distintos'] ?? 0),
+      conCookieVuelven: Number(cookies.rows[0]?.['vuelven'] ?? 0),
       primerDia: meta.rows[0]?.['primero'] ? String(meta.rows[0]['primero']) : null,
       ultimoDia: meta.rows[0]?.['ultimo'] ? String(meta.rows[0]['ultimo']) : null,
       error: null,

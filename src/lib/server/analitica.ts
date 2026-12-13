@@ -8,6 +8,9 @@
 /** Días que se conserva un contador. Pasado esto, `/api/track` lo borra. */
 export const RETENCION_DIAS = 400;
 
+/** Huellas de quien aceptó la cookie empiezan por «k» (no es hexadecimal). */
+export const PREFIJO_CONSENTIMIENTO = 'k';
+
 /** Robots y previsualizadores: no son visitas de personas y no se registran. */
 export const ES_ROBOT =
   /bot|crawl|spider|slurp|headless|preview|lighthouse|monitor|curl|wget|python/i;

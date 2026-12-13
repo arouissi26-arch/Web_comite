@@ -342,7 +342,7 @@ export const ca = {
     changelogEmpty: 'Encara no hi ha canvis registrats.',
     scope: 'Abast',
     scopeBody:
-      'Aquest lloc recull dades si les envies tu mateix (formulari o subscripció) i compta visites de manera agregada i sense cookies. No hi ha cookies de seguiment ni píxels publicitaris.',
+      'Aquest lloc recull dades si les envies tu mateix (formulari o subscripció) i compta visites de manera agregada; una cookie anònima de mesura només es crea si l’acceptes. No hi ha cookies de seguiment ni publicitàries.',
     /*
      * DESCRIPCIÓN PARA BUSCADORES, distinta del texto de la página.
      *
@@ -353,7 +353,7 @@ export const ca = {
      * interno. Estas dos frases sí dicen de qué va cada página.
      */
     privacyDescription:
-      'Quines dades recull aquest lloc, per a què serveixen, quant de temps es guarden i com demanar-ne la supressió. Comptem visites sense cookies i sense desar la IP.',
+      'Quines dades recull aquest lloc, quant de temps es guarden i com demanar-ne la supressió. Comptem visites sense desar la IP; la cookie de mesura és opcional.',
     legalDescription:
       'Titular del lloc, condicions d’ús i límits de la informació publicada. La CEFA no és l’organització convocant de les vagues.',
     rights: 'Els teus drets',
@@ -370,6 +370,14 @@ export const ca = {
       'Pots demanar accés, rectificació o supressió de les teves dades pel formulari de contacte. El correu de la comissió encara no està configurat; mentre no ho estigui, aquest formulari és la via disponible.',
   },
 
+  cookies: {
+    title: 'Cookies i visites',
+    body: 'Comptem les visites sense cookies i sense desar la IP. Si acceptes, una cookie anònima ens deixa saber quants visitants diferents tornen. No la fem servir per a res més.',
+    accept: 'Accepta les cookies',
+    reject: 'Rebutja les cookies',
+    more: 'Més informació a la privacitat',
+    settings: 'Configuració de cookies',
+  },
   footer: {
     disclaimer:
       "La CEFA és una comissió informativa d'estudiants. No és un sindicat ni una organització política i no convoca vagues.",
