@@ -99,17 +99,25 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
             {dict.cookies.settings}
           </button>
         </li>
-        <li>
+        {
+          /* Interruptor del sonido. Invisible (con su hueco) hasta que carga
+            el módulo: así no empuja nada al aparecer. El nombre accesible es
+            fijo y el estado lo da `aria-pressed`; la palabra visible
+            («activat / desactivat») es para la vista y no se lee dos veces. */
+        }
+        <li class="site-footer__sound">
           <button
             type="button"
             class="site-footer__link-button"
             aria-pressed="false"
             data-sound-toggle
+            data-sound-pending
             data-on={dict.sound.on}
             data-off={dict.sound.off}
-            hidden
           >
-            {dict.sound.label}: <span data-sound-state>{dict.sound.off}</span>
+            {dict.sound.label}<span aria-hidden="true"
+              >: <span data-sound-state>{dict.sound.off}</span></span
+            >
           </button>
         </li>
       </ul>
@@ -251,6 +259,20 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
     font: inherit;
     font-size: var(--step--1);
     cursor: pointer;
+  }
+
+  .site-footer__link-button[data-sound-pending] {
+    visibility: hidden;
+  }
+
+  @media (scripting: none) {
+    .site-footer__sound {
+      display: none;
+    }
+  }
+
+  .site-footer__link-button[aria-pressed='true'] [data-sound-state] {
+    font-weight: var(--wght-bold);
   }
 
   .site-footer__link-button:hover {
