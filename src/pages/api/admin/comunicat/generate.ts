@@ -13,7 +13,8 @@
  *  6. Assembler determinista → borrador `pending_approval` con caducidad.
  *
  * QUIÉN APRUEBA: una persona, por el panel o por Telegram. Este endpoint no
- * tiene forma de publicar: no importa `publishing.ts` a propósito.
+ * tiene forma de publicar: de `publishing.ts` solo importa utilidades de LECTURA
+ * (listar números ya usados), nunca `publishDraft`.
  */
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
@@ -26,6 +27,12 @@ import {
   MissingRequirementsError,
 } from '../../../../lib/server/comunicat-assembler';
 import { sha256 } from '../../../../lib/server/crypto';
+import {
+  listComunicatFiles,
+  nextNumber,
+  numbersFromFiles,
+  type GitHubDeps,
+} from '../../../../lib/server/publishing';
 import { sendApprovalButtons } from '../../webhooks/telegram';
 
 export const prerender = false;
@@ -101,18 +108,42 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const year = Number(parsed.data.strikeRef?.slice(0, 4) ?? new Date(now).getUTCFullYear());
 
   const db = getDb();
-  const head = await db.execute({
-    sql: "SELECT value FROM settings WHERE key = 'current_head_sha'",
-    args: [],
-  });
-  const baseSha = String(head.rows[0]?.['value'] ?? '');
 
-  /* Números ya publicados de ese año, para no repetir. */
-  const published = await db.execute({
-    sql: "SELECT count(*) AS c FROM comunicat_drafts WHERE year = ? AND status = 'published'",
+  /*
+   * NÚMERO CORRELATIVO: Git es la verdad.
+   *
+   * Antes salía de `count(*)` de borradores publicados en la base: en una base
+   * nueva daba 1 aunque en Git ya existieran ccv-2027-001..003, y el comunicado
+   * habría pisado el archivo existente. Ahora es el máximo +1 entre lo que hay
+   * en la rama y los borradores vivos (pendientes, en publicación o publicados),
+   * para que dos borradores a la vez no compartan número. Un borrador caducado
+   * deja un hueco: es preferible a reutilizar un número.
+   *
+   * Si GitHub no está configurado o no responde, se rechaza: adivinar el número
+   * sin mirar Git es exactamente el fallo que esto corrige.
+   */
+  const token = process.env['GITHUB_CONTENT_TOKEN']?.trim();
+  const repo = process.env['GITHUB_REPO']?.trim();
+  if (!token || !repo) return json({ ok: false, code: 'github_not_configured' }, 503);
+  const github: GitHubDeps = {
+    repo,
+    branch: process.env['GITHUB_BRANCH']?.trim() || 'main',
+    token,
+  };
+
+  let gitNumbers: number[];
+  try {
+    gitNumbers = numbersFromFiles(await listComunicatFiles(github), year);
+  } catch {
+    return json({ ok: false, code: 'github_unavailable' }, 502);
+  }
+  const live = await db.execute({
+    sql: `SELECT number FROM comunicat_drafts
+          WHERE year = ? AND status IN ('pending_approval', 'publishing', 'published')`,
     args: [year],
   });
-  const number = Number(published.rows[0]?.['c'] ?? 0) + 1;
+  const dbNumbers = live.rows.map((r) => Number(r['number'])).filter((n) => Number.isInteger(n));
+  const number = nextNumber([...gitNumbers, ...dbNumbers]);
 
   let assembled;
   try {
@@ -162,7 +193,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       parsed.data.strikeRef ?? null,
       number,
       year,
-      baseSha,
+      '',
       contentHash,
       new Date(now).toISOString(),
       new Date(now + DRAFT_TTL_MS).toISOString(),

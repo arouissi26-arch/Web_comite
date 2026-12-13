@@ -11,6 +11,7 @@ import {
   commitFiles,
   nextNumber,
   numbersFromFiles,
+  isoSinMilisegundos,
   publishDraft,
   renderComunicat,
   type GitHubDeps,
@@ -170,15 +171,17 @@ describe('publicación', () => {
   const okResponses = [
     /* 1 · branchHead de publishDraft */
     { ok: true, status: 200, body: { object: { sha: 'sha-base' } } },
-    /* 2 · commitFiles vuelve a leer el HEAD */
+    /* 2 · lista de comunicados ya en la rama (no se pisa ninguno) */
+    { ok: true, status: 200, body: [{ name: 'ccv-2027-001.md' }, { name: 'ccv-2027-002.md' }] },
+    /* 3 · commitFiles vuelve a leer el HEAD */
     { ok: true, status: 200, body: { object: { sha: 'sha-base' } } },
-    /* 3 · commit base (árbol) */
+    /* 4 · commit base (árbol) */
     { ok: true, status: 200, body: { tree: { sha: 'tree-base' } } },
-    /* 4 · crear árbol */
+    /* 5 · crear árbol */
     { ok: true, status: 201, body: { sha: 'tree-nuevo' } },
-    /* 5 · crear commit */
+    /* 6 · crear commit */
     { ok: true, status: 201, body: { sha: 'commit-final' } },
-    /* 6 · mover la ref */
+    /* 7 · mover la ref */
     { ok: true, status: 200, body: {} },
   ];
 
@@ -261,22 +264,74 @@ describe('publicación', () => {
     expect(state.status).toBe('pending_approval');
   });
 
-  it('fallo DESPUÉS de crear el commit → se queda en publishing (podría existir)', async () => {
+  it('PATCH final con 5xx → se queda en publishing (GitHub pudo aplicarlo)', async () => {
     const { db, state } = fakeDb('pending_approval', DRAFT);
-    /* Todo bien hasta el PATCH final de la ref, que falla. */
     const { fetchImpl } = fakeGitHub([
       { ok: true, status: 200, body: { object: { sha: 'sha-base' } } },
+      { ok: true, status: 200, body: [] },
       { ok: true, status: 200, body: { object: { sha: 'sha-base' } } },
       { ok: true, status: 200, body: { tree: { sha: 'tree-base' } } },
       { ok: true, status: 201, body: { sha: 'tree-nuevo' } },
       { ok: true, status: 201, body: { sha: 'commit-posible' } },
-      { ok: false, status: 422, body: {} },
+      { ok: false, status: 502, body: {} },
     ]);
 
     const out = await publishDraft({ db, draftId: 'd1', github: { ...GITHUB, fetchImpl } });
     expect(out.kind).toBe('github_error');
     /* Aquí SÍ puede haber commit: no se libera, no se reintenta a ciegas. */
     expect(state.status).toBe('publishing');
+  });
+
+  it('PATCH final rechazado con 422 → la rama no se movió y el borrador se LIBERA', async () => {
+    const { db, state } = fakeDb('pending_approval', DRAFT);
+    const { fetchImpl } = fakeGitHub([
+      { ok: true, status: 200, body: { object: { sha: 'sha-base' } } },
+      { ok: true, status: 200, body: [] },
+      { ok: true, status: 200, body: { object: { sha: 'sha-base' } } },
+      { ok: true, status: 200, body: { tree: { sha: 'tree-base' } } },
+      { ok: true, status: 201, body: { sha: 'tree-nuevo' } },
+      { ok: true, status: 201, body: { sha: 'commit-huerfano' } },
+      { ok: false, status: 422, body: {} },
+    ]);
+
+    const out = await publishDraft({ db, draftId: 'd1', github: { ...GITHUB, fetchImpl } });
+    expect(out).toEqual({ kind: 'github_error', status: 422 });
+    expect(state.status).toBe('pending_approval');
+  });
+
+  /* ── Regresiones del E2E real: lo que `generate.ts` guarda de verdad ───── */
+
+  it('borrador SIN base_sha (como lo crea generate.ts) SÍ se publica', async () => {
+    /* Antes: base_sha = '' → commitFiles comparaba el HEAD real con '' y daba
+       409 SIEMPRE. Ningún comunicado generado se podía publicar. */
+    const { db, state } = fakeDb('pending_approval', { ...DRAFT, base_sha: '' });
+    const { fetchImpl } = fakeGitHub(okResponses);
+
+    const out = await publishDraft({ db, draftId: 'd1', github: { ...GITHUB, fetchImpl } });
+    expect(out.kind).toBe('published');
+    expect(state.status).toBe('published');
+  });
+
+  it('NO pisa un comunicado que ya existe con ese número', async () => {
+    const { db, state } = fakeDb('pending_approval', { ...DRAFT, number: 2 });
+    const { fetchImpl, calls } = fakeGitHub(okResponses); // la rama ya tiene el 001 y el 002
+
+    const out = await publishDraft({ db, draftId: 'd1', github: { ...GITHUB, fetchImpl } });
+    expect(out).toEqual({ kind: 'numbering_conflict', expected: 3, actual: 2 });
+    expect(state.status).toBe('pending_approval');
+    expect(calls.filter((c) => c.init?.method === 'POST')).toHaveLength(0);
+  });
+
+  it('SIN strike_patched no toca el archivo de la vaga (antes lo vaciaba)', async () => {
+    const { db } = fakeDb('pending_approval', { ...DRAFT, strike_patched: null });
+    const { fetchImpl, calls } = fakeGitHub(okResponses);
+    await publishDraft({ db, draftId: 'd1', github: { ...GITHUB, fetchImpl } });
+
+    const treeCall = calls.find((c) => c.url.endsWith('/git/trees'));
+    const body = JSON.parse(String(treeCall?.init?.body)) as {
+      tree: Array<{ path: string; content: string }>;
+    };
+    expect(body.tree.map((t) => t.path)).toEqual(['src/content/comunicats/ccv-2027-003.md']);
   });
 
   it('el commit incluye LOS DOS idiomas y la vaga juntos', async () => {
@@ -320,6 +375,22 @@ describe('render del comunicado', () => {
     expect(md).toContain('Cuerpo'); // body_es del borrador
     expect(md).toMatch(/ca: \|\n[\s\S]*Cos/);
     expect(md).toMatch(/es: \|\n[\s\S]*Cuerpo/);
+  });
+
+  it('las fechas NO llevan milisegundos (el esquema los rechaza y rompía el build)', () => {
+    /* generate.ts guarda created_at con toISOString(): `...:00.000Z`. */
+    const md = renderComunicat({ ...DRAFT, created_at: '2027-02-01T10:00:00.000Z' }, 3, 2027);
+    expect(md).toContain("publishedAt: '2027-02-01T10:00:00Z'");
+    expect(md).toContain("at: '2027-02-01T10:00:00Z'");
+    expect(md).not.toMatch(/\.\d{3}Z/);
+    /* Misma regex que `isoWithOffset` en src/content.config.ts. */
+    const valida = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/;
+    expect(isoSinMilisegundos('2027-02-01T10:00:00.123Z')).toMatch(valida);
+  });
+
+  it('usa la fecha de publicación cuando se la dan, no la de creación del borrador', () => {
+    const md = renderComunicat(DRAFT, 3, 2027, '2027-02-03T09:30:00.000Z');
+    expect(md).toContain("publishedAt: '2027-02-03T09:30:00Z'");
   });
 
   it('la nota del registro de cambios va en los dos idiomas', () => {
