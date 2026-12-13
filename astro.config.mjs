@@ -101,6 +101,35 @@ export default defineConfig({
   trailingSlash: 'ignore',
   build: { inlineStylesheets: 'always' },
   /*
+   * ═══════════════════════════════════════════════════════════════════════════
+   * EL 403 QUE DEJABA EL PANEL SIN PODER ENTRAR
+   * ═══════════════════════════════════════════════════════════════════════════
+   *
+   * Astro comprueba por su cuenta que un POST de formulario venga del mismo
+   * sitio, y lo hace comparando el `Origin` con `url.origin` EN TEXTO EXACTO.
+   * Esa comprobación se rompe en cuanto la URL de la petición no coincide
+   * carácter a carácter con el `Origin` del navegador, que es justo lo que pasa
+   * detrás de un proxy como el de Vercel o cuando el `Host` trae el puerto:
+   *
+   *     Origin: https://cefa.cat
+   *     Host:   cefa.cat:443      → url.origin = https://cefa.cat:443  ≠  ✗
+   *
+   * Resultado: TODOS los formularios del panel respondían
+   * «Cross-site POST form submissions are forbidden» —un 403 en texto plano,
+   * sin página, sin explicación— y el formulario se repintaba. Desde fuera se
+   * ve exactamente como «el admin no funciona»: escribes la contraseña, pulsas,
+   * y vuelves a la misma pantalla. Medido y reproducido en el build real.
+   *
+   * POR QUÉ QUITARLA NO ABRE NADA
+   * La protección de verdad ya está en el código, endpoint por endpoint:
+   * `originAllowed()` compara el `Origin` con el `Host` de la petición —el
+   * dato que un sitio ajeno NO puede falsificar— y acepta los dos esquemas.
+   * Es más estricta y más correcta que la de Astro, que además solo mira el
+   * texto. Todos los endpoints que escriben en la base la llaman antes de
+   * tocar nada, y los que no (webhooks) van con firma propia.
+   */
+  security: { checkOrigin: false },
+  /*
    * El cuerpo de los comunicados es una cadena Markdown del frontmatter (no el
    * cuerpo del archivo), así que se renderiza con `render()` sobre una entrada
    * sintética y necesita el mismo procesador que el resto del sitio. El

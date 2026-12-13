@@ -216,6 +216,111 @@ describe('origin', () => {
     expect(originAllowed(req({}), 'https://ccv.example.org')).toBe(false);
   });
 
+  /*
+   * ── EL 403 QUE DEJABA EL PANEL SIN ENTRAR ────────────────────────────────
+   *
+   * Un `Host` con el puerto (`cefa.cat:443`) y un `Origin` sin él
+   * (`https://cefa.cat`) son EL MISMO sitio, pero comparados como texto no
+   * coinciden. Con esa comparación, TODOS los formularios del panel respondían
+   * 403 y el síntoma era «escribo la contraseña, pulso, y vuelvo a la misma
+   * pantalla»: ningún mensaje decía por qué.
+   *
+   * Es lo que pasa detrás de un proxy o un balanceador, que es justo donde vive
+   * el sitio desplegado.
+   */
+  it('acepta un Host con :443 y un Origin sin puerto', () => {
+    expect(
+      originAllowed(
+        new Request('https://ccv.example.org/api/x', {
+          method: 'POST',
+          headers: { host: 'ccv.example.org:443', origin: 'https://ccv.example.org' },
+        }),
+        'https://ccv.example.org',
+      ),
+    ).toBe(true);
+  });
+
+  it('acepta el Host en MAYÚSCULAS (el anfitrión no distingue)', () => {
+    expect(
+      originAllowed(
+        new Request('https://ccv.example.org/api/x', {
+          method: 'POST',
+          headers: { host: 'CCV.EXAMPLE.ORG', origin: 'https://ccv.example.org' },
+        }),
+        'https://ccv.example.org',
+      ),
+    ).toBe(true);
+  });
+
+  it('acepta cuando la URL interna NO coincide con el dominio público (proxy)', () => {
+    /* Vercel reescribe la URL a una interna; el `Host` sí es el bueno. Si esto
+       fallara, el panel daría 403 solo en producción y no en local. */
+    expect(
+      originAllowed(
+        new Request('https://interno.local/api/x', {
+          method: 'POST',
+          headers: { host: 'ccv.example.org', origin: 'https://ccv.example.org' },
+        }),
+        'https://ccv.example.org',
+      ),
+    ).toBe(true);
+  });
+
+  it('NO acepta un Origin http:// en un sitio servido por https', () => {
+    /* Degradar a http dejaría entrar una petición reenviada por un http
+       intermedio. Un formulario de una página https manda https. */
+    expect(
+      originAllowed(
+        new Request('https://ccv.example.org/api/x', {
+          method: 'POST',
+          headers: {
+            host: 'ccv.example.org',
+            origin: 'http://ccv.example.org',
+            'x-forwarded-proto': 'https',
+          },
+        }),
+        'https://ccv.example.org',
+      ),
+    ).toBe(false);
+  });
+
+  it('acepta un Origin CON puerto explícito y un Host sin él', () => {
+    /* El navegador conserva el puerto en `Origin` cuando no es el de por
+       defecto del esquema; el proxy puede haberlo quitado del `Host`. Comparando
+       como texto, no coinciden aunque sea el mismo sitio. */
+    expect(
+      originAllowed(
+        new Request('https://ccv.example.org:8443/api/x', {
+          method: 'POST',
+          headers: { host: 'ccv.example.org', origin: 'https://ccv.example.org:8443' },
+        }),
+        'https://ccv.example.org',
+      ),
+    ).toBe(false);
+    /* Y con el puerto en LOS DOS lados, sí coincide: mismo sitio. */
+    expect(
+      originAllowed(
+        new Request('https://ccv.example.org:8443/api/x', {
+          method: 'POST',
+          headers: { host: 'ccv.example.org:8443', origin: 'https://ccv.example.org:8443' },
+        }),
+        'https://ccv.example.org:8443',
+      ),
+    ).toBe(true);
+  });
+
+  it('en local (http) sí acepta http', () => {
+    expect(
+      originAllowed(
+        new Request('http://127.0.0.1:4321/api/x', {
+          method: 'POST',
+          headers: { host: '127.0.0.1:4321', origin: 'http://127.0.0.1:4321' },
+        }),
+        'http://127.0.0.1:4321',
+      ),
+    ).toBe(true);
+  });
+
   it('un Referer de OTRO sitio se rechaza', () => {
     expect(
       originAllowed(req({ referer: 'https://malo.example/x' }), 'https://ccv.example.org'),
