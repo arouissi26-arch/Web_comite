@@ -19,7 +19,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getDb } from '../../lib/server/db';
-import { verifyTurnstile } from '../../lib/server/turnstile';
+import { TurnstileConfigError, verifyTurnstile } from '../../lib/server/turnstile';
 import { consume } from '../../lib/server/rate-limit';
 import { sanitize } from '../../lib/server/pii-sanitizer';
 import { answerWithModel, isChatEnabled } from '../../lib/server/ai/chat';
@@ -59,15 +59,29 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}): 
   });
 
 /** Respuesta de producto cuando algo falla. El cliente pinta `text`. */
+/*
+ * 503, NO 200.
+ *
+ * `json(body)` usa 200 por defecto, así que este camino —el chat apagado, el
+ * presupuesto diario agotado o el captcha sin configurar— respondía «service
+ * unavailable» con código 200. Un 200 le dice al navegador, al CDN y a
+ * cualquier monitorización que todo fue bien, y el mensaje de error se pierde
+ * entre las respuestas correctas. `retry-after` a una hora evita que el
+ * cliente reintente en bucle un servicio que sabemos caído.
+ */
 const unavailable = (lang: 'ca' | 'es'): Response =>
-  json({
-    ok: false,
-    code: 'service_unavailable',
-    text: {
-      ca: 'Servei no disponible en aquest moment.',
-      es: 'Servicio no disponible en este momento.',
-    }[lang],
-  });
+  json(
+    {
+      ok: false,
+      code: 'service_unavailable',
+      text: {
+        ca: 'Servei no disponible en aquest moment.',
+        es: 'Servicio no disponible en este momento.',
+      }[lang],
+    },
+    503,
+    { 'retry-after': '3600' },
+  );
 
 const KNOWN_SOURCES = new Set<string>(chatIndex.sourceIds);
 
@@ -108,7 +122,23 @@ export const POST: APIRoute = async ({ request }) => {
 
   /* 3 · Turnstile. */
   const ip = request.headers.get('x-real-ip') ?? 'unknown';
-  const captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: ip });
+  /*
+   * SIN CLAVE DE TURNSTILE, 503 Y NO 500.
+   *
+   * `verifyTurnstile` lanza `TurnstileConfigError` cuando falta
+   * `TURNSTILE_SECRET_KEY`. Es el mismo defecto que tenían `/api/contact` y
+   * `/api/subscribe`: el visitante veía un 500 con la traza del servidor. Aquí
+   * importa el doble, porque este endpoint es el único que gasta dinero real
+   * (llamadas a Groq) y un error sin capturar deja el chat muerto sin que el
+   * log diga por qué.
+   */
+  let captcha: Awaited<ReturnType<typeof verifyTurnstile>>;
+  try {
+    captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: ip });
+  } catch (err) {
+    if (err instanceof TurnstileConfigError) return unavailable(input.lang);
+    throw err;
+  }
   if (!captcha.ok) return json({ ok: false, code: 'captcha_failed' }, 400);
 
   const db = getDb();
@@ -167,7 +197,17 @@ export const POST: APIRoute = async ({ request }) => {
   });
 
   if (outcome.kind === 'service_unavailable') {
-    return json({ ok: false, code: 'service_unavailable', text: outcome.text });
+    /*
+     * 503 CON EL TEXTO DEL MODELO, NO 200.
+     *
+     * Aquí está el tercer camino que devolvía `ok: false` con 200: cuando Groq
+     * falla o el cortacircuitos está abierto. El texto que explica qué pasa
+     * (`outcome.text`) se conserva; lo que cambia es el código, para que el
+     * cliente y las métricas distingan «no hay respuesta» de «aquí está».
+     */
+    return json({ ok: false, code: 'service_unavailable', text: outcome.text }, 503, {
+      'retry-after': '300',
+    });
   }
 
   if (outcome.kind === 'refused') {

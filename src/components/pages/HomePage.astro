@@ -56,7 +56,21 @@ const heroIsExample = chosen ? Boolean(chosen.data.example) : false;
    decirlo: la portada muestra una nota que no existe. */
 const anyExample = heroIsExample || allExamples(comunicats);
 
-const title = `${dict.meta.siteName} — ${dict.meta.tagline}`;
+/*
+ * TÍTULO DE PORTADA CORTO A PROPÓSITO.
+ *
+ * Antes era `siteName — tagline`: 102 caracteres en catalán y 107 en español.
+ * Google corta alrededor de 60 y la pestaña del navegador todavía antes, así
+ * que lo que se leía era «CEFA · Comissió d'Estudiants FEDAC Amílcar —» y nada
+ * más: el nombre de la comisión, que ya está en el logotipo, y ninguna pista
+ * de qué es el sitio.
+ *
+ * Ahora el nombre corto (CEFA) va delante y el resto se dedica a lo que el
+ * visitante busca. El `tagline` completo sigue existiendo en el diccionario y
+ * se usa en el pie, donde no hay límite de ancho. El nombre oficial completo
+ * sigue en `og:site_name` para las redes.
+ */
+const title = `${dict.meta.shortName} · ${dict.meta.taglineShort}`;
 ---
 
 <PageLayout

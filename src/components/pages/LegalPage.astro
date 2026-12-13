@@ -72,11 +72,14 @@ const blocks =
       ];
 ---
 
+/* * DESCRIPCIÓN PARA BUSCADORES, DISTINTA DEL CUERPO DE LA PÁGINA. * * Antes se usaba
+`pendingBody`, así que el buscador resumía la página con * «aquest text és un esborrany». Ahora cada
+página legal tiene la suya. */
 <PageLayout
   locale={locale}
   routeKey={kind}
   title={`${title} — ${dict.meta.shortName}`}
-  description={kind === 'privacy' ? dict.legal.scopeBody : dict.legal.pendingBody}
+  description={kind === 'privacy' ? dict.legal.privacyDescription : dict.legal.legalDescription}
 >
   <section class="legal" aria-labelledby="legal-title">
     <div class="container legal__inner">

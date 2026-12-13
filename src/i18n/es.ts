@@ -15,6 +15,9 @@ export const es: Dict = {
     siteName: 'CEFA · Comisión de Estudiantes FEDAC Amílcar',
     shortName: 'CEFA',
     tagline: 'Enlace informativo sobre convocatorias de huelga estudiantil',
+    /* Variante corta para el <title> de portada: con el tagline completo se
+       iba a 67 caracteres y Google corta en ~60. Significa lo mismo. */
+    taglineShort: 'Información sobre convocatorias de huelga estudiantil',
     description:
       'Información clara, veraz y actualizada sobre las convocatorias de huelga estudiantil y los procedimientos del centro para ejercer este derecho.',
     locale: 'es_ES',
@@ -331,6 +334,11 @@ export const es: Dict = {
     scope: 'Alcance',
     scopeBody:
       'Este sitio solo recoge datos si los envías tú mismo (formulario o suscripción). No hay analítica, ni cookies de seguimiento, ni píxeles publicitarios.',
+    /* Descripción para buscadores, distinta del texto de la página. Ver ca.ts. */
+    privacyDescription:
+      'Qué datos recoge este sitio, para qué sirven, cuánto tiempo se guardan y cómo pedir su supresión. Sin analítica ni cookies de seguimiento.',
+    legalDescription:
+      'Titular del sitio, condiciones de uso y límites de la información publicada. La CEFA no es la organización convocante de las huelgas.',
     rights: 'Tus derechos',
     rightsBody:
       'Puedes pedir acceso, rectificación o supresión de tus datos escribiendo al correo de la comisión.',
