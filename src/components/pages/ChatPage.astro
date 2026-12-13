@@ -416,12 +416,50 @@ const labels = {
   }
 
   /* ── Compositor ────────────────────────────────────────────────────────── */
+  /*
+   * REJILLA, NO FLEX. Y ESTO NO ES UN CAPRICHO.
+   *
+   * Con `display: flex` y sin `flex-wrap`, el hueco del widget antibot (que
+   * pide el 100 % del ancho) no bajaba de fila: se quedaba al lado del campo y
+   * lo aplastaba a 26 px de ancho, así que «Escriu la teva pregunta…» se leía
+   * «Escriu la teva…» y el campo era inservible. Medido, no supuesto.
+   *
+   * Con rejilla, el ancho se reparte por columnas y no hay forma de que un
+   * hermano ancho se coma al campo:
+   *
+   *     [ campo ...................... ] [ Envia ]
+   *     [ Turnstile / aviso antibot .......... ]
+   *
+   * El primer `1fr` es 0 por defecto (minmax(0, 1fr)), así que el campo nunca
+   * empuja la rejilla más allá de su contenedor.
+   */
   .composer {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
     align-items: stretch;
     border-block-start: var(--rule) solid var(--ink);
     padding-block-start: var(--space-4);
+  }
+
+  /* El hueco del widget va debajo, en las dos columnas. */
+  .composer__turnstile {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  /*
+   * La etiqueta de accesibilidad existe para lectores de pantalla, pero en la
+   * rejilla ocuparía una celda real y desplazaría al campo. `u-visually-hidden`
+   * la reduce a 1 px; con `position: absolute` deja de participar en el reparto.
+   */
+  .composer > .u-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .composer__input {
@@ -439,6 +477,22 @@ const labels = {
 
   .composer__send {
     flex-shrink: 0;
+  }
+
+  /*
+   * EL WIDGET ANTIBOT VA DEBAJO, NO AL LADO.
+   *
+   * Antes esta clase no tenía ninguna regla: el hueco del Turnstile se sentaba
+   * en la misma fila que el campo y el botón, y el campo se quedaba con tan
+   * poco ancho que el marcador «Escriu la teva pregunta…» aparecía cortado
+   * («Escriu la teva…»). El componente ya se protege solo con `flex-basis`,
+   * pero aquí se dice explícitamente para que el compositor se lea de un tirón.
+   */
+  .composer__turnstile {
+    flex-basis: 100%;
+    order: 3;
+    min-width: 0;
+    margin: 0;
   }
 
   .chat-page__disc {

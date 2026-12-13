@@ -59,12 +59,19 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
     </div>
   ) : (
     /*
-      SIN CLAVE: se dice en el HTML en vez de dejar un hueco invisible. Un
-      formulario que falla siempre sin explicar por qué es peor que uno que
-      avisa de que falta configuración.
+      SIN CLAVE: SE AVISA, PERO SIN DAR UN CURSO DE CONFIGURACIÓN.
+      Antes el HTML decía «Configuració pendent: falta
+      PUBLIC_TURNSTILE_SITE_KEY» en TODAS las páginas con formulario. Eso es un
+      mensaje para quien administra, no para quien viene a apuntarse a un
+      comunicado: el visitante leía un nombre de variable de entorno y no sabía
+      qué hacer. Ahora se le dice lo único que le importa (que el envío no está
+      disponible) y el detalle técnico vive en el panel de administración, que
+      es donde se arregla.
     */
-    <p class:list={['turnstile-missing', className]}>
-      Configuració pendent: falta <code>PUBLIC_TURNSTILE_SITE_KEY</code>.
+    <p class:list={['turnstile-missing', className]} role="note">
+      {Astro.currentLocale === 'es'
+        ? 'El envío de formularios no está disponible en este momento.'
+        : 'L’enviament de formularis no està disponible en aquest moment.'}
     </p>
   )
 }
@@ -74,6 +81,24 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
     /* El widget mide 300px fijos por defecto y rompe el layout en móvil. */
     max-width: 100%;
     overflow: hidden;
+  }
+
+  /*
+   * DENTRO DE UN FORMULARIO, EL WIDGET VA EN SU PROPIA FILA.
+   *
+   * El widget compacto mide ~150 px y, en un `display: flex` (el compositor del
+   * chat), se sentaba al lado del campo de texto y le robaba el ancho: el
+   * marcador «Escriu la teva pregunta…» salía cortado a la mitad. Y en el móvil
+   * la fila entera se desbordaba.
+   *
+   * `flex-basis: 100%` lo manda a una fila nueva sin tocar el diseño de cada
+   * página. Es redundante a propósito con el estilo de `.composer__turnstile`
+   * en ChatPage: si alguien cambia uno, el otro sigue protegiendo el campo.
+   */
+  .turnstile-slot,
+  .turnstile-missing {
+    flex-basis: 100%;
+    min-width: 0;
   }
 
   .turnstile-missing {

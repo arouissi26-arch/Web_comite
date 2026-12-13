@@ -202,7 +202,12 @@ describe('el formulario de entrada no deja al miembro esperando un correo que no
   it('el panel explica el fallo en los dos idiomas', () => {
     for (const loc of ['ca', 'es']) {
       const page = readFileSync(`src/pages/${loc}/admin.astro`, 'utf8');
-      expect(page).toMatch(/delivery === 'failed'/);
+      /*
+       * Comillas dobles O simples: prettier decide cuáles según el contexto y
+       * el test no debe atarse a esa elección. Antes solo aceptaba simples, y
+       * reformatear una línea rompía el test sin que nada estuviera mal.
+       */
+      expect(page).toMatch(/delivery === ["']failed["']/);
     }
   });
 });

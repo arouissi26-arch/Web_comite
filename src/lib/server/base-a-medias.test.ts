@@ -183,3 +183,139 @@ describe('los datos de la cuenta se validan ANTES de migrar', () => {
     expect(src).not.toMatch(/migrate=[^'`]*password/);
   });
 });
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────
+ * AUDITORÍA VISUAL DEL 2026-12-12: LO QUE SE COLÓ EN PANTALLA
+ * ─────────────────────────────────────────────────────────────────────────
+ */
+
+describe('el código fuente no se pinta en el panel', () => {
+  /*
+   * QUÉ PASÓ (auditoría visual del 2026-12-12)
+   *
+   * 1. Un comentario `/* … *\/` va DENTRO de un bloque de script o de un bloque
+   *    `{/* … *\/}` de Astro. Escrito suelto en el cuerpo, Astro no lo
+   *    reconoce y lo PUBLICA como texto: al pie del panel se leía el código del
+   *    validador, con `const CORTA = …` y todo.
+   *
+   * 2. Dentro de un bloque de script no se puede escribir la etiqueta de cierre
+   *    (ni entre comillas): el navegador la lee como el final del bloque y el
+   *    archivo se parte. Pasó: «Unterminated string», y al repararlo a mano se
+   *    perdió el bloque del formulario de enlace del panel.
+   *
+   * ESTE TEST COMPILA LA PÁGINA, no busca texto: así detecta las dos cosas,
+   * incluidas las que un regex no ve.
+   */
+  for (const pagina of ['src/pages/ca/admin.astro', 'src/pages/es/admin.astro']) {
+    const nombre = pagina.split('/').slice(-1)[0];
+
+    it(`${nombre} compila sin romper la etiqueta de script`, async () => {
+      const { transform } = await import('@astrojs/compiler');
+      const src = readFileSync(pagina, 'utf8');
+      /* Si el archivo estuviera partido, esto lanza «Unterminated string». */
+      const salida = await transform(src, { filename: pagina });
+      expect(salida.code.length).toBeGreaterThan(1000);
+    });
+
+    it(`${nombre} no publica comentarios de bloque como texto`, () => {
+      /*
+       * Se quitan los bloques de script y estilo y, del resto, solo los
+       * comentarios que NO están dentro de una expresión `{ … }` (los `{/* *\/}`
+       * de Astro). Los que quedan son los que se verían en pantalla.
+       */
+      const src = readFileSync(pagina, 'utf8');
+      const cuerpo = src
+        /* El encabezado `---` es código del servidor: allí los comentarios
+           SÍ valen y no llegan al navegador. Se quita antes de mirar. */
+        .replace(/^---[\s\S]*?^---/m, '')
+        .replace(/<script[\s\S]*?<\/script>/g, '')
+        .replace(/<style[\s\S]*?<\/style>/g, '');
+
+      /* Expresiones de Astro: `{` … `}` anidando llaves (aproximación por
+         profundidad; suficiente para este archivo, que no tiene llaves
+         sueltas en texto). */
+      let limpio = '';
+      let profundidad = 0;
+      for (const ch of cuerpo) {
+        if (ch === '{') profundidad++;
+        else if (ch === '}') profundidad = Math.max(0, profundidad - 1);
+        else if (profundidad === 0) limpio += ch;
+      }
+
+      const sueltos = limpio.match(/\/\*[\s\S]*?\*\//g) ?? [];
+      expect(sueltos.map((m) => m.slice(0, 60))).toEqual([]);
+    });
+  }
+});
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────
+ * AUDITORÍA VISUAL DEL 2026-12-12: LO QUE SE VEÍA MAL
+ * ─────────────────────────────────────────────────────────────────────────
+ */
+
+describe('los arreglos visuales de la auditoría no se deshacen', () => {
+  const leer = (p: string): string => readFileSync(p, 'utf8');
+
+  it('el número del índice de comunicados no se parte en trozos', () => {
+    /*
+     * «003» estaba a --step-5 (176 px) dentro de una columna de 5,5 rem. El
+     * navegador lo partía letra a letra en tres líneas y la fila quedaba con un
+     * hueco de un palmo. La lista medía 898 px para tres comunicados.
+     *
+     * El número tiene que ir en UNA línea y la columna tiene que ser lo
+     * bastante ancha. Si alguien vuelve a poner --step-5 sin límite, el test
+     * lo dice antes de que llegue a la web.
+     */
+    const src = leer('src/components/pages/comunicats/StatementsIndex.astro');
+    expect(src).toMatch(/\.st-row__num[\s\S]{0,400}white-space:\s*nowrap/);
+    expect(src).toMatch(/grid-template-columns:\s*8\.5rem/);
+    /* El tope de tamaño, no el tamaño suelto. */
+    expect(src).not.toMatch(/\.st-row__num[\s\S]{0,120}font-size:\s*var\(--step-5\)/);
+  });
+
+  it('«obligatori» no se pega a la etiqueta', () => {
+    /*
+     * Se leía «Nomobligatori», «Correu electrònicobligatori» y
+     * «Missatgeobligatori»: el <span> iba pegado al texto y no tenía margen.
+     */
+    for (const [pagina, clase] of [
+      ['src/components/pages/ContactPage.astro', 'form__req'],
+      ['src/components/pages/SubscribePage.astro', 'sub__req'],
+    ] as const) {
+      const src = leer(pagina);
+      const regla = new RegExp(`\\.${clase}\\s*\\{[^}]*margin-inline-start`, 'm');
+      expect(src, `${pagina} sin separación en .${clase}`).toMatch(regla);
+    }
+  });
+
+  it('el compositor del chat reserva su ancho al campo', () => {
+    /*
+     * Con flex, el hueco del antibot se sentaba al lado del campo y lo dejaba
+     * en 26 px: «Escriu la teva pregunta…» se leía cortado y no se podía
+     * escribir. La rejilla lo reparte por columnas.
+     */
+    const src = leer('src/components/pages/ChatPage.astro');
+    expect(src).toMatch(/\.composer\s*\{[^}]*display:\s*grid/);
+    expect(src).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s*auto/);
+  });
+
+  it('el aviso de Turnstile es una fila propia y habla al visitante', () => {
+    const src = leer('src/components/Turnstile.astro');
+    /* Ocupa la fila entera dentro de un formulario. */
+    expect(src).toMatch(/\.turnstile-slot[\s\S]{0,200}flex-basis:\s*100%/);
+    /*
+     * Y no suelta una variable de entorno a quien visita la web. Se mira solo
+     * el texto que se pinta: los comentarios del archivo SÍ pueden nombrar la
+     * variable, y deben, porque explican el cambio.
+     */
+    const sinComentarios = src
+      .replace(/^---[\s\S]*?^---/m, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/<script[\s\S]*?<\/script>/g, '')
+      .replace(/<style[\s\S]*?<\/style>/g, '');
+    expect(sinComentarios).not.toMatch(/PUBLIC_TURNSTILE_SITE_KEY/);
+    expect(sinComentarios).not.toMatch(/Configuració pendent/);
+  });
+});

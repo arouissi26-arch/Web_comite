@@ -123,10 +123,23 @@ const labels = {
                 enviar, y el token ya está generado cuando pulsa.
               */
               }
-              <Turnstile class="sub__turnstile" />
               <button class="btn btn--solid sub__btn" type="submit" data-sub-submit>
                 {dict.subscribe.submit}
               </button>
+            </div>
+            {
+              /*
+              EL ANTIBOT VA DEBAJO DE LA FILA, NO DENTRO.
+
+              Primero estuvo suelto dentro de `.sub__row` (campo + botón), y con
+              `flex-wrap` compartía fila con ellos: el botón se iba a una tercera
+              y quedaba un hueco vacío enorme a la derecha del campo. Se saca de
+              la fila: el campo y el botón siguen emparejados y el aviso ocupa
+              su propio ancho completo.
+            */
+            }
+            <div class="sub__turnstile">
+              <Turnstile />
             </div>
             <p class="sub__err" id="sub-email-err" data-err hidden></p>
           </div>
@@ -353,7 +366,9 @@ const labels = {
     letter-spacing: var(--track-label);
   }
 
+  /* Separación real: sin ella se leía «Correu electrònicobligatori». */
   .sub__req {
+    margin-inline-start: 0.5em;
     font-weight: 400;
     color: var(--ink-mute);
     letter-spacing: 0;
@@ -364,6 +379,13 @@ const labels = {
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-block-start: var(--space-1);
+  }
+
+  /* Fila completa: el turnstile no comparte fila con el campo ni el botón. */
+  .sub__turnstile {
+    flex-basis: 100%;
+    min-width: 0;
+    margin-block: var(--space-1) 0;
   }
 
   .sub__input {

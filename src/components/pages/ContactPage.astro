@@ -160,7 +160,19 @@ const labels = {
             <p class="form__err" id="f-consent-err" data-err-for="consent" hidden></p>
           </div>
 
-          <Turnstile class="form__turnstile" />
+          {
+            /*
+            DENTRO DE UN `div`, NO SUELTO.
+            `<Turnstile>` devuelve un <p> o un <div> según haya clave, y el
+            atributo `class` no llega al componente (no lo declara). Suelto
+            aquí, el aviso acababa pegado al texto de la casilla de
+            consentimiento y se leía como parte de la frase legal. El div le da
+            su propia fila y su margen.
+          */
+          }
+          <div class="form__turnstile">
+            <Turnstile />
+          </div>
           <button class="btn btn--solid form__submit" type="submit" data-submit>
             {dict.contact.submit}
           </button>
@@ -389,7 +401,12 @@ const labels = {
     border: var(--rule) dashed var(--ink);
     color: var(--ink);
     padding: 1px var(--space-2);
-    margin-inline-end: var(--space-2);
+    /*
+     * El sello va en su propia línea y la frase empieza debajo. Antes se
+     * pegaba al texto («Pendent de configurarLa comissió ha de definir…») y
+     * en la cabecera del pie, con menos ancho, se leía como una sola palabra.
+     */
+    margin-block-end: var(--space-2);
   }
 
   .ct__form-title {
@@ -442,10 +459,24 @@ const labels = {
     letter-spacing: var(--track-label);
   }
 
+  /*
+   * «Nom» + «obligatori» SE LEÍA «Nomobligatori».
+   *
+   * El `<span>` iba pegado al texto de la etiqueta y no tenía ningún margen:
+   * el HTML no añade espacio entre un texto y el elemento siguiente. Se veía
+   * en las tres etiquetas del formulario de contacto («Nomobligatori»,
+   * «Correu electrònicobligatori», «Missatgeobligatori»). Se separa con un
+   * margen de token, no con un espacio literal, que el formateador borraría.
+   */
   .form__req {
+    margin-inline-start: 0.5em;
     font-weight: 400;
     color: var(--ink-mute);
     letter-spacing: 0;
+  }
+
+  .form__turnstile {
+    margin-block: var(--space-4) var(--space-2);
   }
 
   .form__input {
