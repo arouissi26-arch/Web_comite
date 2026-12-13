@@ -233,11 +233,30 @@ describe('ensamblado del documento', () => {
     expect(assembled.markdownCa).toContain('[Comunicat original](https://sindicat.net/a)');
   });
 
-  it('abre el registro de cambios con la publicación inicial', () => {
-    const changes = assembled.frontmatter['changes'] as Array<{ version: number; note: string }>;
+  it('abre el registro de cambios con la publicación inicial, en los dos idiomas', () => {
+    const changes = assembled.frontmatter['changes'] as Array<{
+      version: number;
+      note: { ca: string; es: string };
+    }>;
     expect(changes).toHaveLength(1);
     expect(changes[0]?.version).toBe(1);
-    expect(changes[0]?.note).toBe('Publicació inicial.');
+    /* La nota es texto del documento: antes solo iba en catalán y la ficha en
+       castellano la mostraba en catalán. */
+    expect(changes[0]?.note).toEqual({
+      ca: 'Publicació inicial.',
+      es: 'Publicación inicial.',
+    });
+  });
+
+  it('el cuerpo va en el frontmatter y en los dos idiomas', () => {
+    /*
+     * Antes el cuerpo era el Markdown suelto del archivo: un solo idioma. El
+     * esquema nuevo lo exige bilingüe dentro del frontmatter.
+     */
+    const body = assembled.frontmatter['body'] as { ca: string; es: string };
+    expect(body.ca).toBe(assembled.markdownCa);
+    expect(body.es).toBe(assembled.markdownEs);
+    expect(body.ca).not.toBe(body.es);
   });
 
   it('el frontmatter cumple el esquema real de comunicats', () => {

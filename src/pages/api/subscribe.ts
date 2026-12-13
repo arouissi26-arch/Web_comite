@@ -17,7 +17,7 @@
 import type { APIRoute } from 'astro';
 import { subscribeInput } from '../../lib/server/schemas';
 import { getDb } from '../../lib/server/db';
-import { verifyTurnstile } from '../../lib/server/turnstile';
+import { TurnstileConfigError, verifyTurnstile } from '../../lib/server/turnstile';
 import { consume } from '../../lib/server/rate-limit';
 import { startSubscription, unsubscribeUrl } from '../../lib/server/subscriptions';
 import { confirmEmail, reserveQuota, sendEmail } from '../../lib/server/email';
@@ -79,7 +79,24 @@ export const POST: APIRoute = async ({ request }) => {
   const input = parsed.data;
 
   /* ── 3. Turnstile (falla cerrado) ──────────────────────────────────────── */
-  const captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: clientIp(request) });
+  /*
+   * SI FALTA LA CLAVE, SE RESPONDE 503, NO SE ROMPE.
+   *
+   * `verifyTurnstile` LANZA `TurnstileConfigError` cuando no hay
+   * `TURNSTILE_SECRET_KEY` (falla cerrado, que es lo correcto), pero este
+   * endpoint no lo capturaba: el visitante recibía un 500 con la traza del
+   * servidor en lugar de «no disponible». Y hoy esa clave no está puesta, así
+   * que era el camino normal, no un caso raro.
+   */
+  let captcha: Awaited<ReturnType<typeof verifyTurnstile>>;
+  try {
+    captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: clientIp(request) });
+  } catch (err) {
+    if (err instanceof TurnstileConfigError) {
+      return json({ ok: false, code: 'service_unavailable' }, 503);
+    }
+    throw err;
+  }
   if (!captcha.ok) return json({ ok: false, code: 'captcha_failed' }, 400);
 
   const db = getDb();

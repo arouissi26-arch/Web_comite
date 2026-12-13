@@ -184,11 +184,33 @@
       color: var(--print-ink);
     }
 
+    /*
+     * «footer» A SECAS MATABA EL PIE DEL DOCUMENTO.
+     *
+     * La intención era quitar el pie del sitio y la navegación. Pero en CSS
+     * `footer` es el elemento, no la clase: esto ocultaba TAMBIÉN el pie
+     * impreso de cada comunicado (la línea con la URL del documento), y con
+     * `!important` no había forma de recuperarlo desde el componente. Medido:
+     * el pie salía con 0 px de ancho.
+     *
+     * Se apunta a los pies de la web y se deja fuera el documento, que ya
+     * decide el suyo en su propia hoja de impresión.
+     */
     .u-no-print,
     .skip-link,
     nav,
-    footer {
+    .site-footer,
+    .doc > footer.doc__foot {
       display: none !important;
+    }
+
+    /*
+     * Excepción explícita: el pie impreso del comunicado SÍ sale. Va al final
+     * porque compite con la regla de arriba y necesita la misma especificidad
+     * que el selector agrupado no le da.
+     */
+    .doc .doc__foot {
+      display: block !important;
     }
 
     a[href^='http']::after {
@@ -196,8 +218,13 @@
       font-size: 0.85em;
     }
 
+    /*
+     * Caja de página para las páginas NORMALES (una web impresa: resumen de lo
+     * que hay en pantalla). El comunicado declara la suya en su componente:
+     * 16/18/20 mm, con el inferior mayor porque ahí va el pie.
+     */
     @page {
-      margin: 18mm 16mm;
+      margin: 16mm 18mm 20mm;
     }
   }
 }

@@ -377,6 +377,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .site-nav__list {
     display: flex;
     align-items: center;
+    /*
+     * `nowrap` OBLIGATORIO: la lista es flex y, sin esto, envuelve cuando no
+     * cabe. En catalán entraba en una línea y en español NO: «06 Contacto»
+     * caía a una segunda línea y la cabecera crecía de 44 a 92 px. Ocurría en
+     * todos los anchos de 1200 a 1600 px, o sea en cualquier portátil. Con la
+     * lista en una sola línea, quien cede es el relleno de los enlaces.
+     */
+    flex-wrap: nowrap;
     gap: var(--space-1);
     list-style: none;
     margin: 0;
@@ -387,7 +395,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
     display: inline-flex;
     align-items: baseline;
     gap: 0.35em;
-    padding: var(--space-2) var(--space-2);
+    /* Relleno horizontal algo menor: los rótulos españoles son más largos que
+       los catalanes y con --space-2 el conjunto no entraba ni a 1440 px. */
+    padding: var(--space-2) calc(var(--space-2) * 0.7);
     min-height: var(--tap);
     align-items: center;
     text-decoration: none;
@@ -741,13 +751,62 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
     .site-nav {
       display: block;
-      flex: 1;
-      min-inline-size: 0;
+      /*
+       * NO `flex: 1` ni `min-inline-size: 0`. El nav se encogía cuando el ancho
+       * apretaba y los enlaces acababan ENCIMA del logotipo (visto a 1200 px:
+       * «Comisión de Estudiantes» se superponía a «01 Inicio»). Con
+       * `flex: none` la barra ocupa lo que necesita; quien cede es el lema.
+       */
+      flex: none;
     }
 
     .site-nav__list {
       justify-content: center;
-      flex-wrap: wrap;
+      /*
+       * Era `flex-wrap: wrap` y ahí nació el defecto: entre 1200 y ~1320 px la
+       * lista no cabe y se partía en dos líneas (en los DOS idiomas: la
+       * cabecera medía 92 px en vez de 44). Nunca debe partirse; si el ancho
+       * aprieta, el ajuste va en el tamaño del texto (abajo).
+       */
+      flex-wrap: nowrap;
+    }
+
+    /*
+     * Tramo 1200–1319 px: el relleno normal no basta para los siete rótulos.
+     * Se aprieta el enlace (que sigue siendo tocable: --tap de alto) y el
+     * interletraje del rótulo. A partir de 1320 px vuelve el valor normal.
+     */
+    @media (max-width: 1319px) {
+      /* El lema del logotipo es lo primero que se sacrifica: las siglas CEFA
+         siguen ahí y el nombre completo va en el `aria-label` del enlace. */
+      .brand__full {
+        display: none;
+      }
+
+      .site-nav__link {
+        padding-inline: 0.3em;
+        gap: 0.25em;
+      }
+
+      .site-nav__link .site-nav__label {
+        letter-spacing: -0.01em;
+      }
+
+      /*
+       * El sello CONVOCADA es lo que se retira de la cabecera en este tramo.
+       *
+       * Medido a 1200 px: había 1104 px útiles y el contenido pedía 1066 más
+       * los `gap`. Se probó primero a apretar el relleno de los enlaces y no
+       * bastaba; quitar el lema del logotipo tampoco. El sello es el candidato
+       * correcto porque es información REPETIDA —la misma fecha está en la
+       * portada, en el calendario y en el pie—, mientras que el logotipo y la
+       * navegación son la identidad y el acceso. El interruptor de idioma se
+       * queda: quitarlo dejaría sin salida al visitante que no entiende el
+       * catalán.
+       */
+      .site-header__tools .stamp--compact {
+        display: none;
+      }
     }
 
     .site-header__tools {

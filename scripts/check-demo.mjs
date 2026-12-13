@@ -25,18 +25,35 @@ const hay = (f) => existsSync(f);
 const leer = (f) => readFileSync(f, 'utf8');
 
 /*
- * Si no hay build, se avisa y se sale con 0: este script se llama al final de
- * `npm run verify`, donde el build ya existe. Ejecutarlo suelto sin build no
- * debe romper nada.
+ * DÓNDE ESTÁ EL BUILD, Y POR QUÉ ESTO NO ES UN DETALLE.
+ *
+ * `astro build` a secas escribe en `dist/`. Pero con el adaptador de Vercel,
+ * `dist/` acaba conteniendo SOLO una carpeta `client/` y el sitio real queda en
+ * `.vercel/output/static/`. Este script buscaba `dist/ca/index.html`, no lo
+ * encontraba nunca y se iba con un «no hay build todavía · se omite».
+ *
+ * Consecuencia: el CI decía «señalización del contenido de ejemplo: ok» sin
+ * haber mirado nada. La web podía publicarse con datos de ejemplo y sin aviso
+ * y la comprobación no lo habría visto.
+ *
+ * Ahora se busca la raíz que de verdad se sirve, y si no hay ninguna, el script
+ * FALLA. Un guardián que se salta a sí mismo no es un guardián.
  */
-if (!hay('dist/ca/index.html')) {
-  console.log('[demo] no hay build todavía · se omite (se ejecuta tras `npm run build`)');
-  process.exit(0);
+const RAIZ = ['.vercel/output/static', 'dist'].map((d) => d).find((d) => hay(`${d}/ca/index.html`));
+
+if (!RAIZ) {
+  console.error(
+    '[demo] ✗ no encuentro el build: ni .vercel/output/static/ca/index.html ni dist/ca/index.html.\n' +
+      '       Este script comprueba que el contenido de ejemplo va señalizado; sin build no puede.\n' +
+      '       Ejecuta `npm run build` antes (es lo que hace el CI).',
+  );
+  process.exit(1);
 }
+console.log(`[demo] raíz del build: ${RAIZ}`);
 
 /* ── 1. La portada avisa de que el cartel es de ejemplo ───────────────────── */
 {
-  const html = leer('dist/ca/index.html');
+  const html = leer(`${RAIZ}/ca/index.html`);
   const hero = html.slice(html.indexOf('class="hero__inner'));
 
   if (!hero.includes('DADES D’EXEMPLE')) {
@@ -53,21 +70,21 @@ if (!hay('dist/ca/index.html')) {
 
 /* ── 2. El equivalente en castellano ─────────────────────────────────────── */
 {
-  const html = leer('dist/es/index.html');
+  const html = leer(`${RAIZ}/es/index.html`);
   if (!html.includes('DATOS DE EJEMPLO')) {
     errores.push('La portada en castellano no avisa de datos de ejemplo.');
   }
 }
 
 /* ── 3. Los índices también avisan ───────────────────────────────────────── */
-for (const f of ['dist/ca/comunicats/index.html', 'dist/ca/calendari/index.html']) {
+for (const f of [`${RAIZ}/ca/comunicats/index.html`, `${RAIZ}/ca/calendari/index.html`]) {
   if (hay(f) && !leer(f).includes('DADES D’EXEMPLE')) {
     errores.push(`${f} muestra contenido de ejemplo sin aviso.`);
   }
 }
 
 /* Se decide una vez: el bloque de abajo y el resumen final lo necesitan. */
-const robots = hay('dist/robots.txt') ? leer('dist/robots.txt') : '';
+const robots = hay(`${RAIZ}/robots.txt`) ? leer(`${RAIZ}/robots.txt`) : '';
 const soloEjemplos = robots.includes('CONTINGUT D');
 
 /* ── 4. Con contenido inventado, nada se indexa ──────────────────────────── */
@@ -77,9 +94,9 @@ const soloEjemplos = robots.includes('CONTINGUT D');
       errores.push('robots.txt anuncia «sólo ejemplos» pero no bloquea la indexación.');
     }
     for (const f of [
-      'dist/ca/index.html',
-      'dist/ca/comunicats/index.html',
-      'dist/ca/comunicats/2027-001/index.html',
+      `${RAIZ}/ca/index.html`,
+      `${RAIZ}/ca/comunicats/index.html`,
+      `${RAIZ}/ca/comunicats/2027-001/index.html`,
     ]) {
       if (hay(f) && !leer(f).includes('name="robots" content="noindex, nofollow"')) {
         errores.push(`${f} se puede indexar aunque su contenido sea de ejemplo.`);

@@ -168,18 +168,27 @@ export function buildIndex(): ChatEntry[] {
 
   for (const file of mdFiles('comunicats')) {
     const raw = readFileSync(join(CONTENT_DIR, 'comunicats', file), 'utf8');
-    const { data, body } = splitFrontmatter(raw);
+    const { data } = splitFrontmatter(raw);
     const title = translated(data['title']);
     const label = `CEFA-${str(data['year'])}-${String(Number(data['number'] ?? 0)).padStart(3, '0')}`;
-    const bodyText = plainText(body);
+    const body = translated(data['body']);
     const slug = file.replace(/\.mdx?$/, '');
 
+    /*
+     * EL CUERPO VA EN EL IDIOMA DE LA ENTRADA, NO SIEMPRE EL MISMO.
+     *
+     * Antes el cuerpo era el Markdown del archivo (uno solo, en catalán) y se
+     * pegaba a las dos entradas: la del castellano respondía con texto en
+     * catalán. Ahora se usa `body.ca` para la catalana y `body.es` para la
+     * española. Si falta la traducción, se cae al catalán a propósito: es
+     * mejor responder con el texto original que con un hueco.
+     */
     entries.push({
       sourceId: `comunicats/${slug}`,
       kind: 'comunicat',
       lang: 'ca',
       title: `${label} · ${title.ca}`,
-      text: clamp(`${title.ca}. ${bodyText}`),
+      text: clamp(`${title.ca}. ${plainText(body.ca)}`),
     });
 
     if (title.es) {
@@ -188,7 +197,7 @@ export function buildIndex(): ChatEntry[] {
         kind: 'comunicat',
         lang: 'es',
         title: `${label} · ${title.es}`,
-        text: clamp(`${title.es}. ${bodyText}`),
+        text: clamp(`${title.es}. ${plainText(body.es ?? body.ca)}`),
       });
     }
   }

@@ -89,6 +89,39 @@ export async function loadVagues(): Promise<VagaEntry[]> {
   return shown.sort((a, b) => Date.parse(a.data.startsAt) - Date.parse(b.data.startsAt));
 }
 
+/**
+ * Markdown → HTML, con el MISMO procesador que el resto del sitio.
+ *
+ * POR QUÉ HACE FALTA
+ * El cuerpo de un comunicado vive en el frontmatter (`body.ca` / `body.es`)
+ * para que el esquema pueda exigir los dos idiomas; el Markdown del archivo es
+ * una sola versión sin idioma, y la ficha en castellano acababa enseñando el
+ * catalán. `<Content />` solo renderiza el cuerpo del archivo, así que el texto
+ * del frontmatter se convierte aquí.
+ *
+ * De dónde sale el procesador: de `markdown.processor` en `astro.config.mjs`
+ * (el mismo con el que se compilan las colecciones). `createRenderer` se crea
+ * una vez por proceso, no por documento.
+ */
+interface MarkdownRenderer {
+  render: (md: string) => Promise<{ code: string }>;
+}
+let renderer: MarkdownRenderer | null = null;
+
+async function getMarkdownRenderer(): Promise<MarkdownRenderer> {
+  if (!renderer) {
+    const { satteri } = await import('@astrojs/markdown-satteri');
+    renderer = (await satteri().createRenderer({})) as unknown as MarkdownRenderer;
+  }
+  return renderer;
+}
+
+export async function markdownToHtml(md: string): Promise<string> {
+  const r = await getMarkdownRenderer();
+  const out = await r.render(md);
+  return out.code;
+}
+
 export async function loadComunicats(): Promise<ComunicatEntry[]> {
   const all = await getCollection('comunicats');
   const list = HIDE_EXAMPLES ? all.filter((c) => !c.data.example) : all;
@@ -217,7 +250,9 @@ export function collectChanges(
         doc: ref,
         href: statementHref(locale, c.data.year, c.data.number),
         version: ch.version,
-        note: ch.note,
+        /* El motivo del cambio viaja en los dos idiomas: cada página enseña el
+           suyo, igual que el documento. */
+        note: ch.note[locale],
       });
     }
   }

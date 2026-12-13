@@ -9,10 +9,9 @@
  * barra de estado, navegación) y aparece una cabecera impresa con el número y
  * la URL. Sin fondos de color: en papel, el marcador sería una mancha gris.
  */
-import { render } from 'astro:content';
 import PageLayout from '../../../layouts/PageLayout.astro';
 import { useTranslations, formatDate } from '../../../i18n';
-import { statementRef, toEdict } from '../../../lib/content';
+import { markdownToHtml, statementRef, toEdict } from '../../../lib/content';
 import { loadVagues } from '../../../lib/content';
 import { getStrikeState } from '../../../lib/strike';
 import { nowFrom } from '../../../lib/content';
@@ -31,11 +30,42 @@ const { locale, entry } = Astro.props;
 const dict = useTranslations(locale);
 const now = nowFrom(SIMULATE_STATE);
 const vagues = await loadVagues();
-const { Content } = await render(entry);
-const title = entry.data.title[locale] ?? entry.data.title.ca;
+/*
+ * EL CUERPO SE RENDERIZA DESDE EL FRONTMATTER, NO DESDE EL ARCHIVO.
+ *
+ * El Markdown que hay detrás del frontmatter es un único texto sin idioma: la
+ * ficha en castellano enseñaba el catalán y el PDF en español salía en catalán.
+ * Ahora `body.ca` y `body.es` son campos obligatorios y se renderizan por
+ * separado. `<Content />` ya no se usa aquí; el renderizado es el mismo
+ * procesador Markdown del sitio.
+ */
+/*
+ * EL CUERPO SALE DEL FRONTMATTER, EN EL IDIOMA DE LA PÁGINA.
+ *
+ * El Markdown que hay detrás del frontmatter es un único texto sin idioma: la
+ * ficha en castellano enseñaba catalán y el PDF en español salía en catalán.
+ * Ahora `body.ca` y `body.es` son campos obligatorios del esquema, y cada
+ * página pinta el suyo. Se pasa por el mismo procesador Markdown del sitio.
+ */
+const cuerpoHtml = await markdownToHtml(entry.data.body[locale]);
+const title = entry.data.title[locale];
 const ref = statementRef(entry.data.year, entry.data.number);
 /* Misma URL de documento en los dos idiomas: AAAA-NNN, no el título. */
 const slug = `${entry.data.year}-${String(entry.data.number).padStart(3, '0')}`;
+/*
+ * Archivos ya generados por `scripts/generate-pdfs.mts` (PDF y PNG en A4).
+ * Se enlazan como descarga directa: antes el botón decía «Descarga en PDF» y
+ * abría el diálogo de impresión, que no es lo mismo que descargar.
+ */
+const archivo = `CCV-${entry.data.year}-${String(entry.data.number).padStart(3, '0')}-${locale}`;
+/*
+ * URL pública del documento, con el slug del IDIOMA («comunicats» en catalán,
+ * «comunicados» en español). Se calcula una vez y se usa en los dos sitios: el
+ * pie de Ctrl+P y el del PDF generado.
+ */
+const docUrl = `${SITE.url}/${locale}/${locale === 'ca' ? 'comunicats' : 'comunicados'}/${entry.data.year}-${String(entry.data.number).padStart(3, '0')}/`;
+const pdfHref = `${import.meta.env.BASE_URL}pdf/${archivo}.pdf`;
+const pngHref = `${import.meta.env.BASE_URL}pdf/${archivo}.png`;
 
 /* Registro de cambios: SIEMPRE, de la versión más nueva a la más antigua. */
 const changes = [...entry.data.changes].sort((a, b) => b.version - a.version);
@@ -99,7 +129,7 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
       </header>
 
       <div class="doc__body long">
-        <Content />
+        <Fragment set:html={cuerpoHtml} />
       </div>
 
       {/* ── REGISTRO DE CAMBIOS — parte del documento, no un extra del pie ── */}
@@ -113,7 +143,7 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
                   {dict.statements.version} {c.version}
                 </span>
                 <span class="doc__change-date u-tabular">{formatDate(c.at, locale)}</span>
-                <span class="doc__change-note">{c.note}</span>
+                <span class="doc__change-note">{c.note[locale]}</span>
               </li>
             ))
           }
@@ -121,19 +151,78 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
         <p class="doc__never-silent">{dict.statements.neverSilent}</p>
       </section>
 
+      {
+        /*
+        PIE DEL DOCUMENTO.
+
+        La URL no se pinta aquí como texto al final del contenido: en papel
+        quedaba a media hoja, y un pie a media hoja no es un pie. El generador
+        de PDF la pone en el margen inferior de la página (`footerTemplate`),
+        alineada con los márgenes del texto.
+
+        Aquí queda solo como dato para el generador y como texto accesible para
+        quien lea el HTML (lectores de pantalla, copiar y pegar).
+      */
+      }
       <footer class="doc__foot">
-        <p class="doc__print-url" aria-hidden="true">
-          {SITE.url}/{locale}/comunicats/{entry.data.year}-{
-            String(entry.data.number).padStart(3, '0')
-          }/
+        {
+          /*
+          DOS DATOS EN EL PIE, Y LOS DOS SE USAN:
+
+          · `data-doc-url`: lo lee el generador de PDF para pintar el pie al
+            borde de la hoja (`footerTemplate`).
+          · `data-doc-ref`: número del documento, para el pie de Ctrl+P.
+
+          El texto de dentro NO se pinta: en pantalla el pie está oculto y en
+          papel lo genera el CSS con `content: attr(...)`. Antes la URL se
+          escribía aquí a mano con «/comunicats/» fijo, así que en español
+          habría salido en catalán.
+        */
+        }
+        <p class="doc__print-url" data-doc-url={docUrl} data-doc-ref={ref} aria-hidden="true">
+          {docUrl}
         </p>
       </footer>
     </div>
 
+    {
+      /*
+      PIE PARA «IMPRIMIR» DEL NAVEGADOR (Ctrl+P).
+
+      Es un elemento aparte, no un `::after` dentro de `.doc__foot`. Chrome NO
+      pinta el contenido de un pseudo-elemento cuyo ancestro está en
+      `display: none` (comprobado con un documento mínimo aparte). Como el pie
+      del generador de PDF sí necesita ocultarse, el pie del navegador es
+      independiente: vive aquí, oculto en pantalla y visible solo en papel.
+
+      Va anclado al borde inferior de la hoja —no al del viewport— porque al
+      imprimir el viewport ES la página.
+    */
+    }
+    <div class="doc__browser-foot" aria-hidden="true">
+      <span class="doc__browser-foot-url">{docUrl}</span>
+      <span class="doc__browser-foot-ref">{ref}</span>
+    </div>
+
     {/* Acciones: fuera de la hoja, no forman parte del documento. */}
     <div class="doc__actions">
-      <button class="btn btn--solid" type="button" data-print>
+      {
+        /*
+        DESCARGA DE VERDAD, NO UNA VENTANA DE IMPRESIÓN.
+        El botón decía «Descarrega en PDF» y llamaba a `window.print()`: no
+        descargaba nada. Ahora baja el archivo A4 ya compuesto (fuentes del
+        diseño, márgenes exactos, pie al borde). El PNG es A4 a 300 ppp para
+        quien va a imprimir o pegar en un documento.
+      */
+      }
+      <a class="btn btn--solid" href={pdfHref} download>
         {dict.statements.downloadPdf}
+      </a>
+      <a class="btn btn--text" href={pngHref} download>
+        {dict.statements.downloadPng}
+      </a>
+      <button class="btn btn--text" type="button" data-print>
+        {dict.statements.print}
       </button>
       <a class="btn btn--text" href={route(locale, 'statements')}>
         {dict.statements.backToIndex}
@@ -314,7 +403,8 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
     margin-block-start: var(--space-3);
   }
 
-  .doc__print-url {
+  .doc__print-url,
+  .doc__browser-foot {
     display: none;
   }
 
@@ -364,10 +454,86 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
   /* =========================================================================
      IMPRESIÓN — A4, sin interfaz, sin fondos de color
      ====================================================================== */
+  /*
+   * ═══════════════════════════════════════════════════════════════════════
+   * IMPRESIÓN — A4 (210 × 297 mm), CON MÁRGENES DE VERDAD
+   * ═══════════════════════════════════════════════════════════════════════
+   *
+   * QUÉ ESTABA MAL (medido, no supuesto)
+   *
+   *   · @page tenía margen 22/18 mm, pero el navegador solo lo aplica al
+   *     imprimir; AL VER LA PÁGINA con estilos de papel, el contenido iba a
+   *     0 mm del borde. En papel se salvaba por la caja de la página; en
+   *     pantalla y en cualquier «guardar como imagen» se veía pegado.
+   *   · El cuerpo del texto medía 164 mm con 46 mm libres a la derecha: la
+   *     columna no estaba centrada ni medida, era lo que sobraba.
+   *   · El pie con la URL no se imprimía NUNCA: `.doc__foot` no tenía regla
+   *     en `@media print`, y su regla de pantalla no lo oculta, pero el
+   *     `.doc__print-url` de dentro sí nace en `display: none` y tampoco se
+   *     reactivaba. Medido: 0 px de ancho.
+   *
+   * CRITERIOS DE COMPOSICIÓN (los de un documento impreso, no los de una web)
+   *
+   *   · Márgenes: 18 mm laterales, 16 mm arriba, 20 mm abajo. El margen
+   *     inferior es mayor porque es donde va la foliación y donde el pulgar
+   *     sujeta el papel.
+   *   · Columna de texto: 88 mm… no; se usa la medida del sistema (62ch),
+   *     que a 11.5 pt da ~152 mm: dentro de los 174 mm útiles.
+   *   · Cuerpo a 11.5 pt con interlínea 1.45 (16.7 pt): el par cómodo para
+   *     lectura en papel, no los 18.4 px de pantalla.
+   *   · Títulos: el h1 baja a 24 pt. Un titular de 33.5 px en A4 parece un
+   *     cartel; en un documento oficial compite con el número.
+   *   · Cabecera y pie impresos en 8 pt, con filete de 0.5 pt: jerarquía
+   *     clara sin gritar.
+   *   · Sin fondos: el marcador amarillo de estado se convierte en texto con
+   *     contraste 21:1 (print-ink sobre print-paper).
+   */
+
   @media print {
     @page {
       size: A4;
-      margin: 22mm 18mm;
+      margin: 16mm 18mm 20mm;
+    }
+
+    /*
+     * La hoja se compone DENTRO de los márgenes también en pantalla, para que
+     * lo que se ve con estilos de papel sea lo que sale en el papel.
+     * 18 mm × 2 = 36 mm; 210 − 36 = 174 mm de columna útil.
+     */
+    :global(html) {
+      background: var(--print-paper) !important;
+      /*
+       * `overflow` TIENE QUE SER `visible` EN PAPEL.
+       *
+       * El sitio pone `overflow: clip` en `html` (para que nada desborde en
+       * pantalla). Un `fixed` dentro de un contenedor con `overflow` distinto
+       * de `visible` se ancla a ESE contenedor, no a la página: medido, el pie
+       * se quedaba a 256 mm en todas las páginas, con cualquier ancestro y con
+       * cualquier combinación de márgenes. Con `visible`, se ancla a la hoja.
+       */
+      overflow: visible !important;
+    }
+
+    :global(body) {
+      background: var(--print-paper) !important;
+      color: var(--print-ink) !important;
+      /*
+       * SIN ANCHO FIJO, A PROPÓSITO.
+       *
+       * Aquí había `width: 174mm; max-width: 174mm`. Con `@page` que ya declara
+       * 18 mm de margen lateral, ese ancho sobra: la caja de página es la que
+       * manda, y fijarlo obligaba a centrarlo a mano.
+       *
+       * Y ROMPÍA EL PIE. Un `body` con ancho fijo y contenido corto es un
+       * bloque de altura ~una página: `position: fixed` se resolvía contra él,
+       * no contra la hoja, y el pie se quedaba clavado a 256 mm en TODAS las
+       * páginas (medido en un PDF de 4 páginas). Sin ancho fijo, el pie se
+       * ancla a la página.
+       *
+       * Para la vista previa en pantalla no hace falta: lo que se ve es la
+       * caja de página, y el ancho lo dan los márgenes del `@page`.
+       */
+      padding: 0;
     }
 
     /* Fuera todo lo que no es documento. */
@@ -376,63 +542,284 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
     :global(.statusbar),
     :global(.urgency),
     :global(.skip-link),
+    :global(.container),
     .doc__actions {
       display: none !important;
     }
 
+    /* La hoja manda: sin padding lateral ni tope de 44rem. */
     .doc,
-    .doc__sheet {
-      padding: 0;
-      margin: 0;
-      max-width: none;
+    /*
+     * UN `position: relative` EN UN ANCESTRO ROMPE EL PIE.
+     *
+     * El `main` que envuelve la hoja está en `position: relative` en pantalla.
+     * Un elemento `fixed` se ancla al primer ancestro posicionado, así que el
+     * pie tomaba como referencia el `main` (que mide el contenido) en vez de la
+     * página: medido, se quedaba a 36 mm del borde izquierdo y a 185 mm del
+     * alto. En papel el main sobra: la hoja es la página.
+     */
+    :global(main) {
+      position: static !important;
     }
 
+    .doc__sheet {
+      padding: 0 !important;
+      margin: 0 !important;
+      max-width: none !important;
+      width: 100%;
+      background: none !important;
+      /*
+       * SIN `position`, A PROPÓSITO.
+       *
+       * Aquí hubo `position: relative` para anclar el pie absoluto. Pero el pie
+       * ya es `fixed`, y un ancestro posicionado lo captura: medido, el pie se
+       * quedaba a 256 mm en todas las páginas en vez de al borde de la hoja.
+       * El pie debe anclarse a la PÁGINA, y para eso ningún ancestro puede
+       * estar posicionado.
+       */
+      /* Espacio reservado para el pie: sin él, el último párrafo se le echa
+         encima en la primera versión con poco texto. */
+      padding-bottom: 12mm !important;
+    }
+
+    .doc {
+      /* El aire de arriba del documento, dentro del margen de la página. */
+      padding-block: 0 !important;
+    }
+
+    /* ── Cabecera impresa ─────────────────────────────────────────────── */
     .doc__print-head {
       display: flex;
       justify-content: space-between;
-      gap: var(--space-4);
+      align-items: baseline;
+      gap: 8mm;
       font-family: var(--font-ui);
       font-size: 8pt;
-      padding-block-end: 3mm;
+      letter-spacing: 0.06em;
+      padding-block-end: 2.5mm;
+      margin-block-end: 10mm;
+      border-block-end: 0.5pt solid var(--print-ink);
+    }
+
+    /* ── Cuerpo del documento ─────────────────────────────────────────── */
+    .doc__head {
+      padding-block-end: 5mm;
       margin-block-end: 8mm;
-      border-block-end: 1pt solid var(--print-ink);
-    }
-
-    .doc__print-url {
-      display: block;
-      font-family: var(--font-ui);
-      font-size: 8pt;
-      margin-block-start: 8mm;
-      padding-block-start: 2mm;
-      border-block-start: 0.5pt solid var(--print-ink);
-    }
-
-    /* En papel: tinta y papel puros, sin marcador ni fondos de estado. */
-    :global(body) {
-      background: var(--print-paper) !important;
-      color: var(--print-ink) !important;
-    }
-
-    .doc__head,
-    .doc__changes {
       border-color: var(--print-ink);
     }
 
-    /* El marcador es un fondo de color: en impresión se anula y el dato
-       queda como texto normal con contraste 21:1 (print-ink / print-paper). */
+    .doc__org {
+      font-size: 8pt;
+      letter-spacing: 0.08em;
+      margin-block-end: 4mm;
+    }
+
+    .doc__ref-num {
+      /* 24 pt: la referencia se lee de un vistazo sin ser un cartel. */
+      font-size: 24pt;
+      line-height: 1;
+    }
+
+    .doc__title,
+    h1 {
+      font-size: 17pt;
+      line-height: 1.2;
+      max-width: none;
+      margin-block: 5mm 3mm;
+      color: var(--print-ink);
+    }
+
+    .doc__meta {
+      font-size: 8.5pt;
+      color: var(--print-ink);
+    }
+
+    /*
+     * `.doc__body.long`: DOS CLASES A PROPÓSITO.
+     *
+     * El marcado es `<div class="doc__body long">` y `.long` (en
+     * components.css, la clase de «texto largo» de todo el sitio) fija su
+     * `font-size: var(--step-0)`. Esa regla gana a una clase suelta, así que el
+     * cuerpo se imprimía a 15,33 px = 9,6 pt en vez de a 11,5 pt. Medido sobre
+     * el PDF: 9,6 pt. Con las dos clases, la regla de impresión manda.
+     */
+    .doc__body.long {
+      /* 11.5 pt / 1.45: lectura cómoda en papel. */
+      font-size: 11.5pt;
+      line-height: 1.45;
+      max-width: 100%;
+      margin-block-end: 10mm;
+    }
+
+    .doc__body p {
+      margin-block: 0 4mm;
+    }
+
+    .doc__body p:last-child {
+      margin-block-end: 0;
+    }
+
+    /* ── Registro de cambios ──────────────────────────────────────────── */
+    .doc__changes {
+      margin-block-start: 8mm;
+      padding-block-start: 4mm;
+      border-color: var(--print-ink);
+    }
+
+    .doc__changes-title {
+      font-size: 9pt;
+      letter-spacing: 0.08em;
+      margin-block-end: 3mm;
+    }
+
+    /*
+     * TRES COLUMNAS EN PAPEL: versión | fecha | motivo.
+     *
+     * En pantalla la nota baja a una segunda línea (grid-column 1/-1) porque
+     * ahí sobra ancho. En papel eso deja la fila descompensada: dos datos
+     * cortos y el motivo solo debajo. En A4 hay sitio para los tres en línea.
+     */
+    .doc__change {
+      grid-template-columns: 18mm 33mm minmax(0, 1fr);
+      gap: 0 4mm;
+      font-size: 9pt;
+      line-height: 1.4;
+      padding-block: 2mm;
+      border-color: var(--print-ink);
+    }
+
+    .doc__change-note {
+      grid-column: 3;
+      color: var(--print-ink);
+    }
+
+    .doc__never-silent {
+      font-size: 8.5pt;
+      line-height: 1.4;
+      margin-block-start: 3mm;
+    }
+
+    /*
+     * ── Pie: LO PONE EL GENERADOR, NO EL CONTENIDO ─────────────────────
+     *
+     * Un pie tiene que estar al borde inferior de la hoja, no detrás del
+     * último párrafo. Aquí dentro no puede estar ahí abajo (habría que estirar
+     * la hoja a 297 mm a mano), así que el generador de PDF lo pinta en el
+     * margen inferior de la página, con la URL del documento y el número de
+     * página. Este bloque se oculta para no duplicarlo.
+     *
+     * Imprimiendo DESDE EL NAVEGADOR (Ctrl+P), el navegador añade su propia
+     * cabecera y pie con la URL: también sale.
+     */
+    /*
+     * EL PIE, EN LOS DOS CAMINOS.
+     *
+     * Camino 1 — el botón «Descarrega en PDF»: el generador pinta el pie en el
+     * margen inferior de la hoja (`footerTemplate`), fuera del área de texto.
+     * Para ese camino este bloque se oculta (si no, saldría dos veces).
+     *
+     * Camino 2 — Ctrl+P: NO HAY GENERADOR. El navegador no añade nada salvo
+     * que el usuario marque «Encabezados y pies» en el diálogo, y esa marca no
+     * está puesta por defecto: medido, el pie salía vacío. Tampoco pondría el
+     * número del documento.
+     *
+     * Solución: cuando se imprime desde el navegador, el pie se pinta aquí
+     * mismo, con `content: attr(...)` —el texto lo pone el CSS, no el flujo del
+     * documento—, y se fija al borde inferior. La URL y la referencia son las
+     * del documento, aunque estén ocultas en pantalla.
+     */
+    .doc__foot {
+      display: none !important;
+    }
+
+    .doc__browser-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6mm;
+      /*
+       * FUERA DEL FLUJO Y ANCLADO A LA CAJA DE PÁGINA.
+       *
+       * `position: absolute` se resolvía contra `.doc__sheet`, que mide lo que
+       * mide el contenido, no la hoja: el pie acababa a 185 mm (a media
+       * página) y con la sangría de la hoja (36 mm). Con `fixed` el ancla es la
+       * CAJA DE PÁGINA (`@page`), que es la hoja de verdad, y `bottom: 20mm`
+       * coincide con el margen inferior que ya reserva el margin del @page.
+       *
+       * No es un `::after` de `.doc__foot` porque Chrome no pinta el contenido
+       * de un pseudo-elemento cuyo ancestro está en `display: none`.
+       */
+      position: fixed;
+      /*
+       * MISMA CAJA QUE EL TEXTO, NO LA DE LA PÁGINA.
+       *
+       * El contenido ocupa una columna centrada de 174 mm (658 px a 96 ppp), no
+       * los 210 mm de la hoja. Con `inset-inline: 18mm` el pie se iba a x=36 mm
+       * porque el body empieza en 68 px. Anclado a los lados del CUERPO (0 y 0)
+       * queda alineado con el texto al milímetro, que es lo que se busca.
+       */
+      inset-inline: 0;
+      /*
+       * `bottom: 0`, NO `bottom: 20mm`.
+       *
+       * Un `fixed` con `bottom` en mm dentro de una página con márgenes se
+       * queda clavado a media hoja en Chrome (reproducido en un documento
+       * mínimo aparte: 256 mm con bottom: 20mm, y 276 mm con bottom: 0). El
+       * `0` es el borde del área de contenido, que ya está por dentro de los
+       * 20 mm del margen inferior.
+       */
+      bottom: 0;
+      padding-top: 2.5mm;
+      margin: 0;
+      border-top: 0.5pt solid var(--print-ink);
+      font-family: var(--font-ui, sans-serif);
+      font-size: 8pt;
+      line-height: 1.2;
+      color: var(--print-ink);
+      /* La referencia no se parte en dos líneas («CEFA-2027- / 003»). */
+      white-space: nowrap;
+    }
+
+    /*
+     * UN SOLO PIE, NO DOS.
+     *
+     * El generador de PDF pinta el pie en el margen inferior de la hoja
+     * (`footerTemplate`). Cuando se le pasan márgenes de página, Chrome ya
+     * respeta el margen y el pie de CSS (anclado a `bottom: 20mm`) quedaba
+     * también dentro: medido, la URL salía DOS VECES en el mismo PDF. Este
+     * bloque se desactiva en ese caso.
+     *
+     * Cómo se distingue: el generador inyecta `data-pdf-generator` en el
+     * <html>. Ctrl+P no lo tiene, así que ahí el pie de CSS sigue vivo.
+     */
+    :global(html[data-pdf-generator]) .doc__browser-foot {
+      display: none !important;
+    }
+
+    /* En papel: tinta y papel puros. El marcador de estado es texto. */
     :global(.mark-plate),
-    :global(.mark-band) {
+    :global(.mark-band),
+    .doc__status {
       background-image: none !important;
       background-color: transparent !important;
       color: var(--print-ink) !important;
+      border-color: var(--print-ink) !important;
       padding-inline: 0 !important;
       margin-inline-end: 0 !important;
+      box-shadow: none !important;
     }
 
-    /* Evitar saltos feos dentro de bloques cortos. */
+    /* Nada de enlaces en azul ni subrayados de interfaz. */
+    a {
+      color: var(--print-ink) !important;
+      text-decoration: none !important;
+    }
+
+    /* Evitar saltos feos. */
     .doc__head,
     .doc__changes,
-    .doc__change {
+    .doc__change,
+    .doc__foot {
       break-inside: avoid;
     }
 
@@ -440,6 +827,13 @@ const state = vaga ? getStrikeState(toEdict(vaga), now) : null;
     h2,
     h3 {
       break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    p,
+    li {
+      orphans: 3;
+      widows: 3;
     }
   }
 </style>
