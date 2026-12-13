@@ -8,7 +8,7 @@
  * `PUBLIC_SITE_URL` que usa el sitio, y si no hay variable se comporta como
  * antes (contrato).
  */
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const site = (process.env.PUBLIC_SITE_URL ?? 'https://cefa.cat').replace(/\/+$/, '');
@@ -70,6 +70,22 @@ Disallow: ${base === '' ? '' : base}/es/_sistema/
 
 Sitemap: ${site}${base}/sitemap.xml
 `;
-mkdirSync('dist', { recursive: true });
-writeFileSync(join('dist', 'robots.txt'), body);
-console.log(`robots.txt → ${site}${base}/sitemap.xml`);
+/*
+ * DOS DESTINOS, NO UNO.
+ *
+ * `dist/` lo publica GitHub Pages. Vercel NO: sirve `.vercel/output/static/`.
+ * Este script escribía solo en `dist/`, así que en Vercel `robots.txt` no
+ * existía —ni siquiera el `Disallow: /` del modo demostración. Se escribe en
+ * los dos; si una carpeta no existe (build sin adaptador), se salta.
+ */
+let escritos = 0;
+for (const raiz of ['dist', join('.vercel', 'output', 'static')]) {
+  if (!existsSync(raiz)) continue;
+  writeFileSync(join(raiz, 'robots.txt'), body);
+  escritos += 1;
+}
+if (escritos === 0) {
+  mkdirSync('dist', { recursive: true });
+  writeFileSync(join('dist', 'robots.txt'), body);
+}
+console.log(`robots.txt (${escritos || 1} destino/s) → ${site}${base}/sitemap.xml`);
