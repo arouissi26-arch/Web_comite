@@ -303,15 +303,20 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
   const year = Number(draft['year'] ?? new Date(opts.nowMs ?? Date.now()).getUTCFullYear());
 
   /*
-   * UN SOLO ARCHIVO. El sitio NO tiene colecciones separadas por idioma: cada
-   * comunicado es un `.md` con `title: {ca, es}` en el frontmatter y el cuerpo
-   * en catalán. Publicar `src/content/es/...` habría creado una ruta que el
-   * sitio no lee, y el comunicado en castellano no habría existido nunca.
+   * UN SOLO ARCHIVO, CON LOS DOS IDIOMAS DENTRO.
+   *
+   * El sitio no tiene colecciones separadas por idioma: cada comunicado es un
+   * `.md` con `title: {ca, es}` y `body: {ca, es}` en el frontmatter. Publicar
+   * `src/content/es/...` habría creado una ruta que el sitio no lee.
+   *
+   * Antes el cuerpo iba suelto, en un solo idioma, y la ficha en castellano
+   * enseñaba catalán. Ya no: `renderComunicat` escribe los dos y falla si
+   * falta uno.
    */
   const files: CommitFile[] = [
     {
       path: `src/content/comunicats/ccv-${year}-${String(number).padStart(3, '0')}.md`,
-      content: renderComunicat(draft, 'ca', number, year),
+      content: renderComunicat(draft, number, year),
     },
   ];
 
@@ -351,18 +356,56 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
 }
 
 /** Serializa el borrador al formato exacto de la colección. */
+/**
+ * MARCA DE BLOQUE YAML (`|`), CON UNA LÍNEA DE MÁS.
+ *
+ * `JSON.stringify` sirve para una línea, pero el cuerpo es Markdown con saltos
+ * y párrafos: dentro de comillas se vería como `\n` literal. Se escribe como
+ * bloque `|`, que conserva los saltos tal cual.
+ *
+ * El `|` NO incluye el salto final de su propio contenido: por eso el último
+ * salto se añade a mano y por eso el sangrado es fijo (2 espacios). Un `|`
+ * mal sangrado corta el texto en la primera línea larga.
+ */
+function bloqueYaml(valor: string): string {
+  const limpio = valor.replace(/\r\n/g, '\n').replace(/\s+$/, '');
+  const lineas = limpio.split('\n').map((linea) => (linea === '' ? '' : `    ${linea}`));
+  return ['|', ...lineas].join('\n');
+}
+
+/**
+ * Redacta el `.md` de un comunicado con LOS DOS IDIOMAS dentro.
+ *
+ * QUÉ ESTABA MAL
+ * El frontmatter declaraba los dos títulos, pero el cuerpo que iba debajo era
+ * el de un solo idioma: la ficha en castellano enseñaba catalán, y el PDF en
+ * español salía en catalán. Nadie lo veía porque el título sí estaba
+ * traducido. El aviso del registro de cambios estaba en catalán fijo.
+ *
+ * Ahora el cuerpo va en `body.ca` / `body.es` (obligatorios en el esquema) y
+ * la nota del cambgo en `note.ca` / `note.es`. El archivo no tiene cuerpo
+ * suelto: si sobran líneas después del `---`, es un error.
+ */
 export function renderComunicat(
   draft: Record<string, unknown>,
-  lang: 'ca' | 'es',
   number: number,
   year: number,
 ): string {
-  const body = String(draft[`body_${lang}`] ?? '');
   const publishedAt = String(draft['created_at'] ?? new Date().toISOString());
   const strikeRef = draft['strike_ref'];
+  const cuerpoCa = String(draft['body_ca'] ?? '');
+  const cuerpoEs = String(draft['body_es'] ?? '');
 
-  /* El MISMO commit lleva los dos idiomas, así que el frontmatter declara los
-     dos títulos aunque el cuerpo sea el de un idioma. */
+  /*
+   * Si falta uno de los dos, NO se publica a medias. Se lanza y el commit no
+   * se hace: un comunicado oficial no puede existir solo en un idioma.
+   */
+  if (cuerpoCa.trim() === '' || cuerpoEs.trim() === '') {
+    throw new Error(
+      `El comunicado ${year}-${number} no tiene cuerpo en los dos idiomas (ca: ${cuerpoCa.length}, es: ${cuerpoEs.length} caracteres).`,
+    );
+  }
+
   const lines = [
     '---',
     `number: ${number}`,
@@ -375,10 +418,13 @@ export function renderComunicat(
     'changes:',
     '  - version: 1',
     `    at: '${publishedAt}'`,
-    '    note: Publicació inicial.',
+    '    note:',
+    `      ca: Publicació inicial.`,
+    `      es: Publicación inicial.`,
+    'body:',
+    `  ca: ${bloqueYaml(cuerpoCa)}`,
+    `  es: ${bloqueYaml(cuerpoEs)}`,
     '---',
-    '',
-    body,
     '',
   ];
 

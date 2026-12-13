@@ -297,27 +297,55 @@ describe('publicación', () => {
 
 describe('render del comunicado', () => {
   it('produce un frontmatter válido para el esquema', () => {
-    const md = renderComunicat(DRAFT, 'ca', 3, 2027);
+    const md = renderComunicat(DRAFT, 3, 2027);
     expect(md.startsWith('---\n')).toBe(true);
     expect(md).toContain('number: 3');
     expect(md).toContain('year: 2027');
     expect(md).toContain("strikeRef: '2027-03-11'");
-    /* Los dos títulos van SIEMPRE, aunque el cuerpo sea de un idioma. */
     expect(md).toContain('ca: "Títol"');
     expect(md).toContain('es: "Título"');
     expect(md).toContain('changes:');
-    expect(md.trimEnd().endsWith('---') || md.includes('Cos')).toBe(true);
+    /* Cierra el frontmatter: sin el `---` final no hay frontmatter que leer. */
+    expect(md.trimEnd().endsWith('---')).toBe(true);
   });
 
-  it('el mismo número y año en los dos idiomas', () => {
-    const ca = renderComunicat(DRAFT, 'ca', 3, 2027);
-    const es = renderComunicat(DRAFT, 'es', 3, 2027);
-    expect(ca).toContain('number: 3');
-    expect(es).toContain('number: 3');
+  it('lleva el cuerpo en los DOS idiomas dentro del archivo', () => {
+    /*
+     * Este es el fallo que se colaba: el título iba traducido y el cuerpo no,
+     * así que la ficha en castellano enseñaba catalán sin avisar.
+     */
+    const md = renderComunicat(DRAFT, 3, 2027);
+    expect(md).toContain('body:');
+    expect(md).toContain('Cos'); // body_ca del borrador
+    expect(md).toContain('Cuerpo'); // body_es del borrador
+    expect(md).toMatch(/ca: \|\n[\s\S]*Cos/);
+    expect(md).toMatch(/es: \|\n[\s\S]*Cuerpo/);
+  });
+
+  it('la nota del registro de cambios va en los dos idiomas', () => {
+    const md = renderComunicat(DRAFT, 3, 2027);
+    expect(md).toContain('ca: Publicació inicial.');
+    expect(md).toContain('es: Publicación inicial.');
+  });
+
+  it('el bloque YAML conserva los párrafos del cuerpo', () => {
+    /* `JSON.stringify` los convertiría en \n literal en una sola línea. */
+    const md = renderComunicat(
+      { ...DRAFT, body_ca: 'Primer párrafo.\n\n**Segundo** párrafo.', body_es: 'Uno.\n\n**Dos**.' },
+      3,
+      2027,
+    );
+    expect(md).toContain('    Primer párrafo.');
+    expect(md).toContain('    **Segundo** párrafo.');
+    expect(md).not.toContain('\\n');
+  });
+
+  it('SIN cuerpo en un idioma no se publica a medias', () => {
+    expect(() => renderComunicat({ ...DRAFT, body_es: '   ' }, 3, 2027)).toThrow(/los dos idiomas/);
   });
 
   it('sin vaga asociada no emite strikeRef vacío', () => {
-    const md = renderComunicat({ ...DRAFT, strike_ref: null }, 'ca', 3, 2027);
+    const md = renderComunicat({ ...DRAFT, strike_ref: null }, 3, 2027);
     expect(md).not.toContain('strikeRef');
   });
 });

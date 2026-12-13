@@ -18,7 +18,12 @@
  * secreto ni por accidente.
  */
 
-export type Grupo = 'base' | 'correo' | 'ia' | 'detector' | 'telegram' | 'github';
+/*
+ * `archivos` agrupa lo que solo usa quien genera los PDF y las imágenes de
+ * redes desde una máquina o el CI: no son variables de producción y no se
+ * ponen en Vercel. Van aparte para que no ensucien la lista de lo urgente.
+ */
+export type Grupo = 'base' | 'correo' | 'ia' | 'detector' | 'telegram' | 'github' | 'archivos';
 /**
  * `solo-pruebas` es una categoría de verdad, no un truco: son variables que NO
  * se ponen en Vercel y solo existen en la máquina de desarrollo (un doble de
@@ -383,6 +388,17 @@ export const VARIABLES: readonly VariableEntorno[] = [
     urgencia: 'opcional',
     siFalta: 'Se publica en la rama por defecto del repositorio.',
     donde: 'Normalmente main',
+    publica: false,
+  },
+
+  // ── Generación de PDF y PNG (solo en la máquina o el CI que los genera) ───
+  {
+    nombre: 'CHROMIUM_PATH',
+    grupo: 'archivos',
+    urgencia: 'solo-pruebas',
+    siFalta:
+      'Se usa el Chromium que descarga Playwright, que es lo normal en CI y en Vercel. Solo hace falta en una máquina donde ya haya un Chromium y no se quiera descargar otro.',
+    donde: 'Ruta al binario de Chromium (por ejemplo /usr/bin/chromium). No se pone en Vercel.',
     publica: false,
   },
 ];

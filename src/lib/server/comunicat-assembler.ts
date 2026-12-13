@@ -249,7 +249,15 @@ export function assembleComunicat(input: AssembleInput): AssembledComunicat {
       ca: `Comunicat ${input.number} · ${e.strikeDates[0]?.value ?? ''}`.trim(),
       es: `Comunicado ${input.number} · ${e.strikeDates[0]?.value ?? ''}`.trim(),
     },
-    changes: [{ version, at: input.publishedAt, note: changeNote.ca }],
+    /*
+     * LOS DOS IDIOMAS, TAMBIÉN AQUÍ.
+     *
+     * Antes se guardaba `changeNote.ca` y un único Markdown de cuerpo: la
+     * ficha en castellano enseñaba catalán. El esquema ya no lo acepta, así
+     * que el generador escribe las dos versiones.
+     */
+    changes: [{ version, at: input.publishedAt, note: changeNote }],
+    body: { ca: markdownCa, es: markdownEs },
     example: true,
   };
 

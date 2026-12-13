@@ -1,6 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
+import { satteri } from '@astrojs/markdown-satteri';
+
 
 /**
  * Configuració d'Astro — CEFA.
@@ -99,6 +101,14 @@ export default defineConfig({
   adapter: vercel({ maxDuration: 45 }),
   trailingSlash: 'ignore',
   build: { inlineStylesheets: 'always' },
+  /*
+   * El cuerpo de los comunicados es una cadena Markdown del frontmatter (no el
+   * cuerpo del archivo), así que se renderiza con `render()` sobre una entrada
+   * sintética y necesita el mismo procesador que el resto del sitio. El
+   * `<Content />` de las colecciones sigue funcionando igual: esto solo añade
+   * la vía para el Markdown que vive en el frontmatter.
+   */
+  markdown: { processor: satteri() },
   i18n: {
     defaultLocale: 'ca',
     locales: ['ca', 'es'],

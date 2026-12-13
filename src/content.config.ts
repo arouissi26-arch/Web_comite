@@ -25,6 +25,20 @@ const bilingual = z.object({
   es: z.string().min(1).optional(),
 });
 
+/*
+ * BILINGÜE ESTRICTO: los dos idiomas, sin excusa.
+ *
+ * `bilingual` deja `es` opcional para los campos que aún se están traduciendo.
+ * Pero el CUERPO de un comunicado no es un campo: es el documento. Si falta,
+ * la página en castellano enseña catalán sin avisar, y eso ya pasó (se vio en
+ * el PDF en español). Aquí no hay opción: o están los dos, o el build falla y
+ * dice qué archivo arreglar.
+ */
+const bilingualStrict = z.object({
+  ca: z.string().min(1),
+  es: z.string().min(1),
+});
+
 const point = z.object({
   name: z.string().min(1),
   /** Coordenadas WGS84. */
@@ -66,7 +80,8 @@ const change = z.object({
   version: z.number().int().positive(),
   /** Fecha del cambio, con desfase. */
   at: isoWithOffset,
-  note: z.string().min(1),
+  /** Motivo del cambio, en los dos idiomas: es texto del documento. */
+  note: bilingualStrict,
 });
 
 const comunicats = defineCollection({
@@ -80,7 +95,18 @@ const comunicats = defineCollection({
         El sufijo `Ref` evita el patrón reservado `…Id` de Astro, que espera
         una referencia tipada y no una cadena. */
     strikeRef: z.string().optional(),
-    title: bilingual,
+    title: bilingualStrict,
+    /*
+     * CUERPO DEL DOCUMENTO, EN LOS DOS IDIOMAS.
+     *
+     * Antes el cuerpo era el Markdown que quedaba tras el frontmatter: un solo
+     * texto, sin idioma. La ficha en castellano enseñaba catalán y nadie se
+     * enteraba porque el título sí estaba traducido. Con el cuerpo en el
+     * frontmatter, el esquema puede exigir los dos.
+     *
+     * El cuerpo es Markdown (se renderiza igual que antes, con <Content />).
+     */
+    body: bilingualStrict,
     /** Registro de cambios. SIEMPRE visible: nunca se edita en silencio. */
     changes: z.array(change).min(1),
     example: z.boolean().default(false),

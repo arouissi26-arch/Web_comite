@@ -21,7 +21,20 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const DIST = join(process.cwd(), 'dist');
+/*
+ * DOS BUILDS POSIBLES, Y NO SON LO MISMO.
+ *
+ * `astro build` a secas escribe en `dist/`. Con el adaptador de Vercel, en
+ * cambio, `dist/` acaba conteniendo una carpeta `client/` con una COPIA del
+ * sitio y `.vercel/output/` con el resultado real. Si el test recorre `dist/`,
+ * revisa la salida dos veces y las rutas que ve (`/client/...`) no son las que
+ * se publican: da enlaces «rotos» que en la web no existen.
+ *
+ * Se elige la raíz que de verdad se sirve, y solo una.
+ */
+const DIST = existsSync(join(process.cwd(), '.vercel/output/static'))
+  ? join(process.cwd(), '.vercel/output/static')
+  : join(process.cwd(), 'dist');
 
 /** Todos los .html del build. */
 function paginas(dir: string, out: string[] = []): string[] {

@@ -47,10 +47,19 @@ jobs:
       - name: Instalar Chromium de Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Generar PDF (A4, media print, CA y ES)
+      # EL BUILD ES OBLIGATORIO, Y NO ES UN TRÁMITE.
+      # El generador ya no abre archivos del disco con `file://`: Chrome bloquea
+      # las fuentes locales con ese protocolo, el PDF sale con las fuentes de
+      # reserva y los tamaños dejan de ser los del diseño (se midió: 9,6 pt en
+      # vez de 11,5). Ahora sirve el sitio por HTTP y fotografía esa página, así
+      # que necesita el HTML construido. Sin este paso no hay nada que servir.
+      - name: Construir el sitio (el generador sirve el build por HTTP)
+        run: npx astro build
+
+      - name: Generar PDF y PNG (A4, media print, CA y ES)
         run: node --experimental-strip-types --no-warnings scripts/generate-pdfs.mts
 
-      - name: Commit de los PDF
+      - name: Commit de los PDF y PNG
         run: |
           git config user.name "ccv-bot"
           git config user.email "bot@users.noreply.github.com"
