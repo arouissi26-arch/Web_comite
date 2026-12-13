@@ -227,6 +227,27 @@ async function releaseClaim(db: Db, draftId: string): Promise<void> {
   });
 }
 
+/** Margen tras el que un `publishing` se considera abandonado. La función de
+    Vercel muere a los 45 s; 15 min deja de sobra el retraso de GitHub. */
+export const PUBLISHING_STALE_MS = 15 * 60 * 1000;
+
+function isStale(startedAt: unknown, nowMs: number): boolean {
+  /* Sin marca de tiempo no se sabe cuándo empezó: se deja quieto. */
+  if (typeof startedAt !== 'string') return false;
+  const t = Date.parse(startedAt);
+  return !Number.isNaN(t) && nowMs - t > PUBLISHING_STALE_MS;
+}
+
+/** true solo si Git responde y el archivo de ese número NO existe. Ante la duda, false. */
+async function fileAbsent(github: GitHubDeps, year: number, number: number): Promise<boolean> {
+  if (!year || !number) return false;
+  try {
+    return !numbersFromFiles(await listComunicatFiles(github), year).includes(number);
+  } catch {
+    return false;
+  }
+}
+
 export interface PublishOptions {
   readonly db: Db;
   readonly draftId: string;
@@ -273,20 +294,43 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
   }
 
   /* 1 · Reclamar el borrador. Atómico: solo uno gana. */
-  const claim = await db.execute({
-    sql: `UPDATE comunicat_drafts SET status = 'publishing', publishing_started_at = ?
-          WHERE id = ? AND status = 'pending_approval'`,
-    args: [new Date(opts.nowMs ?? Date.now()).toISOString(), draftId],
-  });
+  const nowIso = new Date(opts.nowMs ?? Date.now()).toISOString();
+  const claimSql = `UPDATE comunicat_drafts SET status = 'publishing', publishing_started_at = ?
+          WHERE id = ? AND status = 'pending_approval'`;
+  let claim = await db.execute({ sql: claimSql, args: [nowIso, draftId] });
 
   if ((claim.rowsAffected ?? 0) === 0) {
     const current = await db.execute({
-      sql: 'SELECT status FROM comunicat_drafts WHERE id = ?',
+      sql: 'SELECT status, publishing_started_at, number, year FROM comunicat_drafts WHERE id = ?',
       args: [draftId],
     });
-    const status = current.rows[0]?.['status'];
+    const cur = current.rows[0];
+    const status = cur?.['status'];
     if (!status) return { kind: 'not_found' };
-    return { kind: status === 'published' ? 'already_published' : 'already_publishing' };
+    if (status === 'published') return { kind: 'already_published' };
+
+    /*
+     * RECONCILIAR UN `publishing` ATASCADO.
+     *
+     * Si el proceso murió a mitad (timeout de la función, 5xx de GitHub), el
+     * borrador se quedaba en `publishing` PARA SIEMPRE. Pasado el margen, se
+     * mira Git: si el archivo de su número NO está, no hubo commit y se puede
+     * volver a reclamar. Si está, no se toca (lo resuelve una persona: puede
+     * ser este commit o uno escrito a mano con el mismo número).
+     */
+    if (
+      status === 'publishing' &&
+      isStale(cur['publishing_started_at'], opts.nowMs ?? Date.now()) &&
+      (await fileAbsent(github, Number(cur['year'] ?? 0), Number(cur['number'] ?? 0)))
+    ) {
+      await db.execute({
+        sql: `UPDATE comunicat_drafts SET status = 'pending_approval', publishing_started_at = NULL
+              WHERE id = ? AND status = 'publishing' AND publishing_started_at IS ?`,
+        args: [draftId, (cur['publishing_started_at'] as string | null) ?? null],
+      });
+      claim = await db.execute({ sql: claimSql, args: [nowIso, draftId] });
+    }
+    if ((claim.rowsAffected ?? 0) === 0) return { kind: 'already_publishing' };
   }
 
   /* A partir de aquí, si algo falla, el borrador queda en `publishing`. Se

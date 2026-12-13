@@ -62,7 +62,7 @@ const lastChange = [...changes].sort((a, b) => b.version - a.version)[0];
             {lastChange && (
               <p class="sheet__change">
                 {dict.statements.version} {lastChange.version} · {formatDate(lastChange.at, locale)}{' '}
-                — {lastChange.note}
+                — {lastChange.note[locale] ?? lastChange.note.ca}
               </p>
             )}
 

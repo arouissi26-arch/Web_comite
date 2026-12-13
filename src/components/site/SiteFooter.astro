@@ -9,7 +9,7 @@
  * Si el correo no está configurado se dice, no se inventa.
  */
 import type { Locale } from '../../i18n';
-import { useTranslations } from '../../i18n';
+import { useTranslations, formatDate } from '../../i18n';
 import { NAV_KEYS, route, altRoute } from '../../lib/routes';
 import type { ROUTES } from '../../lib/routes';
 import { SITE, CONTACT_EMAIL, LAST_REVIEW, SHOW_MEMBERS } from '../../lib/site';
@@ -112,8 +112,8 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
   <div class="site-footer__base">
     <div class="container site-footer__base-inner">
       <p class="site-footer__meta">
-        {dict.footer.updated}
-        <time datetime={LAST_REVIEW}>{LAST_REVIEW}</time>
+        {dict.footer.updated}{' '}
+        <time datetime={LAST_REVIEW}>{formatDate(LAST_REVIEW, locale)}</time>
       </p>
       <p class="site-footer__meta">
         <a href={route(locale, 'about')}
@@ -276,6 +276,13 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
 
   .site-footer__meta a:hover {
     color: var(--mark);
+  }
+
+  @media (pointer: fine) {
+    .site-footer__col a,
+    .site-footer__link-button {
+      min-height: var(--tap-fine);
+    }
   }
 
   .site-footer :focus-visible {

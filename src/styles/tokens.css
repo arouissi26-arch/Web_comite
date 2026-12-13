@@ -196,6 +196,9 @@
        INTERACCIÓN Y CAPAS
        ---------------------------------------------------------------------- */
     --tap: 44px;
+    /* Con puntero fino (ratón) la diana puede bajar: WCAG 2.5.8 pide 24 px. Se usa
+       en listas largas de enlaces (pie) para que no parezcan una escalera. */
+    --tap-fine: 32px;
     /*
      * Alto REAL de la cabecera sticky, para descontarlo al saltar a un ancla.
      * Un valor fijo no sirve: la cabecera mide 62 px en móvil y 74 en
