@@ -16,6 +16,44 @@
     line-height: var(--lh-body);
   }
 
+  /*
+   * TRANSICIÓN ENTRE PÁGINAS (navegación entre documentos, solo CSS).
+   *
+   * El sitio es estático: cada clic carga un HTML nuevo. Con
+   * `@view-transition` el navegador funde la página saliente con la entrante
+   * en vez de dar un pantallazo en blanco. La cabecera tiene nombre propio y
+   * NO se mueve: el ojo conserva el ancla. Duraciones de tokens, así que con
+   * `prefers-reduced-motion` el cambio es seco. Navegadores sin soporte: nada.
+   */
+  @view-transition {
+    navigation: auto;
+  }
+
+  .site-header {
+    view-transition-name: site-header;
+  }
+
+  ::view-transition-old(root) {
+    animation: var(--dur-fast) var(--ease-out) both cefa-page-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: var(--dur-base) var(--ease-out) both cefa-page-in;
+  }
+
+  @keyframes cefa-page-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes cefa-page-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+  }
+
   /* Selección de texto = el marcador. Es el único sitio donde el amarillo toca
      texto suelto sin ser una banda, y sigue informando: "esto es lo que
      has señalado". */

@@ -144,8 +144,23 @@ const rows = [
     color: var(--ink);
   }
 
+  .quick__link {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
   .quick__link:hover {
     background-color: var(--paper-sunk);
+  }
+
+  /* La flecha avanza: dice «esto te lleva» sin mover el texto que se lee. */
+  .quick__arrow {
+    display: inline-block;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  .quick__link:hover .quick__arrow,
+  .quick__link:focus-visible .quick__arrow {
+    transform: translateX(var(--space-2));
   }
 
   .quick__link:hover .quick__label {

@@ -268,8 +268,6 @@ export const ca = {
     rate: 'Has fet massa enviaments seguits. Espera una estona i torna-ho a provar.',
     unavailable: 'El servei no està disponible en aquest moment. Torna-ho a provar més tard.',
     network: 'No hi ha connexió amb el servidor. Comprova la teva connexió i torna-ho a provar.',
-    mockNote:
-      'Aquest formulari és una demostració: no envia res ni desa cap dada. La connexió real queda pendent.',
     errorRequired: 'Aquest camp és obligatori.',
     errorEmail: 'Escriu una adreça de correu vàlida.',
     errorConsent: 'Cal acceptar el tractament de dades per enviar el missatge.',
@@ -305,8 +303,6 @@ export const ca = {
       unsubscribed: 'Baixa completada',
       unsubscribedBody: 'No rebràs més correus. No cal fer res més.',
     },
-    mockNote:
-      'Aquesta pàgina és una demostració: no envia cap correu ni desa cap adreça. El servei real queda pendent de connectar.',
   },
 
   about: {

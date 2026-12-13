@@ -350,6 +350,14 @@ los titulares al hacer scroll, nada que retrase la lectura.
 | `--ease-out`   | `cubic-bezier(.22,1,.36,1)` | Entradas y cambios de estado                  |
 | `--ease-inout` | `cubic-bezier(.65,0,.35,1)` | Movimiento de paneles                         |
 
+**Transición entre páginas:** `@view-transition { navigation: auto }` (CSS, sin JS). La
+página saliente se funde en `--dur-fast` y la entrante sube `--space-2` en `--dur-base`.
+La cabecera lleva `view-transition-name` propio y no se mueve. No es una animación de
+entrada de titulares: no depende del scroll y no retrasa la lectura.
+
+**Filas enlazadas** (acceso rápido, índice de comunicados): al pasar el ratón o con
+foco, el fondo pasa a `--paper-sunk` y la flecha avanza `--space-2`. El texto no se mueve.
+
 `prefers-reduced-motion: reduce` pone las tres duraciones a `0ms` **desde tokens**,
 así que ningún componente puede ignorarlo. La cuenta atrás se actualiza con JS
 como máximo cada segundo y **no** usa `requestAnimationFrame` continuo.
@@ -476,3 +484,5 @@ como máximo cada segundo y **no** usa `requestAnimationFrame` continuo.
 | 30  | «Actualitzat el2026-12-07» en el pie de todas las páginas y «2convocatòries» en el calendario                                                           | JSX se come el salto de línea entre un texto y una expresión `{…}`; además la fecha iba en ISO                                                                    | Entre texto y expresión en líneas distintas, `{' '}` explícito. Fechas de lectura con `formatDate` (texto), nunca ISO. Guardia en el mismo test                                                                       |
 | 31  | El aviso de «Dades d'exemple» llevaba barra **roja** en calendario y comunicados, y otra forma distinta en inicio                                       | Cada página copió su propio `.example-note` scoped con `--alert`                                                                                                  | Un solo `.example-note` en `components.css`: contorno **discontinuo** (= no confirmado, como PENDENT). `--alert` sigue reservado a urgencia < 48 h                                                                    |
 | 32  | Los enlaces del pie parecían una escalera en escritorio (48 px entre líneas)                                                                            | `min-height: --tap` (44 px) aplicado también con ratón                                                                                                            | Con `(pointer: fine)`, listas largas de enlaces usan `--tap-fine` (32 px ≥ 24 px de WCAG 2.5.8). En táctil sigue `--tap`                                                                                              |
+| 33  | Contacte y Subscripció decían «és una demostració: no envia res» con los formularios **ya conectados** a `/api/contact` y `/api/subscribe`              | El aviso del prototipo sobrevivió a la conexión real                                                                                                              | Un aviso de estado se borra en el mismo cambio que lo deja de hacer verdad. Si depende de la configuración, lo decide el servidor, no un texto fijo                                                                   |
+| 34  | El pie terminaba en una lista de enlaces, sin cierre                                                                                                    | Faltaba la última línea del cartel                                                                                                                                | Rótulo `CEFA` a sangre (`50cqi` del pie, `--ink-soft` sobre `--ink`, `aria-hidden`). Decorativo: la marca legible sigue arriba                                                                                        |
