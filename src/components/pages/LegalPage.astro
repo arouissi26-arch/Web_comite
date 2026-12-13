@@ -98,11 +98,10 @@ const blocks =
               : 'La información publicada resume fuentes oficiales; ante una duda normativa, prevalece la fuente original y la indicación del centro.',
         },
       ];
+// Descripción para buscadores distinta del cuerpo: antes se usaba `pendingBody` y el
+// buscador resumía la página con «aquest text és un esborrany». Cada página legal tiene la suya.
 ---
 
-/* * DESCRIPCIÓN PARA BUSCADORES, DISTINTA DEL CUERPO DE LA PÁGINA. * * Antes se usaba
-`pendingBody`, así que el buscador resumía la página con * «aquest text és un esborrany». Ahora cada
-página legal tiene la suya. */
 <PageLayout
   locale={locale}
   routeKey={kind}

@@ -6,6 +6,8 @@
  *   · «Actualitzat el2026-12-07»: JSX se come el salto de línea entre texto y
  *     expresión; además la fecha iba en ISO.
  *   · «2convocatòries»: el mismo salto comido.
+ * Y uno más (n.º 41): un comentario JS fuera del frontmatter se pintaba como
+ * texto ANTES de <html>, y todo el <head> acababa dentro de <body>.
  */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -54,5 +56,13 @@ describe.skipIf(!RAIZ)('texto renderizado (necesita build)', () => {
   it('el pie da la fecha en texto, no en ISO', () => {
     const t = texto(readFileSync(`${RAIZ}/ca/index.html`, 'utf8'));
     expect(t).toMatch(/Actualitzat el \d{1,2} de \S+ del \d{4}/);
+  });
+
+  it('ningún comentario de código se pinta como texto y nada precede a <!DOCTYPE>', () => {
+    const malas = todas.filter((p) => {
+      const html = readFileSync(p, 'utf8');
+      return !/^<!DOCTYPE html>/i.test(html.trimStart()) || /\/\*|\*\//.test(texto(html));
+    });
+    expect(malas).toEqual([]);
   });
 });
