@@ -41,7 +41,7 @@ export default tseslint.config(
     /* Scripts de build y configuración: viven en Node, no en el navegador.
        `*.config.mjs` incluye astro.config.mjs, que lee `process.env` para el
        destino del build (GitHub Pages) y fallaba el lint por `no-undef`. */
-    files: ['scripts/**/*.mjs', '*.config.js', '*.config.mjs'],
+    files: ['scripts/**/*.mjs', '.claude/**/*.mjs', '*.config.js', '*.config.mjs'],
     languageOptions: { globals: { ...globals.node } },
     rules: { 'no-console': 'off' },
   },
