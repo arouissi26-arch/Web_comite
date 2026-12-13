@@ -34,18 +34,27 @@ function fakeGitHub(responses: Array<{ ok: boolean; status: number; body: unknow
 }
 
 /** Base falsa que entiende el UPDATE de reclamación. */
-function fakeDb(status = 'pending_approval', row: Record<string, unknown> = {}) {
-  const state = { status, row };
+function fakeDb(
+  status = 'pending_approval',
+  row: Record<string, unknown> = {},
+  startedAt: string | null = null,
+) {
+  const state = { status, row, startedAt };
   const db: Db = {
     execute: vi.fn(async (stmt: { sql: string; args?: readonly unknown[] }) => {
       const sql = stmt.sql.replace(/\s+/g, ' ').trim();
-      if (sql.startsWith('UPDATE comunicat_drafts SET status') && sql.includes("'publishing'")) {
+      if (sql.startsWith("UPDATE comunicat_drafts SET status = 'publishing'")) {
         if (state.status !== 'pending_approval') return { rows: [], rowsAffected: 0 };
         state.status = 'publishing';
+        state.startedAt = String(stmt.args?.[0]);
         return { rows: [], rowsAffected: 1 };
       }
-      if (sql.startsWith('SELECT status FROM comunicat_drafts')) {
-        return { rows: [{ status: state.status }], rowsAffected: 0 };
+      if (sql.startsWith('SELECT status')) {
+        if (row === null) return { rows: [], rowsAffected: 0 };
+        return {
+          rows: [{ ...row, status: state.status, publishing_started_at: state.startedAt }],
+          rowsAffected: 0,
+        };
       }
       if (sql.startsWith('SELECT * FROM comunicat_drafts')) {
         if (row === null) return { rows: [], rowsAffected: 0 };
@@ -61,7 +70,11 @@ function fakeDb(status = 'pending_approval', row: Record<string, unknown> = {}) 
         sql.startsWith('UPDATE comunicat_drafts SET status') &&
         sql.includes("'pending_approval'")
       ) {
+        if (sql.includes("AND status = 'publishing'") && state.status !== 'publishing') {
+          return { rows: [], rowsAffected: 0 };
+        }
         state.status = 'pending_approval';
+        state.startedAt = null;
         return { rows: [], rowsAffected: 1 };
       }
       return { rows: [], rowsAffected: 0 };
@@ -226,6 +239,68 @@ describe('publicación', () => {
     const { db } = fakeDb('publishing', DRAFT);
     const out = await publishDraft({ db, draftId: 'd1', github: GITHUB });
     expect(out.kind).toBe('already_publishing');
+  });
+
+  it('publishing ATASCADO (>15 min) y sin archivo en Git → se reclama y publica', async () => {
+    const now = Date.parse('2027-01-10T12:00:00Z');
+    const { db, state } = fakeDb('publishing', DRAFT, '2027-01-10T11:30:00.000Z');
+    /* 1ª respuesta: la lista que mira la reconciliación (no está el 003). */
+    const { fetchImpl } = fakeGitHub([okResponses[1]!, ...okResponses]);
+
+    const out = await publishDraft({
+      db,
+      draftId: 'd1',
+      github: { ...GITHUB, fetchImpl },
+      nowMs: now,
+    });
+    expect(out.kind).toBe('published');
+    expect(state.status).toBe('published');
+  });
+
+  it('publishing atascado pero su archivo YA está en Git → no se toca', async () => {
+    const now = Date.parse('2027-01-10T12:00:00Z');
+    const { db, state } = fakeDb('publishing', { ...DRAFT, number: 2 }, '2027-01-10T11:30:00.000Z');
+    const { fetchImpl, calls } = fakeGitHub([okResponses[1]!]);
+
+    const out = await publishDraft({
+      db,
+      draftId: 'd1',
+      github: { ...GITHUB, fetchImpl },
+      nowMs: now,
+    });
+    expect(out.kind).toBe('already_publishing');
+    expect(state.status).toBe('publishing');
+    expect(calls.filter((c) => c.init?.method === 'POST')).toHaveLength(0);
+  });
+
+  it('publishing reciente (<15 min) → no se toca ni se consulta Git', async () => {
+    const now = Date.parse('2027-01-10T12:00:00Z');
+    const { db } = fakeDb('publishing', DRAFT, '2027-01-10T11:55:00.000Z');
+    const { fetchImpl, calls } = fakeGitHub([okResponses[1]!]);
+
+    const out = await publishDraft({
+      db,
+      draftId: 'd1',
+      github: { ...GITHUB, fetchImpl },
+      nowMs: now,
+    });
+    expect(out.kind).toBe('already_publishing');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('publishing atascado y GitHub falla al listar → no se toca (ante la duda, quieto)', async () => {
+    const now = Date.parse('2027-01-10T12:00:00Z');
+    const { db, state } = fakeDb('publishing', DRAFT, '2027-01-10T11:30:00.000Z');
+    const { fetchImpl } = fakeGitHub([{ ok: false, status: 502, body: {} }]);
+
+    const out = await publishDraft({
+      db,
+      draftId: 'd1',
+      github: { ...GITHUB, fetchImpl },
+      nowMs: now,
+    });
+    expect(out.kind).toBe('already_publishing');
+    expect(state.status).toBe('publishing');
   });
 
   it('borrador inexistente → not_found, sin tocar GitHub', async () => {

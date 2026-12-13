@@ -230,7 +230,7 @@ export const es: Dict = {
       'No se ha podido verificar que eres una persona. Recarga la página y vuelve a intentarlo.',
     aboutTitle: 'Cómo funciona',
     aboutBody:
-      'Cuando esté conectado, el modelo recibirá solo el texto publicado en esta web. La clave de la API vive en el servidor y nunca llega al navegador.',
+      'El modelo recibe solo el texto publicado en esta web. La clave de la API vive en el servidor y nunca llega al navegador.',
   },
 
   contact: {

@@ -231,7 +231,7 @@ export const ca = {
       'No s’ha pogut verificar que ets una persona. Recarrega la pàgina i torna-ho a provar.',
     aboutTitle: 'Com funciona',
     aboutBody:
-      'Quan estigui connectat, el model rebrà només el text publicat en aquesta web. La clau de l’API viu al servidor i mai arriba al navegador.',
+      'El model rep només el text publicat en aquesta web. La clau de l’API viu al servidor i mai arriba al navegador.',
   },
 
   contact: {

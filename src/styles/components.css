@@ -734,6 +734,25 @@
     color: var(--ink);
     min-width: 2.2ch;
   }
+
+  /* Aviso de DATOS DE EJEMPLO. Una sola forma en toda la web (inicio,
+     calendario, comunicados). Contorno discontinuo = «no confirmado», el mismo
+     código que PENDENT (§ 7). Nunca --alert: el rojo es sólo urgencia < 48 h. */
+  .example-note {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+    border: var(--rule) dashed var(--ink-mute);
+    padding: var(--space-3) var(--space-4);
+    margin-block-start: var(--space-6);
+    max-inline-size: var(--measure-ui);
+  }
+
+  .example-note strong {
+    color: var(--ink);
+    font-weight: var(--wght-bold);
+  }
 }
 @layer utilities {
   /* =========================================================================
