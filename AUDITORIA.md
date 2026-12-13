@@ -264,3 +264,28 @@ documento sin avisar):
    no cede nunca; cede la etiqueta del menú.
 7. **La confirmación de un formulario no es texto de ayuda.** El estado de éxito
    se pinta como un dato, no a 12 px en gris.
+
+---
+
+## Dependencias: lo que `npm audit` dice y lo que importa (2026-12-13)
+
+`npm audit --omit=dev` da **8 avisos en dependencias de producción** (4 moderados,
+4 altos). Revisados uno a uno:
+
+| Aviso                                                                                 | ¿Afecta a esta web?                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`astro` — XSS inyectando el nombre de la etiqueta** (`GHSA-mh32-jxcr-mh9f`, ≤7.4.4) | **No explotable aquí.** El fallo necesita una etiqueta cuyo NOMBRE venga de datos (`<{algo}>`). En `src/` no hay ninguna: comprobado con `grep -rnE '<\s*\{[A-Za-z_]'`. Sin esa construcción no hay vector. |
+| `path-to-regexp` — regex con retroceso excesivo (alto)                                | Entra por `@astrojs/vercel` → `@vercel/routing-utils`, y sólo se usa para **generar el fichero de rutas en el build**. No ejecuta peticiones del visitante en tiempo de ejecución.                          |
+| `tar` — extracción síncrona (alto)                                                    | Herramienta del **instalador** (`npm`, `node-gyp`). No viaja al sitio publicado.                                                                                                                            |
+| `css-what` — selectores CSS (moderado)                                                | Dependencia del parser que usa Astro en el build. No procesa entrada del visitante.                                                                                                                         |
+
+**Por qué no se actualiza Astro a 7.5.1, que lo corrige:** esa versión exige
+**Node ≥ 22.23.4** y este entorno tiene 22.22.3. Al intentarlo, `astro build`
+aborta con `Node.js v22.22.3 is not supported by Astro!`. Un parche de
+seguridad que impide construir no es un parche: es una caída. Se revisará
+cuando el runtime suba de versión, y el vector real no está presente.
+
+**Lección repetida:** `npm audit` cuenta avisos, no riesgos. Antes de tocar una
+dependencia por un aviso hay que responder dos preguntas: ¿el código vulnerable
+se ejecuta con datos de fuera?, y ¿la versión que lo arregla se puede instalar?
+Aquí las respuestas son «no» y «no».

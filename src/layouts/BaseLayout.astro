@@ -74,7 +74,22 @@ const siteUrl = Astro.site ?? new URL('https://cefa.cat');
    Las rutas que llegan aquí ya empiezan por «/», así que hay que reponer el
    prefijo de subdirectorio (`base`) a mano. */
 const abs = (p: string) => new URL(`${base}${p}`, siteUrl).href;
-const ogImage = new URL(`${base}${ogImageProp ?? `/og/ccv-og-${locale}.png`}`, siteUrl).href;
+/*
+ * LA IMAGEN QUE SE DECLARA TIENE QUE EXISTIR.
+ *
+ * Antes se declaraba `/og/ccv-og-${locale}.png`: dos ficheros
+ * (`ccv-og-ca.png` y `ccv-og-es.png`) que NUNCA se generaron. El generador
+ * (`scripts/render-og.mjs`) y el verificador (`scripts/check-og.mjs`) sólo
+ * conocen `ccv-og.png`, que es el que está en `public/og/`. Resultado
+ * comprobado: las dos URLs daban 404, así que al compartir cualquier página en
+ * WhatsApp, Telegram o X la vista previa salía SIN imagen.
+ *
+ * Se usa el PNG que existe. La tarjeta es la misma para los dos idiomas: el
+ * nombre de la comisión es bilingüe en la propia imagen y duplicarla por idioma
+ * no aportaba nada. Si algún día hace falta una por idioma, hay que generarla
+ * también, no sólo declararla.
+ */
+const ogImage = new URL(`${base}${ogImageProp ?? '/og/ccv-og.png'}`, siteUrl).href;
 const metaDescription = description ?? dict.meta.description;
 // theme-color no admite var(): se lee del bloque @palette de tokens.css.
 const themeColor = tokenHex('--paper');
@@ -145,6 +160,15 @@ const themeColor = tokenHex('--paper');
     {noindex && <meta name="robots" content="noindex, nofollow" />}
 
     <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    {
+      /* ICONOS PARA GUARDAR EN LA PANTALLA DE INICIO.
+        Sólo había `favicon.svg`: al añadir la web a la pantalla de inicio de un
+        iPhone no aparecía icono (iOS no usa SVG para eso) y en Android tampoco
+        había `manifest`, así que el acceso directo salía con la letra inicial
+        del título. Los PNG son assets versionados, como la tarjeta og:image. */
+    }
+    <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} sizes="180x180" />
+    <link rel="manifest" href={`${base}/manifest.webmanifest`} />
     <link rel="sitemap" href={`${base}/sitemap.xml`} />
   </head>
   <body>

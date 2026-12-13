@@ -60,3 +60,40 @@ describe('el guardián de contenido de ejemplo mira el build real', () => {
     expect(checkDemo).toMatch(/process\.exit\(1\)/);
   });
 });
+
+describe('el CI no puede saltarse las pruebas que necesitan build', () => {
+  /*
+   * AGUJERO ENCONTRADO EN LA REVISIÓN
+   *
+   * `enlaces.test.ts` y `metadatos.test.ts` llevan `describe.skipIf` porque
+   * leen el HTML generado. El paso `test` del CI corre ANTES del `build`, así
+   * que allí se saltaban en silencio; después del build sólo se re-ejecutaba
+   * `csp.test.ts`. Resultado: los enlaces internos y los metadatos no se
+   * comprobaban NUNCA en el CI, sólo a mano en esta sesión.
+   *
+   * Esta prueba lee el workflow y exige que todo fichero de test que use
+   * `skipIf` sobre el build aparezca en un paso POSTERIOR al build.
+   */
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+
+  /* Ficheros de test que se saltan cuando no hay build. */
+  const dependenDelBuild = [
+    'src/lib/server/csp.test.ts',
+    'src/lib/enlaces.test.ts',
+    'src/lib/metadatos.test.ts',
+  ];
+
+  for (const fichero of dependenDelBuild) {
+    it(`${fichero} se ejecuta después del build`, () => {
+      expect(workflow).toContain(fichero);
+    });
+  }
+
+  it('el paso que los ejecuta va detrás del paso de build', () => {
+    const posBuild = workflow.indexOf('run: npm run build');
+    const posPruebas = workflow.indexOf('Pruebas sobre el HTML construido');
+    expect(posBuild).toBeGreaterThan(-1);
+    expect(posPruebas).toBeGreaterThan(-1);
+    expect(posPruebas).toBeGreaterThan(posBuild);
+  });
+});

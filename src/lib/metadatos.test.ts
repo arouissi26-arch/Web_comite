@@ -70,3 +70,91 @@ describe.skipIf(!hay)('metadatos del build', () => {
     });
   }
 });
+
+describe.skipIf(!hay)('la imagen para redes (og:image) existe de verdad', () => {
+  /*
+   * DEFECTO ENCONTRADO EN LA REVISIÓN
+   *
+   * `BaseLayout` declaraba `/og/ccv-og-ca.png` y `/og/ccv-og-es.png`, pero el
+   * generador (`scripts/render-og.mjs`) y el verificador
+   * (`scripts/check-og.mjs`) sólo producían `ccv-og.png`. Las dos URLs daban
+   * 404: al compartir cualquier página en WhatsApp, Telegram o X la vista
+   * previa salía sin imagen. Nadie lo vio porque nadie comprobaba que el
+   * fichero declarado existiera.
+   *
+   * Esta prueba lee el `og:image` REAL del HTML construido y exige que el
+   * fichero esté en el build.
+   */
+  const paginas = ['ca/index.html', 'es/index.html', 'ca/comunicats/2027-001/index.html'];
+
+  for (const pagina of paginas) {
+    it(`${pagina} declara una og:image que existe`, () => {
+      const html = leer(pagina);
+      const m = /<meta property="og:image" content="([^"]+)"/.exec(html);
+      expect(m).not.toBeNull();
+      const url = new URL(m![1]!);
+      const ruta = url.pathname.replace(/^\//, '');
+      expect(existsSync(`${RAIZ}/${ruta}`)).toBe(true);
+    });
+  }
+});
+
+describe('la tarjeta de redes no puede quedarse desfasada', () => {
+  /*
+   * El PNG versionado (`public/og/ccv-og.png`) se generaba antes de que la
+   * comisión cambiara de nombre y de dominio. El fichero que se compartía en
+   * WhatsApp decía «Comissió de Comunicació de Vagues» y «ccv.example.org»
+   * —un dominio de ejemplo— mientras el SVG de origen ya decía «Comissió
+   * d'Estudiants FEDAC Amílcar» y «cefa.cat».
+   *
+   * `check-og.mjs` sólo comparaba el hash de la PALETA, que no había cambiado.
+   * Ahora guarda también el hash del SVG completo (textos incluidos) y falla
+   * en el prebuild si el PNG no se regeneró. Esta prueba comprueba que ese
+   * mecanismo existe y que los metadatos están al día.
+   */
+  it('og-version.json guarda un hash del contenido, no sólo de la paleta', () => {
+    const meta = JSON.parse(readFileSync('public/og/og-version.json', 'utf8'));
+    expect(meta.svgHash).toMatch(/^[0-9a-f]{12}$/);
+  });
+
+  it('check-og.mjs compara el contenido del SVG', () => {
+    const script = readFileSync('scripts/check-og.mjs', 'utf8');
+    expect(script).toContain('svgHash');
+    expect(script).toContain('buildOgSvg');
+  });
+
+  it('el generador de la tarjeta usa el dominio real, no uno de ejemplo', () => {
+    const svg = readFileSync('scripts/lib/og-svg.mjs', 'utf8');
+    expect(svg).toContain('cefa.cat');
+    expect(svg).not.toContain('example.org');
+  });
+});
+
+describe.skipIf(!hay)('la web se puede guardar en la pantalla de inicio', () => {
+  /*
+   * HUECO ENCONTRADO EN LA REVISIÓN
+   *
+   * Sólo existía `favicon.svg`. iOS no usa SVG como icono de pantalla de
+   * inicio, así que al añadir la web a un iPhone no aparecía nada; y sin
+   * `manifest` Android tampoco tenía de dónde sacar iconos ni nombre.
+   */
+  it('declara apple-touch-icon y manifest, y los dos ficheros existen', () => {
+    const html = leer('ca/index.html');
+    const apple = /<link rel="apple-touch-icon" href="([^"]+)"/.exec(html);
+    const manifest = /<link rel="manifest" href="([^"]+)"/.exec(html);
+    expect(apple).not.toBeNull();
+    expect(manifest).not.toBeNull();
+    expect(existsSync(`${RAIZ}${apple![1]!}`)).toBe(true);
+    expect(existsSync(`${RAIZ}${manifest![1]!}`)).toBe(true);
+  });
+
+  it('el manifest declara los dos tamaños de icono y están en el build', () => {
+    const m = JSON.parse(readFileSync(`${RAIZ}/manifest.webmanifest`, 'utf8'));
+    const tam = m.icons.map((i: { sizes: string }) => i.sizes);
+    expect(tam).toContain('192x192');
+    expect(tam).toContain('512x512');
+    for (const icono of m.icons) {
+      expect(existsSync(`${RAIZ}${icono.src}`)).toBe(true);
+    }
+  });
+});

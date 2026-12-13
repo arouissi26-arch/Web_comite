@@ -1,4 +1,5 @@
 {
   "paletteHash": "f473ee58d275",
-  "generator": "scripts/render-og.mjs"
+  "generator": "scripts/render-og.mjs",
+  "svgHash": "50eb4d038992"
 }
