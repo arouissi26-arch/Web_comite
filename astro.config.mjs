@@ -3,7 +3,6 @@ import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 import { satteri } from '@astrojs/markdown-satteri';
 
-
 /**
  * Configuració d'Astro — CEFA.
  * Sortida 100% estàtica (allotjament gratuït: Cloudflare Pages / Netlify).
