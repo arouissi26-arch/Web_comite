@@ -289,3 +289,35 @@ cuando el runtime suba de versión, y el vector real no está presente.
 dependencia por un aviso hay que responder dos preguntas: ¿el código vulnerable
 se ejecuta con datos de fuera?, y ¿la versión que lo arregla se puede instalar?
 Aquí las respuestas son «no» y «no».
+
+---
+
+## El `preload` de fuentes retrasaba la primera pintura (2026-12-13)
+
+Se medía FCP alto con conexión lenta, y la causa no era el peso: eran los dos
+`<link rel="preload">` de las fuentes.
+
+Primero apareció un defecto relacionado: el `preload` apuntaba a `/fonts/…`
+—la copia de `public/`, que existe para que `render-og.mjs` lea los ficheros
+del disco— mientras el `@font-face` usaba `/_astro/…` con hash. **El navegador
+descargaba cada fuente dos veces**: 4 peticiones y 84 KB de más.
+
+Al corregir eso y medir de nuevo, quedó el problema de fondo. Con 3G emulado
+(400 kbps, 400 ms de latencia), tres medidas por variante, sirviendo los dos
+ficheros desde disco y sin intercepción:
+
+|                   | FCP mediana  |
+| ----------------- | ------------ |
+| **Con** `preload` | **6.168 ms** |
+| **Sin** `preload` | **4.474 ms** |
+
+El `preload` adelantaba la descarga pero el navegador **retenía la primera
+pintura** esperándola. Y no hacía falta: `font-display: swap` ya pinta con la
+fuente de reserva —medida con `size-adjust` y métricas verticales igualadas para
+que el cambio no se note—.
+
+**Lección:** un `preload` no es gratis. Hay que medirlo en la conexión del
+usuario, no en fibra. Y ojo con el banco de pruebas: medir interceptando la
+petición con `p.route` dio 68 ms falsos, porque la intercepción se salta la
+latencia emulada. La cifra válida salió comparando dos ficheros servidos de
+verdad desde disco.
