@@ -225,6 +225,126 @@ export function completarDias(dias: readonly SerieDia[], cuantos = 14): SerieDia
   return salida;
 }
 
+/* ── Visitas ─────────────────────────────────────────────────────────────── */
+
+export interface DatosVisitas {
+  /** Visitas por día (últimos 30), con ceros en los días sin datos. */
+  readonly dias: ReadonlyArray<{ dia: string; visitas: number; unicos: number }>;
+  readonly hoy: number;
+  readonly sieteDias: number;
+  readonly treintaDias: number;
+  /** Suma de los únicos de cada día: NO son personas distintas (ver nota). */
+  readonly unicosHoy: number;
+  readonly paginas: ReadonlyArray<{ page: string; visitas: number; unicos: number }>;
+  readonly porIdioma: ReadonlyArray<{ lang: string; total: number }>;
+  readonly eventos: ReadonlyArray<{ kind: string; total: number }>;
+  readonly primerDia: string | null;
+  readonly ultimoDia: string | null;
+  readonly error: string | null;
+}
+
+/**
+ * Todo lo del panel de visitas.
+ *
+ * PRIVACIDAD: solo agregados. `visitor_hash` se usa para CONTAR distintos
+ * dentro de un día; no se devuelve ni se muestra, y de un día a otro es otro
+ * valor (el HMAC lleva la fecha), así que no permite seguir a nadie.
+ */
+export async function cargarVisitas(db: Db): Promise<DatosVisitas> {
+  const vacio: DatosVisitas = {
+    dias: [],
+    hoy: 0,
+    sieteDias: 0,
+    treintaDias: 0,
+    unicosHoy: 0,
+    paginas: [],
+    porIdioma: [],
+    eventos: [],
+    primerDia: null,
+    ultimoDia: null,
+    error: null,
+  };
+  try {
+    const desde = "date('now', '-29 days')";
+    const [porDia, paginas, idiomas, eventos, meta] = await Promise.all([
+      db.execute({
+        sql: `SELECT day_date AS dia, SUM(count) AS visitas, COUNT(DISTINCT visitor_hash) AS unicos
+                FROM page_views WHERE kind = 'view' AND day_date >= ${desde}
+               GROUP BY day_date ORDER BY day_date`,
+        args: [],
+      }),
+      db.execute({
+        sql: `SELECT page, SUM(count) AS visitas, COUNT(DISTINCT visitor_hash) AS unicos
+                FROM page_views WHERE kind = 'view' AND day_date >= ${desde}
+               GROUP BY page ORDER BY visitas DESC, page LIMIT 10`,
+        args: [],
+      }),
+      db.execute({
+        sql: `SELECT substr(page, 2, 2) AS lang, SUM(count) AS n
+                FROM page_views WHERE kind = 'view' AND day_date >= ${desde}
+               GROUP BY lang`,
+        args: [],
+      }),
+      db.execute({
+        sql: `SELECT kind, SUM(count) AS n FROM page_views
+               WHERE kind <> 'view' AND day_date >= ${desde} GROUP BY kind`,
+        args: [],
+      }),
+      db.execute({
+        sql: 'SELECT MIN(day_date) AS primero, MAX(day_date) AS ultimo FROM page_views',
+        args: [],
+      }),
+    ]);
+
+    const mapa = new Map(
+      (porDia.rows as Array<Record<string, unknown>>).map((r) => [
+        String(r['dia']),
+        { visitas: Number(r['visitas'] ?? 0), unicos: Number(r['unicos'] ?? 0) },
+      ]),
+    );
+    const dias: Array<{ dia: string; visitas: number; unicos: number }> = [];
+    const hoyUtc = new Date();
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(hoyUtc);
+      d.setUTCDate(d.getUTCDate() - i);
+      const clave = d.toISOString().slice(0, 10);
+      dias.push({ dia: clave, ...(mapa.get(clave) ?? { visitas: 0, unicos: 0 }) });
+    }
+    const suma = (lista: typeof dias): number => lista.reduce((t, d) => t + d.visitas, 0);
+    const ultimoDelDia = dias[dias.length - 1];
+
+    return {
+      dias,
+      hoy: ultimoDelDia?.visitas ?? 0,
+      unicosHoy: ultimoDelDia?.unicos ?? 0,
+      sieteDias: suma(dias.slice(-7)),
+      treintaDias: suma(dias),
+      paginas: (paginas.rows as Array<Record<string, unknown>>).map((r) => ({
+        page: String(r['page']),
+        visitas: Number(r['visitas'] ?? 0),
+        unicos: Number(r['unicos'] ?? 0),
+      })),
+      porIdioma: (idiomas.rows as Array<Record<string, unknown>>).map((r) => ({
+        lang: String(r['lang']),
+        total: Number(r['n'] ?? 0),
+      })),
+      eventos: (eventos.rows as Array<Record<string, unknown>>).map((r) => ({
+        kind: String(r['kind']),
+        total: Number(r['n'] ?? 0),
+      })),
+      primerDia: meta.rows[0]?.['primero'] ? String(meta.rows[0]['primero']) : null,
+      ultimoDia: meta.rows[0]?.['ultimo'] ? String(meta.rows[0]['ultimo']) : null,
+      error: null,
+    };
+  } catch {
+    return {
+      ...vacio,
+      error:
+        'No s’han pogut llegir les visites. Si és una base nova, aplica les migracions des de «Migracions».',
+    };
+  }
+}
+
 /**
  * Todo lo del panel de suscriptores.
  *
@@ -353,6 +473,12 @@ export const SECCIONES_PANEL: readonly SeccionPanel[] = [
     label: 'Subscriptors',
     ruta: '/ca/admin/subscriptors/',
     resumen: 'Quantes persones volen rebre el que publiquem, amb gràfiques.',
+  },
+  {
+    id: 'visits',
+    label: 'Visites',
+    ruta: '/ca/admin/visites/',
+    resumen: 'Quanta gent entra a la web, sense cookies, i si es compleix la privacitat.',
   },
   {
     id: 'chat',

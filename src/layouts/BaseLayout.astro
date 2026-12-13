@@ -175,8 +175,34 @@ const themeColor = tokenHex('--paper');
     <link rel="manifest" href={`${base}/manifest.webmanifest`} />
     <link rel="sitemap" href={`${base}/sitemap.xml`} />
   </head>
-  <body>
+  <body data-track={noindex ? undefined : `${base}/api/track`}>
     <a class="skip-link" href="#contingut">{dict.a11y.skipToContent}</a>
     <slot />
+    {
+      /* CONTADOR DE VISITAS, SIN COOKIES.
+        Una sola baliza al cargar. No se lanza si la persona envía «No me
+        rastrees» (DNT) o Global Privacy Control, ni en el panel, ni en páginas
+        noindex (sin `data-track`). No guarda nada en el dispositivo. Lo que
+        llega al servidor se explica en /api/track y en la política de
+        privacidad. */
+    }
+    <script>
+      const url = document.body.dataset['track'];
+      const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+      const noRastrear = nav.doNotTrack === '1' || nav.globalPrivacyControl === true;
+      const ruta = location.pathname.toLowerCase();
+      if (
+        url &&
+        !noRastrear &&
+        typeof nav.sendBeacon === 'function' &&
+        /^\/(ca|es)\//.test(ruta) &&
+        !/\/admin(\/|$)/.test(ruta)
+      ) {
+        nav.sendBeacon(
+          url,
+          new Blob([JSON.stringify({ page: ruta, kind: 'view' })], { type: 'application/json' }),
+        );
+      }
+    </script>
   </body>
 </html>

@@ -1,0 +1,247 @@
+---
+/**
+ * SeccionVisites.astro — cuánta gente entra en la web, y si el contador es
+ * respetuoso con la privacidad.
+ *
+ * Los datos llegan calculados (`cargarVisitas`, `comprobarPrivacidadVisitas`).
+ * Aquí solo se dibujan. No hay ni una IP ni un identificador: solo agregados.
+ *
+ * HONESTIDAD DE LAS CIFRAS
+ *   · «Visites» = cargas de página con el comptador actiu. No cuenta a quien
+ *     envía «No em rastregis» (DNT/GPC) ni a los robots conocidos, así que es
+ *     una cota INFERIOR de la gente real.
+ *   · «Visitants únics» solo vale DENTRO de un día: de un día a otro el
+ *     identificador cambia a propósito. Sumar días no da personas distintas.
+ *
+ * LO LEGAL: la lista de comprobaciones dice lo que se verifica ahora; lo que
+ * es una decisión de diseño se dice aparte. Nada de esto es un certificado.
+ */
+import type { DatosVisitas } from './panel-datos';
+import type { Comprobacion } from '../../lib/server/analitica';
+import { RETENCION_DIAS } from '../../lib/server/analitica';
+
+interface Props {
+  readonly datos: DatosVisitas;
+  readonly comprobaciones: readonly Comprobacion[];
+}
+const { datos, comprobaciones } = Astro.props;
+
+const ultimos14 = datos.dias.slice(-14);
+const maxDia = Math.max(1, ...ultimos14.map((d) => d.visitas));
+const diaCorto = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const totalIdioma = datos.porIdioma.reduce((t, l) => t + l.total, 0);
+const maxPagina = Math.max(1, ...datos.paginas.map((p) => p.visitas));
+const sinDatos = datos.treintaDias === 0;
+const hayProblema = comprobaciones.some((c) => c.estado === 'ko');
+const etiquetaEvento: Record<string, string> = {
+  pdf: 'Descàrregues de PDF',
+  outbound: 'Clics a enllaços externs',
+};
+---
+
+<p class="adm-lead">
+  Quantes vegades s’han carregat les pàgines públiques. El comptador no fa servir cookies, no desa
+  cap IP i no identifica ningú: només suma.
+</p>
+
+{datos.error ? <p class="adm-warn">{datos.error}</p> : null}
+
+<div class="adm-kpis">
+  <div class="adm-kpi">
+    <p class="adm-kpi__label">Avui</p>
+    <p class="adm-kpi__n u-tabular">{datos.hoy}</p>
+    <p class="adm-kpi__foot">visites · {datos.unicosHoy} visitants únics avui</p>
+  </div>
+  <div class="adm-kpi">
+    <p class="adm-kpi__label">Últims 7 dies</p>
+    <p class="adm-kpi__n u-tabular">{datos.sieteDias}</p>
+    <p class="adm-kpi__foot">visites</p>
+  </div>
+  <div class="adm-kpi">
+    <p class="adm-kpi__label">Últims 30 dies</p>
+    <p class="adm-kpi__n u-tabular">{datos.treintaDias}</p>
+    <p class="adm-kpi__foot">visites</p>
+  </div>
+</div>
+
+{
+  sinDatos ? (
+    <p class="adm-note">
+      Encara no hi ha cap visita comptada en els últims 30 dies. Les xifres apareixeran aquí quan
+      algú carregui una pàgina pública. Mira les comprovacions de sota si la web ja és pública i
+      continua a zero.
+    </p>
+  ) : (
+    <div class="adm-sub-grid">
+      <div class="adm-card">
+        <h3 class="adm-card__title">Visites per dia · últims 14 dies</h3>
+        <p class="adm-card__lead">
+          Cada columna és un dia. Un dia sense columna no va tenir visites.
+        </p>
+        <div
+          class="adm-chart"
+          role="img"
+          aria-label={`Visites per dia en els últims 14 dies: ${ultimos14.map((d) => `${diaCorto(d.dia)}: ${d.visitas}`).join(', ')}`}
+        >
+          {ultimos14.map((d) => (
+            <div class="adm-chart__col">
+              <span class="adm-chart__val u-tabular">{d.visitas > 0 ? d.visitas : ''}</span>
+              <span
+                class="adm-chart__bar"
+                style={`--h: ${Math.max(d.visitas === 0 ? 2 : 8, (d.visitas / maxDia) * 100)}%`}
+                title={`${d.dia}: ${d.visitas} visites, ${d.unicos} visitants únics`}
+              />
+              <span class="adm-chart__day">{diaCorto(d.dia)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <h3 class="adm-card__title">Per idioma</h3>
+        <p class="adm-card__lead">Segons la pàgina carregada, últims 30 dies.</p>
+        <ul class="adm-bars">
+          {datos.porIdioma
+            .toSorted((a, b) => b.total - a.total)
+            .map((l) => {
+              const pct = totalIdioma === 0 ? 0 : Math.round((l.total / totalIdioma) * 100);
+              return (
+                <li class="adm-bar">
+                  <span class="adm-bar__lang">{l.lang === 'ca' ? 'Català' : 'Castellà'}</span>
+                  <span class="adm-bar__track">
+                    <span class="adm-bar__fill" style={`--pct: ${pct}%`} />
+                  </span>
+                  <span class="adm-bar__n u-tabular">
+                    {l.total} <span class="adm-bar__pct">({pct}%)</span>
+                  </span>
+                </li>
+              );
+            })}
+        </ul>
+        {datos.eventos.length > 0 ? (
+          <ul class="adm-bars">
+            {datos.eventos.map((e) => (
+              <li class="adm-bar">
+                <span class="adm-bar__lang">{etiquetaEvento[e.kind] ?? e.kind}</span>
+                <span class="adm-bar__n u-tabular">{e.total}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+{
+  datos.paginas.length > 0 ? (
+    <div class="adm-card">
+      <h3 class="adm-card__title">Pàgines més vistes · últims 30 dies</h3>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <caption>
+            Les 10 primeres. «Únics» compta persones diferents dins de cada dia i després ho suma.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Pàgina</th>
+              <th scope="col">Visites</th>
+              <th scope="col">Únics</th>
+              <th scope="col">Pes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {datos.paginas.map((p) => (
+              <tr>
+                <td>{p.page}</td>
+                <td class="adm-num">{p.visitas}</td>
+                <td class="adm-num">{p.unicos}</td>
+                <td>
+                  <span class="adm-bar__track">
+                    <span
+                      class="adm-bar__fill"
+                      style={`--pct: ${Math.round((p.visitas / maxPagina) * 100)}%`}
+                    />
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  ) : null
+}
+
+<div class="adm-card">
+  <h3 class="adm-card__title">Privacitat: què es comprova ara mateix</h3>
+  <p class="adm-card__lead">
+    Són comprovacions fetes en aquest moment sobre la configuració i les dades reals.
+  </p>
+  {
+    hayProblema ? (
+      <p class="adm-warn">Hi ha almenys una comprovació en vermell: el comptador no està bé.</p>
+    ) : null
+  }
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th scope="col">Estat</th>
+          <th scope="col">Comprovació</th>
+          <th scope="col">Detall</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          comprobaciones.map((c) => (
+            <tr>
+              <td>
+                <span
+                  class:list={['adm-pill', c.estado === 'ok' ? 'adm-pill--ok' : 'adm-pill--wait']}
+                >
+                  {c.estado === 'ok' ? 'Correcte' : c.estado === 'aviso' ? 'Avís' : 'Error'}
+                </span>
+              </td>
+              <td>{c.titulo}</td>
+              <td>{c.detalle}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="adm-card">
+  <h3 class="adm-card__title">Privacitat: què fa el comptador per disseny</h3>
+  <p class="adm-card__lead">
+    Això no es pot «comprovar» des d’aquí: és com està escrit el codi. S’explica perquè sàpigues què
+    pots afirmar a la política de privacitat.
+  </p>
+  <ul class="adm-note">
+    <li>No fixa cap cookie i no escriu res al dispositiu (ni localStorage).</li>
+    <li>
+      No desa la IP: desa un HMAC de (dia + IP) amb clau secreta. L’identificador canvia cada dia,
+      així que no permet seguir ningú d’un dia a un altre.
+    </li>
+    <li>No desa l’user-agent; els robots coneguts es descarten sense registrar-los.</li>
+    <li>
+      No compta qui té activat «No em rastregis» (DNT) o Global Privacy Control: el navegador ni
+      envia la visita.
+    </li>
+    <li>No s’inclou el panel d’administració ni cap pàgina que no sigui /ca/ o /es/.</li>
+    <li>
+      Es conserva com a màxim {RETENCION_DIAS} dies; passat el termini s’esborra sol.
+    </li>
+    <li>No es cedeix a tercers: les dades viuen a la mateixa base de dades de la web.</li>
+  </ul>
+  <p class="adm-card__foot">
+    <strong>Això no és un certificat legal.</strong> El criteri habitual és que comptar visites sense
+    cookies, de forma agregada i amb opció d’oposició no exigeix un bàner de consentiment, i que n’hi
+    ha prou amb informar-ne a la política (base: interès legítim, RGPD art. 6.1.f). Però ho pot interpretar
+    de manera més estricta l’autoritat competent (AEPD / APDCAT), i la web té menors d’edat entre el seu
+    públic. La política de privacitat segueix marcada com a esborrany «pendent de revisió jurídica»: convé
+    que una persona especialista la revisi abans de donar-la per bona.
+  </p>
+</div>
