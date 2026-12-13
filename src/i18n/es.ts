@@ -342,6 +342,8 @@ export const es: Dict = {
     rights: 'Tus derechos',
     rightsBody:
       'Puedes pedir acceso, rectificación o supresión de tus datos escribiendo al correo de la comisión.',
+    rightsBodyNoEmail:
+      'Puedes pedir acceso, rectificación o supresión de tus datos por el formulario de contacto. El correo de la comisión todavía no está configurado; mientras no lo esté, ese formulario es la vía disponible.',
   },
 
   footer: {

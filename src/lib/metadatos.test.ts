@@ -158,3 +158,33 @@ describe.skipIf(!hay)('la web se puede guardar en la pantalla de inicio', () => 
     }
   });
 });
+
+describe.skipIf(!hay)('la política de privacidad no pide algo imposible', () => {
+  /*
+   * DEFECTO ENCONTRADO EN LA REVISIÓN
+   *
+   * La sección «Els teus drets» decía «escrivint al correu de la comissió»,
+   * pero el correo no está configurado (`CONTACT_EMAIL` vacío, y la propia
+   * página lo admite en otro párrafo) y no había ningún enlace. Un derecho que
+   * la página no permite ejercer.
+   *
+   * Ahora, si no hay correo, el texto remite al formulario Y lo enlaza. Si
+   * alguien configura el correo, vuelve la variante que lo menciona.
+   */
+  const html = leer('ca/privacitat/index.html');
+
+  it('mientras no haya correo, remite al formulario y lo enlaza', () => {
+    const texto = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const hayCorreo = /Correu de la comissió\s*<|mailto:/.test(html);
+    if (!hayCorreo) {
+      expect(texto).toMatch(/formulari de contacte/);
+      expect(html).toContain('/ca/contacte/');
+    }
+  });
+
+  it('«Pendent de revisió jurídica» no sale duplicado', () => {
+    /* Salía en la línea de metadatos y otra vez como etiqueta del recuadro. */
+    const veces = (html.match(/Pendent de revisió jurídica/g) || []).length;
+    expect(veces).toBe(1);
+  });
+});
