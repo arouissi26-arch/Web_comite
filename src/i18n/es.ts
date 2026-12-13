@@ -333,10 +333,10 @@ export const es: Dict = {
     changelogEmpty: 'Todavía no hay cambios registrados.',
     scope: 'Alcance',
     scopeBody:
-      'Este sitio solo recoge datos si los envías tú mismo (formulario o suscripción). No hay analítica, ni cookies de seguimiento, ni píxeles publicitarios.',
+      'Este sitio recoge datos si los envías tú mismo (formulario o suscripción) y cuenta visitas de forma agregada y sin cookies. No hay cookies de seguimiento ni píxeles publicitarios.',
     /* Descripción para buscadores, distinta del texto de la página. Ver ca.ts. */
     privacyDescription:
-      'Qué datos recoge este sitio, para qué sirven, cuánto tiempo se guardan y cómo pedir su supresión. Sin analítica ni cookies de seguimiento.',
+      'Qué datos recoge este sitio, para qué sirven, cuánto tiempo se guardan y cómo pedir su supresión. Contamos visitas sin cookies y sin guardar la IP.',
     legalDescription:
       'Titular del sitio, condiciones de uso y límites de la información publicada. La CEFA no es la organización convocante de las huelgas.',
     rights: 'Tus derechos',

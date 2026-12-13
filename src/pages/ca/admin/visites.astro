@@ -1,0 +1,58 @@
+---
+/**
+ * /ca/admin/visites/ — «Visites».
+ *
+ * Quanta gent entra a la web, sense cookies, i què es comprova de privacitat.
+ * Només agregats: no hi ha cap IP ni identificador. Si no hi ha base o la
+ * taula no està migrada, `cargarVisitas` retorna `error` en clar i la pàgina
+ * ho diu en lloc de trencar-se.
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionVisites from '../../../components/admin/SeccionVisites.astro';
+import {
+  cargarPanel,
+  cargarVisitas,
+  guardiaDeAcceso,
+  type DatosVisitas,
+} from '../../../components/admin/panel-datos';
+import { comprobarPrivacidadVisitas } from '../../../lib/server/analitica';
+import { CONTACT_EMAIL } from '../../../lib/site';
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+const visitas: DatosVisitas = datos.estadoDb.ok
+  ? await cargarVisitas(datos.estadoDb.db)
+  : {
+      dias: [],
+      hoy: 0,
+      sieteDias: 0,
+      treintaDias: 0,
+      unicosHoy: 0,
+      paginas: [],
+      porIdioma: [],
+      eventos: [],
+      primerDia: null,
+      ultimoDia: null,
+      error: 'No hi ha connexió amb la base de dades.',
+    };
+
+const comprobaciones = comprobarPrivacidadVisitas({
+  pepper: process.env['RATE_LIMIT_PEPPER'],
+  correoContacto: CONTACT_EMAIL || null,
+  primerDia: visitas.primerDia,
+  ultimoDia: visitas.ultimoDia,
+  hoy: new Date().toISOString().slice(0, 10),
+});
+
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+---
+
+<PanelPagina activa="visits" titulo="Visites" quien={quien}>
+  <SeccionVisites datos={visitas} comprobaciones={comprobaciones} />
+</PanelPagina>

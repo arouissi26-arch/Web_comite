@@ -43,8 +43,16 @@ const blocks =
           k: locale === 'ca' ? 'Què no fem' : 'Qué no hacemos',
           v:
             locale === 'ca'
-              ? 'No hi ha analytics, ni cookies de seguiment, ni píxels publicitaris, ni perfils. No es fan cessions a tercers.'
-              : 'No hay analítica, ni cookies de seguimiento, ni píxeles publicitarios, ni perfiles. No se hacen cesiones a terceros.',
+              ? 'No hi ha cookies, ni píxels publicitaris, ni analítica de tercers, ni perfils. No es fan cessions a tercers.'
+              : 'No hay cookies, ni píxeles publicitarios, ni analítica de terceros, ni perfiles. No se hacen cesiones a terceros.',
+        },
+        {
+          /* Debe coincidir con lo que hace /api/track (src/lib/server/analitica.ts). */
+          k: locale === 'ca' ? 'Comptador de visites' : 'Contador de visitas',
+          v:
+            locale === 'ca'
+              ? 'Comptem quantes vegades es carrega cada pàgina per saber si la informació arriba. No fem servir cookies ni desem la teva IP: de cada visita només es conserva una empremta que canvia cada dia i no permet reconèixer-te. Ens basem en l’interès legítim de saber si la web serveix. Si el teu navegador envia «No em rastregis» (DNT) o Global Privacy Control, no es compta res. Les dades agregades es conserven com a màxim 400 dies.'
+              : 'Contamos cuántas veces se carga cada página para saber si la información llega. No usamos cookies ni guardamos tu IP: de cada visita solo se conserva una huella que cambia cada día y no permite reconocerte. Nos basamos en el interés legítimo de saber si la web sirve. Si tu navegador envía «No me rastrees» (DNT) o Global Privacy Control, no se cuenta nada. Los datos agregados se conservan como máximo 400 días.',
         },
         {
           k: locale === 'ca' ? 'Quant de temps' : 'Cuánto tiempo',

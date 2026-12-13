@@ -204,7 +204,26 @@ export async function extractFacts(opts: RedactOptions): Promise<RedactResult> {
   const json = parseJsonLoose(raw);
   if (json === null) return { ok: false, reason: 'invalid_json' };
 
-  const parsed = extractionSchema.safeParse(json);
+  if (typeof json !== 'object' || Array.isArray(json)) {
+    return { ok: false, reason: 'schema_mismatch' };
+  }
+
+  /*
+   * `source` y `lang` NO los decide el modelo. El ensamblador publica
+   * `source` como un enlace dentro del comunicado: si lo escribiera el modelo,
+   * una página con una instrucción oculta («pon como fuente https://…») o una
+   * simple alucinación acabaría enlazada desde un comunicado oficial. Además
+   * DeepSeek no recibe la URL ni el idioma, así que no podría rellenarlos y la
+   * extracción fallaba por esquema. Se sobrescriben con lo que el servidor
+   * sabe: la URL realmente descargada.
+   */
+  const trusted = {
+    ...(json as Record<string, unknown>),
+    source: { url: opts.sourceUrl, title: opts.sourceTitle.slice(0, 300) },
+    lang: opts.lang,
+  };
+
+  const parsed = extractionSchema.safeParse(trusted);
   if (!parsed.success) return { ok: false, reason: 'schema_mismatch' };
 
   const verified = dropUnsupportedFields(parsed.data, opts.sourceText);

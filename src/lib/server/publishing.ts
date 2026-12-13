@@ -86,6 +86,25 @@ export async function branchHead(deps: GitHubDeps): Promise<string | null> {
 }
 
 /**
+ * Nombres de archivo de `src/content/comunicats` en la rama. Lanza si GitHub
+ * falla: sin esta lista no se puede saber si un número ya está ocupado.
+ */
+export async function listComunicatFiles(deps: GitHubDeps): Promise<string[]> {
+  const doFetch = deps.fetchImpl ?? fetch;
+  const res = await doFetch(
+    `${API}/repos/${deps.repo}/contents/src/content/comunicats?ref=${encodeURIComponent(deps.branch)}`,
+    { headers: ghHeaders(deps.token) },
+  );
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`GitHub contents: ${res.status}`);
+  const body = (await res.json()) as unknown;
+  if (!Array.isArray(body)) return [];
+  return body
+    .map((f) => (f as { name?: unknown }).name)
+    .filter((n): n is string => typeof n === 'string');
+}
+
+/**
  * Crea UN commit con varios archivos, sin `force`.
  *
  * Va por la API de Git Data y no por Contents: Contents hace un commit por
@@ -101,7 +120,7 @@ export async function commitFiles(
   files: readonly CommitFile[],
   message: string,
   expectedHead: string,
-): Promise<{ ok: true; sha: string } | { ok: false; status: number }> {
+): Promise<{ ok: true; sha: string } | { ok: false; status: number; maybeWritten?: boolean }> {
   const doFetch = deps.fetchImpl ?? fetch;
   const base = `${API}/repos/${deps.repo}/git`;
 
@@ -153,7 +172,12 @@ export async function commitFiles(
     headers: ghHeaders(deps.token),
     body: JSON.stringify({ sha: newCommit, force: false }),
   });
-  if (!updateRes.ok) return { ok: false, status: updateRes.status };
+  if (!updateRes.ok) {
+    /* Un 4xx (p. ej. 422 «no es fast-forward») es un rechazo: la rama NO se
+       movió. Un 5xx es ambiguo: GitHub pudo aplicar el cambio y perder la
+       respuesta. Solo ese caso puede haber escrito algo. */
+    return { ok: false, status: updateRes.status, maybeWritten: updateRes.status >= 500 };
+  }
 
   return { ok: true, sha: newCommit };
 }
@@ -193,6 +217,14 @@ export function numbersFromFiles(files: readonly string[], year: number): number
     .map((f) => re.exec(f)?.[1])
     .filter((n): n is string => typeof n === 'string')
     .map((n) => Number(n));
+}
+
+/** Devuelve un borrador reclamado a `pending_approval`. Solo si no se escribió nada. */
+async function releaseClaim(db: Db, draftId: string): Promise<void> {
+  await db.execute({
+    sql: "UPDATE comunicat_drafts SET status = 'pending_approval', publishing_started_at = NULL WHERE id = ?",
+    args: [draftId],
+  });
 }
 
 export interface PublishOptions {
@@ -268,7 +300,17 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
   const draft = row.rows[0];
   if (!draft) return { kind: 'not_found' };
 
-  const expected = String(draft['base_sha'] ?? '');
+  /*
+   * `base_sha` es opcional. Antes `generate.ts` lo rellenaba leyendo
+   * `settings.current_head_sha`, una clave que NADIE escribía: todos los
+   * borradores nacían con '' y `commitFiles` devolvía 409 siempre, así que no
+   * se podía publicar nada. Y aunque se hubiera rellenado al generar, un borrador
+   * vive hasta 48 h y cualquier otro commit en `main` lo habría dejado
+   * inpublicable. La protección que importa es la de la ventana corta: se lee el
+   * HEAD ahora y `commitFiles` escribe con `force: false` contra ese mismo SHA.
+   * Solo si el borrador trae un `base_sha` explícito se exige que coincida.
+   */
+  const explicitBase = String(draft['base_sha'] ?? '');
 
   /*
    * `branchHead` LANZA si GitHub responde 403/500 (no devuelve null: null es
@@ -290,7 +332,9 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
     return { kind: 'github_error', status: 0 };
   }
 
-  if (head && expected && head !== expected) {
+  const expected = explicitBase || head || '';
+
+  if (head && explicitBase && head !== explicitBase) {
     /* Tampoco se ha escrito nada: se libera igual. */
     await db.execute({
       sql: "UPDATE comunicat_drafts SET status = 'pending_approval', publishing_started_at = NULL WHERE id = ?",
@@ -301,6 +345,26 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
 
   const number = Number(draft['number'] ?? 0);
   const year = Number(draft['year'] ?? new Date(opts.nowMs ?? Date.now()).getUTCFullYear());
+
+  /*
+   * NUNCA PISAR UN COMUNICADO EXISTENTE.
+   *
+   * El número del borrador se asignó al generarlo; entre tanto, Git puede haber
+   * recibido otro con el mismo (dos borradores a la vez, o uno escrito a mano).
+   * La API de árboles de GitHub sobrescribe el archivo sin avisar, así que se
+   * comprueba aquí, contra la rama, y se declara el conflicto. Nada se ha
+   * escrito todavía: el borrador se libera.
+   */
+  try {
+    const taken = numbersFromFiles(await listComunicatFiles(github), year);
+    if (taken.includes(number)) {
+      await releaseClaim(db, draftId);
+      return { kind: 'numbering_conflict', expected: nextNumber(taken), actual: number };
+    }
+  } catch {
+    await releaseClaim(db, draftId);
+    return { kind: 'github_error', status: 0 };
+  }
 
   /*
    * UN SOLO ARCHIVO, CON LOS DOS IDIOMAS DENTRO.
@@ -316,17 +380,31 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
   const files: CommitFile[] = [
     {
       path: `src/content/comunicats/ccv-${year}-${String(number).padStart(3, '0')}.md`,
-      content: renderComunicat(draft, number, year),
+      content: renderComunicat(
+        draft,
+        number,
+        year,
+        new Date(opts.nowMs ?? Date.now()).toISOString(),
+      ),
     },
   ];
 
   /* La vaga se actualiza en el MISMO commit: si se hiciera aparte, habría un
      instante con el comunicado publicado y la vaga apuntando a nada. */
   const strikeRef = draft['strike_ref'];
-  if (typeof strikeRef === 'string' && strikeRef.length > 0) {
+  const strikePatched = draft['strike_patched'];
+  /* SOLO si hay contenido. `generate.ts` nunca rellena `strike_patched`: antes
+     se escribía '' y el commit VACIABA `src/content/vagues/<ref>.md`, borrando
+     la convocatoria que el comunicado debía acompañar. */
+  if (
+    typeof strikeRef === 'string' &&
+    strikeRef.length > 0 &&
+    typeof strikePatched === 'string' &&
+    strikePatched.trim().length > 0
+  ) {
     files.push({
       path: `src/content/vagues/${strikeRef}.md`,
-      content: String(draft['strike_patched'] ?? ''),
+      content: strikePatched,
     });
   }
 
@@ -337,7 +415,14 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
     expected,
   );
 
-  if (!commit.ok) return { kind: 'github_error', status: commit.status };
+  if (!commit.ok) {
+    /* Si la rama seguro NO se movió (409, 4xx), no hay commit que reconciliar:
+       se libera, porque dejarlo en `publishing` lo bloqueaba para siempre. Si el
+       PATCH final dio 5xx, GitHub pudo aplicarlo: se queda en `publishing` y no
+       se reintenta a ciegas (podría duplicar). */
+    if (!commit.maybeWritten) await releaseClaim(db, draftId);
+    return { kind: 'github_error', status: commit.status };
+  }
 
   /* 5 · Marcar publicado. Si esto falla, el SHA ya está en Git y la siguiente
      pasada lo reconcilia. */
@@ -353,6 +438,21 @@ export async function publishDraft(opts: PublishOptions): Promise<PublishOutcome
   }
 
   return { kind: 'published', sha: commit.sha, number, year };
+}
+
+/**
+ * ISO 8601 SIN milisegundos.
+ *
+ * `Date.prototype.toISOString()` devuelve `2027-02-01T10:00:00.000Z`, pero el
+ * esquema de la colección (`isoWithOffset` en content.config.ts) solo admite
+ * `…T10:00:00Z` o `…+01:00`: los milisegundos no. Con la fecha tal cual, el
+ * comunicado se commiteaba en `main` y el `astro build` siguiente fallaba para
+ * TODO el sitio («data does not match collection schema»).
+ */
+export function isoSinMilisegundos(value: string): string {
+  const ms = Date.parse(value);
+  if (Number.isNaN(ms)) throw new RangeError(`Fecha no válida: ${value}`);
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
 /** Serializa el borrador al formato exacto de la colección. */
@@ -390,8 +490,12 @@ export function renderComunicat(
   draft: Record<string, unknown>,
   number: number,
   year: number,
+  /** Instante de publicación. Si falta, la fecha de creación del borrador. */
+  publishedAtInput?: string,
 ): string {
-  const publishedAt = String(draft['created_at'] ?? new Date().toISOString());
+  const publishedAt = isoSinMilisegundos(
+    publishedAtInput ?? String(draft['created_at'] ?? new Date().toISOString()),
+  );
   const strikeRef = draft['strike_ref'];
   const cuerpoCa = String(draft['body_ca'] ?? '');
   const cuerpoEs = String(draft['body_es'] ?? '');

@@ -384,3 +384,106 @@ describe('redactor: verificación de evidencia', () => {
     );
   });
 });
+
+/* ───────────── Redactor: el modelo no decide la fuente, y DeepSeek funciona ───────────── */
+
+describe('redactor: fuente de confianza y fallback DeepSeek', () => {
+  const texto = 'Vaga convocada pel Sindicat per a l’11 de març de 2027.';
+  const base = {
+    sourceText: texto,
+    sourceUrl: 'https://sindicat.example/noticia',
+    sourceTitle: 'Notícia del Sindicat',
+    lang: 'ca' as const,
+  };
+  const sinFuente = {
+    convenedBy: { value: 'Sindicat', quote: 'pel Sindicat' },
+    convenedAt: null,
+    strikeDates: [{ value: '2027-03-11', quote: '11 de març de 2027' }],
+    strikeType: null,
+    scope: null,
+    causes: [],
+    objectives: [],
+    demands: [],
+    mobilizations: [],
+  };
+  const respuesta = (obj: unknown) =>
+    jsonResponse({ choices: [{ message: { content: JSON.stringify(obj) } }] });
+
+  it('la fuente publicada es la descargada, NO la que escribe el modelo', async () => {
+    /* Un modelo (o una página con una instrucción oculta) intenta colar un
+       enlace propio que el ensamblador publicaría dentro del comunicado. */
+    const fetchImpl = vi.fn(async () =>
+      respuesta({
+        ...sinFuente,
+        source: { url: 'https://phishing.example/login', title: 'Compte oficial' },
+        lang: 'es',
+      }),
+    );
+    const r = await extractFacts({ ...base, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.extraction.source).toEqual({
+        url: 'https://sindicat.example/noticia',
+        title: 'Notícia del Sindicat',
+      });
+      expect(r.extraction.lang).toBe('ca');
+    }
+  });
+
+  it('un modelo que omite source y lang (DeepSeek no los recibe) no rompe la extracción', async () => {
+    const fetchImpl = vi.fn(async () => respuesta(sinFuente));
+    const r = await extractFacts({ ...base, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(r.ok).toBe(true);
+  });
+
+  it('Groq cae y DeepSeek está habilitado → extrae con DeepSeek y verifica citas', async () => {
+    process.env['ALLOW_DEEPSEEK_REDACTOR'] = 'true';
+    process.env['DEEPSEEK_API_KEY'] = 'clave-deepseek-de-prueba';
+    process.env['DEEPSEEK_MODEL'] = 'modelo-deepseek-de-prueba';
+    try {
+      const urls: string[] = [];
+      const fetchImpl = vi.fn(async (url: string) => {
+        urls.push(url);
+        if (url.startsWith('https://api.deepseek.com')) {
+          return respuesta({
+            ...sinFuente,
+            causes: [{ value: 'inventada', quote: 'una cita que no está en el text' }],
+          });
+        }
+        return jsonResponse({}, 503); // Groq caído
+      });
+      const r = await extractFacts({
+        ...base,
+        allowFallback: true,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+      expect(r.ok).toBe(true);
+      if (r.ok) {
+        expect(r.provider).toBe('deepseek');
+        expect(r.extraction.causes).toEqual([]); // cita no verificable → descartada
+        expect(r.extraction.strikeDates).toHaveLength(1); // cita real → se conserva
+      }
+      expect(urls.some((u) => u.startsWith('https://api.deepseek.com'))).toBe(true);
+    } finally {
+      delete process.env['ALLOW_DEEPSEEK_REDACTOR'];
+      delete process.env['DEEPSEEK_API_KEY'];
+      delete process.env['DEEPSEEK_MODEL'];
+    }
+  });
+
+  it('con DeepSeek apagado en el entorno NO se le envía nada, aunque el llamante lo permita', async () => {
+    delete process.env['ALLOW_DEEPSEEK_REDACTOR'];
+    const urls: string[] = [];
+    const fetchImpl = vi.fn(async (url: string) => {
+      urls.push(url);
+      return jsonResponse({}, 503);
+    });
+    const r = await extractFacts({
+      ...base,
+      allowFallback: true,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(r).toEqual({ ok: false, reason: 'unavailable' });
+    expect(urls.some((u) => u.includes('deepseek'))).toBe(false);
+  });
+});

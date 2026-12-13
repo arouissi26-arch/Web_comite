@@ -342,7 +342,7 @@ export const ca = {
     changelogEmpty: 'Encara no hi ha canvis registrats.',
     scope: 'Abast',
     scopeBody:
-      'Aquest lloc només recull dades si les envies tu mateix (formulari o subscripció). No hi ha analytics, ni cookies de seguiment, ni píxels publicitaris.',
+      'Aquest lloc recull dades si les envies tu mateix (formulari o subscripció) i compta visites de manera agregada i sense cookies. No hi ha cookies de seguiment ni píxels publicitaris.',
     /*
      * DESCRIPCIÓN PARA BUSCADORES, distinta del texto de la página.
      *
@@ -353,7 +353,7 @@ export const ca = {
      * interno. Estas dos frases sí dicen de qué va cada página.
      */
     privacyDescription:
-      'Quines dades recull aquest lloc, per a què serveixen, quant de temps es guarden i com demanar-ne la supressió. Sense analítica ni cookies de seguiment.',
+      'Quines dades recull aquest lloc, per a què serveixen, quant de temps es guarden i com demanar-ne la supressió. Comptem visites sense cookies i sense desar la IP.',
     legalDescription:
       'Titular del lloc, condicions d’ús i límits de la informació publicada. La CEFA no és l’organització convocant de les vagues.',
     rights: 'Els teus drets',

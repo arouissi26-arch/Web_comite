@@ -6,6 +6,21 @@
  * nube (169.254.169.254), loopback, y rangos privados.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/* Sin red: el DNS se simula. `rebinding.example` resuelve a una pública Y a una
+   interna a la vez (DNS rebinding); el resto, a una dirección pública. Antes
+   estos tests resolvían `example.com` de verdad y fallaban sin conexión. */
+vi.mock('node:dns/promises', () => ({
+  lookup: vi.fn(async (host: string) =>
+    host === 'rebinding.example'
+      ? [
+          { address: '93.184.216.34', family: 4 },
+          { address: '10.0.0.5', family: 4 },
+        ]
+      : [{ address: '93.184.216.34', family: 4 }],
+  ),
+}));
+
 import { isPrivateAddress, safeFetchPublic } from './safe-fetch';
 
 beforeEach(() => {
@@ -74,6 +89,16 @@ describe('antes de salir a la red', () => {
       reason: 'private_address',
     });
     expect(await safeFetchPublic('https://169.254.169.254/latest/meta-data/')).toEqual({
+      ok: false,
+      reason: 'private_address',
+    });
+  });
+});
+
+describe('DNS rebinding', () => {
+  it('un host que resuelve también a una IP interna se rechaza', async () => {
+    process.env['SOURCE_ALLOWED_HOSTS'] = 'rebinding.example';
+    expect(await safeFetchPublic('https://rebinding.example/a')).toEqual({
       ok: false,
       reason: 'private_address',
     });
