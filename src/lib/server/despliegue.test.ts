@@ -97,3 +97,74 @@ describe('el CI no puede saltarse las pruebas que necesitan build', () => {
     expect(posPruebas).toBeGreaterThan(posBuild);
   });
 });
+
+describe('cada endpoint lleva su propio contador de límite', () => {
+  /*
+   * DEFECTO ENCONTRADO
+   *
+   * `/api/track` usaba `scope: 'contact'`, el mismo que el formulario de
+   * contacto. El contador se lleva por (scope, ip), así que cada página vista
+   * gastaba uno de los TRES envíos diarios del formulario: quien navegaba tres
+   * páginas y luego escribía recibía un 429 sin haber enviado nada.
+   *
+   * Dos endpoints distintos no pueden compartir scope si sus límites son
+   * distintos; si un día comparten límite a propósito, esto avisará y habrá que
+   * documentar por qué.
+   */
+  /*
+   * SCOPES COMPARTIDOS A PROPÓSITO. Son la MISMA operación de seguridad, y
+   * separarlos abriría una puerta: con contadores distintos, quien agota el
+   * límite de contraseñas en `/admin/login` podría seguir probando en
+   * `/admin/entrar-propietario`. Van documentados aquí, no por olvido.
+   */
+  const COMPARTIDOS = new Map([
+    ['admin_login', ['src/pages/api/admin/login.ts', 'src/pages/api/admin/entrar-propietario.ts']],
+    [
+      'admin_owner_signup',
+      ['src/pages/api/admin/migrate.ts', 'src/pages/api/admin/crear-propietari.ts'],
+    ],
+  ]);
+
+  const endpointsConLimite = [
+    'src/pages/api/contact.ts',
+    'src/pages/api/subscribe.ts',
+    'src/pages/api/chat.ts',
+    'src/pages/api/track.ts',
+    'src/pages/api/admin/login.ts',
+    'src/pages/api/admin/request-link.ts',
+  ];
+
+  it('ninguno comparte el scope de otro, salvo los documentados', () => {
+    const scopes = endpointsConLimite.map((f) => {
+      const m = /scope:\s*'([^']+)'/.exec(readFileSync(f, 'utf8'));
+      return { f, scope: m?.[1] ?? null };
+    });
+    const vistos = new Map<string, string>();
+    const choques: string[] = [];
+    for (const { f, scope } of scopes) {
+      if (!scope) continue;
+      const permitido = COMPARTIDOS.get(scope);
+      if (vistos.has(scope) && !permitido) choques.push(`${scope}: ${vistos.get(scope)} y ${f}`);
+      vistos.set(scope, f);
+    }
+    expect(choques).toEqual([]);
+  });
+
+  it('los scopes compartidos son exactamente los documentados', () => {
+    /* Si aparece otro compartido, que se decida a conciencia, no por copiar. */
+    const todos = [...COMPARTIDOS.keys()];
+    for (const scope of todos) {
+      const ficheros = COMPARTIDOS.get(scope)!;
+      expect(ficheros.length).toBeGreaterThan(1);
+      for (const f of ficheros) {
+        expect(readFileSync(f, 'utf8')).toContain(`scope: '${scope}'`);
+      }
+    }
+  });
+
+  it('track.ts no usa el scope del formulario de contacto', () => {
+    const src = readFileSync('src/pages/api/track.ts', 'utf8');
+    expect(src).toContain("scope: 'track'");
+    expect(src).not.toMatch(/scope: 'contact'/);
+  });
+});

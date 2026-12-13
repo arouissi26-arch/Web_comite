@@ -63,7 +63,16 @@ export const POST: APIRoute = async ({ request }) => {
   const ip = request.headers.get('x-real-ip') ?? 'unknown';
   const db = getDb();
 
-  const limit = await consume(db, ip, { scope: 'contact', limit: 200, windowSeconds: 24 * 3600 });
+  /*
+   * SCOPE PROPIO, NO 'contact'.
+   *
+   * El contador del límite se lleva por la pareja (scope, ip). Al compartir el
+   * scope «contact» con el formulario, cada página vista gastaba uno de los
+   * TRES envíos diarios que ese formulario permite: un visitante normal
+   * agotaba su cupo de mensajes sin haber escrito ninguno, y el envío real
+   * recibía un 429. Con su propio scope cada cosa cuenta lo suyo.
+   */
+  const limit = await consume(db, ip, { scope: 'track', limit: 200, windowSeconds: 24 * 3600 });
   if (!limit.allowed) return noContent();
 
   const day = new Date().toISOString().slice(0, 10);

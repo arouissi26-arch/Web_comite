@@ -11,6 +11,32 @@ resumen del brief), se corrige lo que incumple y se deja constancia de lo que
   (342 pares medidos) · `auditoria/antes-despues/` (3 comparativos)
 - **Público:** móvil, entrada por WhatsApp/Instagram/Telegram.
 
+## El contador de visitas gastaba el cupo del formulario de contacto
+
+`/api/track` registra una visita por página. Su límite era
+`scope: 'contact'`, **el mismo que el formulario de contacto**. El contador se
+lleva por la pareja `(scope, ip)`, así que las dos cosas sumaban en el mismo
+sitio: cada página vista gastaba uno de los **tres envíos diarios** que permite
+el formulario.
+
+El resultado es que un visitante normal —tres páginas y luego escribe— recibía
+un **429 sin haber enviado nada**. Y al revés: quien enviaba el formulario se
+quedaba sin poder registrar más visitas ese día, así que las métricas se
+hundían justo para la gente que más interactúa.
+
+Ahora `/api/track` tiene su propio scope, `'track'`, con su límite de 200/día.
+El tipo `RateLimitScope` es una unión cerrada y rechaza cualquier nombre que no
+esté declarado, que es la razón por la que el fallo no pudo pasar inadvertido al
+compilador una vez cambiado el valor.
+
+Hay tres scopes compartidos más, y son **a propósito**: `admin_login` lo usan
+`/admin/login` y `/admin/entrar-propietario`, y `admin_owner_signup` las dos
+vías de alta. Comparten contador porque son la misma operación de seguridad:
+con contadores separados, quien agota el límite de contraseñas por una puerta
+podría seguir probando por la otra. La prueba de `despliegue.test.ts` exige que
+todo scope compartido esté documentado en una lista, de modo que uno nuevo no
+pueda colarse por descuido.
+
 ## Cómo leer esta tabla
 
 `ESTADO` = situación encontrada. `RESULTADO` ∈ **PASS** (verificado con

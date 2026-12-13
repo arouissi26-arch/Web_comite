@@ -34,7 +34,13 @@ export type RateLimitScope =
    * `admin_login` para que probar la contraseña no gaste el cupo del alta ni al
    * revés: son dos acciones distintas y se limitan por separado.
    */
-  | 'admin_owner_signup';
+  | 'admin_owner_signup'
+  /**
+   * Contador de visitas (`/api/track`). Va aparte de `contact` a propósito:
+   * antes compartían scope y cada página vista gastaba uno de los TRES envíos
+   * diarios del formulario, porque el contador se lleva por (scope, ip).
+   */
+  | 'track';
 
 export interface RateLimitResult {
   readonly allowed: boolean;
