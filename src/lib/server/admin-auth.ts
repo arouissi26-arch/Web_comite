@@ -380,33 +380,90 @@ export function originAllowed(request: Request, expectedOriginParam?: string): b
    */
   const hostsAceptados = new Set<string>();
 
+  /*
+   * EL PUERTO DEL `Host` NO FORMA PARTE DEL ORIGEN.
+   *
+   * `Host: cefa.cat:443` y `Origin: https://cefa.cat` son el MISMO sitio: el
+   * navegador omite el puerto por defecto en `Origin` pero algunos proxies y
+   * balanceadores lo dejan en `Host`. Comparando el texto entero, esa pareja no
+   * coincidía y el panel devolvía 403 en TODOS los formularios, otra vez con el
+   * síntoma mudo de «vuelvo a la pantalla de entrar».
+   *
+   * Se normaliza el anfitrión antes de comparar: se quita el puerto y se pasa
+   * a minúsculas. El puerto no distingue a un sitio de otro —el sitio es el
+   * nombre— y un atacante no gana nada con cambiarlo: su `Origin` seguiría
+   * siendo suyo.
+   */
+  /*
+   * NORMALIZACIÓN SIMÉTRICA. Un origen se compone de esquema + anfitrión +
+   * puerto, y la misma dirección se escribe de dos formas según quién la
+   * genere: el navegador omite el puerto por defecto en `Origin`, y un proxy
+   * puede dejarlo puesto en `Host`. `https://cefa.cat` y `https://cefa.cat:443`
+   * SON el mismo sitio.
+   *
+   * Se normaliza igual en los dos lados: minúsculas y sin el puerto por defecto
+   * DE SU ESQUEMA (:443 en https, :80 en http). Un puerto no estándar se
+   * conserva, porque ahí sí distingue (`localhost:4321` es otro sitio que
+   * `localhost:80`).
+   */
+  const conEsquema = (esquema: 'http' | 'https', anfitrion: string): string => {
+    const limpio = anfitrion.trim().toLowerCase();
+    const porDefecto = esquema === 'https' ? ':443' : ':80';
+    return `${esquema}://${limpio.endsWith(porDefecto) ? limpio.slice(0, -4) : limpio}`;
+  };
+
   const host = request.headers.get('host');
   if (host) {
     /*
-     * SE ACEPTAN LOS DOS ESQUEMAS PARA EL MISMO ANFITRIÓN.
+     * SI EL SITIO VA POR HTTPS, `http://` NO SE ACEPTA.
      *
-     * Lo que identifica al sitio es el ANFITRIÓN (`Host`), que el navegador
-     * pone solo y una web ajena no puede falsificar. El esquema (http/https)
-     * depende del proxy: detrás de uno, `x-forwarded-proto` puede faltar o
-     * venir mal, y en local se sirve por http. Aceptar los dos para el mismo
-     * anfitrión no abre nada —el origen sigue siendo el nuestro— y evita el
-     * 403 fantasma que dejaba el panel sin funcionar.
+     * Aceptarlo dejaría entrar una petición degradada —un http intermedio
+     * podría reenviarla— y no hay caso legítimo: un formulario servido por
+     * https manda `https`. Pero el esquema no se puede deducir de la URL de la
+     * petición, que detrás de un proxy es la interna y suele decir `http`
+     * aunque el visitante esté en `https`. Se deduce así:
+     *
+     *   1. `x-forwarded-proto`, si viene: es la verdad detrás del proxy.
+     *   2. Si no viene: un anfitrión local (localhost, 127.0.0.1…) es
+     *      desarrollo y va por http; cualquier otro va por https.
      */
-    hostsAceptados.add(`https://${host}`);
-    hostsAceptados.add(`http://${host}`);
+    const protoReenviado = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+    const esAnfitrionLocal = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:\d+)?$/i.test(
+      host.trim(),
+    );
+    const esHttps = protoReenviado === 'https' || (!esAnfitrionLocal && protoReenviado !== 'http');
+
+    hostsAceptados.add(conEsquema('https', host));
+    if (!esHttps) hostsAceptados.add(conEsquema('http', host));
   }
 
   const configurado = expectedOriginParam ?? expectedOrigin();
-  if (configurado) hostsAceptados.add(configurado);
+  if (configurado) {
+    hostsAceptados.add(configurado);
+    try {
+      const u = new URL(configurado);
+      hostsAceptados.add(conEsquema(u.protocol === 'https:' ? 'https' : 'http', u.host));
+    } catch {
+      /* Un SITE_URL mal escrito no debe tumbar la comprobación: el `Host`
+         real de la petición ya está en la lista. */
+    }
+  }
 
   if (hostsAceptados.size === 0) return false;
 
-  if (origin) return hostsAceptados.has(origin);
+  if (origin) {
+    try {
+      const u = new URL(origin);
+      return hostsAceptados.has(conEsquema(u.protocol === 'https:' ? 'https' : 'http', u.host));
+    } catch {
+      return false;
+    }
+  }
 
   if (referer) {
     try {
-      const delReferer = new URL(referer).origin;
-      return hostsAceptados.has(delReferer);
+      const u = new URL(referer);
+      return hostsAceptados.has(conEsquema(u.protocol === 'https:' ? 'https' : 'http', u.host));
     } catch {
       return false;
     }

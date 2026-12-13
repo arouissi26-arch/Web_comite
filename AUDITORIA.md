@@ -11,6 +11,60 @@ resumen del brief), se corrige lo que incumple y se deja constancia de lo que
   (342 pares medidos) · `auditoria/antes-despues/` (3 comparativos)
 - **Público:** móvil, entrada por WhatsApp/Instagram/Telegram.
 
+## El panel del admin no dejaba entrar: 403 de Astro
+
+El síntoma: escribías el nombre y la contraseña, pulsabas «Entrar», y volvías
+a la misma pantalla. Sin mensaje. Sin error en la consola. Durante varias
+rondas se dio por bueno porque las pruebas se hacían contra `astro dev`, y ahí
+funciona; el fallo solo aparece en el build de producción.
+
+**La causa.** Astro trae su propio anti-CSRF (`security.checkOrigin`, activo
+por defecto desde la 4.9) y compara el `Origin` del navegador con `url.origin`
+**como texto exacto**:
+
+```js
+return origin !== url.origin; // astro/dist/core/app/origin-check.js
+```
+
+En cuanto la URL de la petición no coincide carácter a carácter con el `Origin`
+del navegador, responde:
+
+```
+403  Cross-site POST form submissions are forbidden
+```
+
+Y esa respuesta es texto plano, sin página. El navegador se queda donde estaba,
+así que el formulario «no hace nada». La comprobación falla en los dos casos
+típicos de un despliegue real:
+
+- **Proxy.** Vercel reescribe la petición a una URL interna; el `Origin` sigue
+  siendo el dominio público. No coinciden.
+- **Puerto en el `Host`.** `Host: cefa.cat:443` da `url.origin =
+https://cefa.cat:443`, pero el navegador manda `Origin: https://cefa.cat`
+  (omite el puerto por defecto). No coinciden.
+
+**Por qué no se había visto.** En `astro dev` la URL de la petición es siempre
+la del navegador, así que coincide y todo funciona. Es un fallo que solo existe
+en producción, que es donde se prueba menos.
+
+**La solución.** Se apaga la de Astro (`security: { checkOrigin: false }`)
+porque la protección de verdad ya está en el código, endpoint por endpoint:
+`originAllowed()` compara el `Origin` con el `Host` de la petición —el dato que
+un sitio ajeno no puede falsificar— y aplica una normalización **simétrica**:
+minúsculas y sin el puerto por defecto de cada esquema. Un puerto no estándar
+sí cuenta (`localhost:4321` no es `localhost:80`), y en un sitio servido por
+https un `Origin: http://` se rechaza, para que no entre una petición degradada.
+
+Los endpoints del panel llaman a `originAllowed()` antes de tocar la base. Los
+públicos (contacto, suscripción, chat) no: los usa gente que puede llegar desde
+un enlace de fuera y bloquear por origen rompería casos legítimos. Su defensa es
+Turnstile más el límite de envíos, y una prueba vigila que sigan teniéndola.
+
+**Verificado en el build real de producción**, no en `astro dev`: alta de la
+cuenta, entrada con nombre y contraseña, las seis subpáginas del panel y
+`/es/admin/`, sin un solo fallo de red. Y comprobado que sigue rechazando con
+403 a un origen ajeno, a un `http://` degradado y a una petición sin origen.
+
 ## El contador de visitas gastaba el cupo del formulario de contacto
 
 `/api/track` registra una visita por página. Su límite era
