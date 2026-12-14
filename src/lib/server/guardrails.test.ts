@@ -102,3 +102,20 @@ describe('falsos positivos: preguntas legítimas NO se rechazan', () => {
     });
   }
 });
+
+describe('preguntas normales que antes se bloqueaban por una palabra suelta', () => {
+  const cases = [
+    'Què diu el manifest del comunicat?',
+    'Quina consigna han publicat les organitzacions?',
+    'Hi haurà pancartes al punt de concentració?',
+    "On és l'avís legal?",
+    "Qui és el Sindicat d'Estudiants i quina lluita defensa segons el comunicat?",
+    'Com puc veure la demanda de la convocatòria?',
+    '¿Dónde está el aviso legal de la web?',
+  ];
+  for (const c of cases) {
+    it(`deja pasar: «${c}»`, () => {
+      expect(classify(c)).toBeNull();
+    });
+  }
+});
