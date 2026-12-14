@@ -91,6 +91,8 @@ export const ca = {
       'En aquest moment no hi ha cap convocatòria de vaga estudiantil anunciada al centre. Quan n’hi hagi, es publicarà aquí amb la data verificada.',
     noEdictVerified: 'Darrera actualització del calendari',
     noEdictCta: 'Rep un avís quan n’hi hagi',
+    noEdictUnit: 'vagues',
+    noEdictChat: 'Resol un dubte al xat',
     convenedBy: 'Convoca',
     dates: 'Dates',
     verified: 'Darrera verificació',

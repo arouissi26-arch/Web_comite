@@ -176,21 +176,31 @@ const ariaCountdown = parts
     <div class="hero__poster">
       {
         state === 'none' ? (
-          /* SIN CONVOCATORIA: no se fabrica una cuenta atrás a cero. Se dice
-             el hecho, se fecha la última revisión y se ofrece el aviso por
-             correo. Es la pantalla que verá el 80 % de las visitas. */
-          <div class="hero__none">
+          /* SIN CONVOCATORIA: no se fabrica una cuenta atrás ni se pinta un
+             vacío. El cartel dice el dato con el mismo lenguaje que cuando
+             hay vaga: una cifra enorme («0»), su unidad y una placa con el
+             hecho. Es la pantalla que verá la mayoría de las visitas, así que
+             tiene que parecer un estado de calma, no una página rota. El «0»
+             va en tinta sólida: el contorno es del estado «pendiente». */
+          <>
+            <p class="hero__stamp-row">
+              <StatusStamp state="none" locale={locale} />
+            </p>
+            <p
+              class="hero__number hero__number--none"
+              style="--hero-num-digits:1"
+              aria-hidden="true"
+            >
+              <span class="hero__digits">0</span>
+              <span class="hero__unit">{dict.hero.noEdictUnit}</span>
+            </p>
             <h1 class="hero__none-title" id="hero-title">
-              {dict.hero.noEdictTitle}
+              <span class="mark-plate">
+                <span class="mark-plate__text">{dict.hero.noEdictTitle}</span>
+              </span>
             </h1>
             <p class="hero__none-body">{dict.hero.noEdictBody}</p>
-            {lastVerified && (
-              <p class="hero__none-verified u-tabular">
-                <span class="hero__none-k">{dict.hero.noEdictVerified}</span>{' '}
-                {formatDate(lastVerified, locale)}
-              </p>
-            )}
-          </div>
+          </>
         ) : (
           <>
             <p class="hero__stamp-row">
@@ -297,14 +307,27 @@ const ariaCountdown = parts
     <div class="hero__meta">
       {
         state === 'none' ? (
-          <div class="hero__meta-cta">
-            <Button href={route(locale, 'subscribe')} variant="solid">
-              {dict.hero.noEdictCta}
-            </Button>
-            <Button href={route(locale, 'calendar')} variant="text">
-              {dict.hero.ctaCalendar}
-            </Button>
-          </div>
+          <>
+            {lastVerified && (
+              <dl class="hero__facts">
+                <div class="hero__fact">
+                  <dt class="hero__fact-k">{dict.hero.noEdictVerified}</dt>
+                  <dd class="hero__fact-v u-tabular">{formatDate(lastVerified, locale)}</dd>
+                </div>
+              </dl>
+            )}
+            <div class="hero__meta-cta">
+              <Button href={route(locale, 'subscribe')} variant="solid">
+                {dict.hero.noEdictCta}
+              </Button>
+              <Button href={route(locale, 'calendar')} variant="text">
+                {dict.hero.ctaCalendar}
+              </Button>
+              <Button href={route(locale, 'chat')} variant="text">
+                {dict.hero.noEdictChat}
+              </Button>
+            </div>
+          </>
         ) : (
           <>
             <dl class="hero__facts">
@@ -576,15 +599,23 @@ const ariaCountdown = parts
     color: var(--ink-soft);
   }
 
+  /* «Cap vaga convocada»: la placa de marcador, a tamaño de la banda de fecha
+     del cartel con convocatoria. */
+  .hero__number--none {
+    /* Un solo dígito: a 384 px empujaría el texto bajo el pliegue. */
+    --hero-num: clamp(var(--hero-num-min), 40cqi, 16rem);
+    margin-block-start: var(--space-4);
+  }
+
   .hero__none-title {
-    font-family: var(--font-display);
-    font-size: var(--step-4);
-    font-weight: var(--wght-black);
-    font-variation-settings: 'wdth' var(--wdth-poster);
-    line-height: var(--lh-poster);
-    letter-spacing: var(--track-poster);
-    max-width: 16ch;
-    text-wrap: balance;
+    margin-block-start: var(--space-6);
+    font-family: var(--font-ui);
+    font-size: clamp(var(--step-1), 4.4cqi, var(--step-3));
+    font-weight: var(--wght-bold);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--lh-ui);
+    margin-inline-start: calc(var(--mark-plate-pad-x) * -1);
   }
 
   .hero__none-body {
@@ -594,19 +625,6 @@ const ariaCountdown = parts
     color: var(--ink-soft);
     max-width: var(--measure);
     margin-block-start: var(--space-4);
-  }
-
-  .hero__none-verified {
-    font-family: var(--font-ui);
-    font-size: var(--step--1);
-    color: var(--ink-mute);
-    margin-block-start: var(--space-4);
-    border-block-start: var(--hairline) solid var(--ink-mute);
-    padding-block-start: var(--space-2);
-  }
-
-  .hero__none-k {
-    font-weight: var(--wght-bold);
   }
 
   /* COLUMNA DERECHA ------------------------------------------------------ */
