@@ -926,6 +926,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
       }
     }
 
+    /* En castellano los rótulos son más largos: el lema del logotipo se retira
+       hasta 1439 px (a 1366 la cabecera se pasaba 18 px de la ventana). */
+    @media (max-width: 1439px) {
+      :global(html[lang='es']) .brand__full {
+        display: none;
+      }
+    }
+
     .site-header__tools {
       flex: none;
     }
