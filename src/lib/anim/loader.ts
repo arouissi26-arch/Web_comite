@@ -26,6 +26,8 @@ if (enAdmin) {
   /* Sin módulo de sonido, su interruptor (que espera invisible) sobra. */
   for (const b of document.querySelectorAll<HTMLElement>('[data-sound-toggle]')) b.hidden = true;
 } else {
+  /* La oferta de vídeo no espera al tiempo libre: tapa la portada y debe ir ya. */
+  import('./intro').then((m) => m.iniciarIntro()).catch(() => {});
   cuandoLibre(() => {
     import('./sonido').then((m) => m.iniciarSonido()).catch(() => {});
     if (!quieto && !ahorro) {

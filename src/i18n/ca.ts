@@ -33,6 +33,16 @@ export const ca = {
     subscribeShort: 'Subscripció',
   },
 
+  intro: {
+    title: 'Presentació de la CEFA',
+    lead: 'Un vídeo de 1 minut i mig que explica què hi ha a la web: comunicats, calendari, mapa i xat.',
+    play: 'Veure la presentació',
+    skip: 'Ara no',
+    skipVideo: 'Saltar el vídeo',
+    video: 'Presentació en vídeo de la CEFA',
+    meta: 'Vídeo · 1 min 28 s · amb so',
+  },
+
   sound: {
     label: 'So de la interfície',
     on: 'activat',

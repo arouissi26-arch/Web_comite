@@ -370,6 +370,13 @@ Sonidos sintetizados con WebAudio, sin archivos. **Nunca suena sin un gesto** de
 El botón de la cabecera sólo existe entre 768 y 1199 px (en 1200+ la navegación llena la fila);
 reserva su hueco con `data-sound-pending` para no mover nada al aparecer.
 
+**Intro en vídeo (solo portada, una vez).** `IntroVideo` ofrece la presentación en un diálogo
+que solo existe con JS (`html.intro-pend`); sin JS la portada se lee entera. El vídeo no se
+descarga hasta pulsar «Veure» (`preload="none"`), suena porque hay gesto, y al acabar o al
+saltar las dos mitades se abren sobre la portada. «Ara no» y el final guardan `cefa_intro`
+(localStorage, declarado en la política) y no vuelve a salir. Se retira sola a los 6 s si el
+módulo no arranca, y no sale con `Save-Data`.
+
 **El amarillo en movimiento** (banda del cambio de página y barra de lectura) no es un
 marcador: no lleva texto ni está detrás de un dato, dura menos de un segundo o es una línea de
 4 px. Es la única excepción a § 8 y no se extiende a nada estático.

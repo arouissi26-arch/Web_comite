@@ -13,6 +13,7 @@
  * de cada punto del mapa. Ninguno más en toda la web.
  */
 import PageLayout from '../../layouts/PageLayout.astro';
+import IntroVideo from '../../components/site/IntroVideo.astro';
 import HeroCartell from '../../components/hero/HeroCartell.astro';
 import QuickIndex from '../../components/home/QuickIndex.astro';
 import LatestStatement from '../../components/home/LatestStatement.astro';
@@ -80,6 +81,7 @@ const title = `${dict.meta.shortName} · ${dict.meta.taglineShort}`;
   description={dict.meta.description}
   demoContent={anyExample}
 >
+  <IntroVideo locale={locale} />
   <HeroCartell
     locale={locale}
     edict={chosen ? toEdict(chosen) : null}

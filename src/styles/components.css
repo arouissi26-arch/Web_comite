@@ -972,6 +972,166 @@
       clip-path: inset(0 0 0 0);
     }
   }
+
+  /* ───────── INTRO EN VÍDEO (solo portada; ver lib/anim/intro.ts) ───────── */
+  .intro {
+    --intro-abre: 0ms;
+
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    place-items: center;
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .intro-pend .intro {
+    display: grid;
+  }
+
+  .intro-pend {
+    overflow: hidden;
+  }
+
+  .intro__half {
+    position: absolute;
+    inset-inline: 0;
+    block-size: 50%;
+    background-color: var(--ink);
+  }
+
+  .intro__half--top {
+    inset-block-start: 0;
+  }
+
+  .intro__half--bottom {
+    inset-block-end: 0;
+  }
+
+  /* La línea amarilla solo existe mientras se abren: es el filo de cada mitad. */
+  .intro--abre .intro__half--top {
+    border-block-end: var(--space-1) solid var(--mark);
+  }
+
+  .intro--abre .intro__half--bottom {
+    border-block-start: var(--space-1) solid var(--mark);
+  }
+
+  .intro__panel {
+    position: relative;
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 40rem;
+    padding: var(--space-6) var(--grid-gutter);
+  }
+
+  .intro__meta {
+    margin: 0;
+    color: var(--paper);
+    font-size: var(--step--1);
+    opacity: 0.7;
+  }
+
+  .intro__title {
+    margin: 0;
+    font-size: var(--step-5);
+    line-height: 1;
+  }
+
+  .intro__lead {
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+  }
+
+  .intro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  /* Botones sobre tinta: el primario es la placa de marcador. */
+  .intro .btn {
+    --btn-fg: var(--paper);
+    --btn-border: var(--paper);
+  }
+
+  .intro .btn--solid {
+    --btn-bg: var(--mark);
+    --btn-fg: var(--ink);
+    --btn-border: var(--mark);
+  }
+
+  .intro__stage {
+    position: absolute;
+    inset: 0;
+    background-color: var(--ink);
+  }
+
+  .intro__video {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    background-color: var(--ink);
+  }
+
+  .intro__skip {
+    position: absolute;
+    inset-block-end: var(--space-4);
+    inset-inline-end: var(--space-4);
+  }
+
+  /* Al pulsar «Veure»: las dos mitades se cierran sobre el diálogo (el vídeo
+     sube entre ellas); al acabar se abren y dejan ver la portada. */
+  @media (prefers-reduced-motion: no-preference) {
+    .intro {
+      --intro-abre: var(--dur-intro);
+    }
+
+    .intro__half {
+      transition: transform var(--dur-intro) var(--ease-inout);
+    }
+
+    .intro--entra .intro__panel {
+      opacity: 0;
+      transition: opacity var(--dur-base) var(--ease-out);
+    }
+
+    .intro__stage {
+      animation: cefa-intro-in var(--dur-slow) var(--ease-out) backwards;
+    }
+
+    @keyframes cefa-intro-in {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+    }
+
+    .intro--abre {
+      background-color: transparent;
+    }
+
+    .intro--abre .intro__stage,
+    .intro--abre .intro__panel {
+      opacity: 0;
+    }
+
+    .intro--abre .intro__half--top {
+      transform: translateY(-101%);
+    }
+
+    .intro--abre .intro__half--bottom {
+      transform: translateY(101%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro--abre {
+      display: none;
+    }
+  }
 }
 @layer utilities {
   /* =========================================================================
