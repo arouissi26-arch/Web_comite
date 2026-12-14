@@ -151,6 +151,14 @@ export const VARIABLES: readonly VariableEntorno[] = [
     publica: true,
   },
   {
+    nombre: 'BLOCK_INDEXING',
+    grupo: 'base',
+    urgencia: 'opcional',
+    siFalta: 'Nada: la web se puede indexar en Google (es lo normal en producción).',
+    donde: 'Solo «1» para cerrar la web a buscadores temporalmente (robots.txt: Disallow).',
+    publica: false,
+  },
+  {
     nombre: 'DEMO_CONTENT',
     grupo: 'base',
     urgencia: 'opcional',

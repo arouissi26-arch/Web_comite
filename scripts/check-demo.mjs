@@ -80,6 +80,16 @@ if (!modoDemo) {
       if (html.includes(rastro)) errores.push(`${f} contiene ${que} («${rastro}») sin ser demo.`);
     }
   }
+  /* Web real sin ejemplos: tiene que poder indexarse (salvo BLOCK_INDEXING=1). */
+  if (process.env.BLOCK_INDEXING !== '1') {
+    if (soloEjemplos || /^Disallow:\s*\/\s*$/m.test(robots)) {
+      errores.push('robots.txt bloquea todo el sitio, pero la web es real y debería indexarse.');
+    }
+    if (!/<link rel="canonical"/.test(portada) || /name="robots" content="noindex/.test(portada)) {
+      errores.push('La portada no es indexable (canonical ausente o noindex).');
+    }
+    if (!hay(`${RAIZ}/sitemap.xml`)) errores.push('Falta sitemap.xml.');
+  }
   if (!portada.includes('hero--none')) {
     errores.push('Sin contenido real, la portada debería estar en el estado «sin convocatoria».');
   }
@@ -163,6 +173,6 @@ console.log(
   modoDemo
     ? '[demo] contenido de ejemplo señalizado y no indexable'
     : soloEjemplos
-      ? '[demo] web sin contenido real: sin rastro de ejemplos y no indexable hasta que lo haya'
-      : '[demo] contenido real: indexable',
+      ? '[demo] indexación bloqueada a propósito (BLOCK_INDEXING)'
+      : '[demo] web real sin ejemplos: indexable',
 );

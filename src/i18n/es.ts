@@ -18,8 +18,11 @@ export const es: Dict = {
     /* Variante corta para el <title> de portada: con el tagline completo se
        iba a 67 caracteres y Google corta en ~60. Significa lo mismo. */
     taglineShort: 'Información sobre convocatorias de huelga estudiantil',
+    /* <title> de la portada: nombre completo + tema, ~55 caracteres. Lleva
+       «Comissió/Comisión» y la sigla porque es lo que la gente busca. */
+    homeTitle: 'Comisión de Estudiantes FEDAC Amílcar (CEFA) · Huelgas',
     description:
-      'Información clara, veraz y actualizada sobre las convocatorias de huelga estudiantil y los procedimientos del centro para ejercer este derecho.',
+      'CEFA, la comisión (comité) de estudiantes de FEDAC Amílcar: información verificada sobre huelgas estudiantiles, calendario, comunicados y justificar faltas.',
     locale: 'es_ES',
     otherLocale: 'ca',
   },
