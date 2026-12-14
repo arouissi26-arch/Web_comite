@@ -22,6 +22,7 @@ import { consume } from '../../lib/server/rate-limit';
 import { startSubscription, unsubscribeUrl } from '../../lib/server/subscriptions';
 import { confirmEmail, reserveQuota, sendEmail } from '../../lib/server/email';
 import { signPayload } from '../../lib/server/crypto';
+import { siteUrl } from '../../lib/server/site-url';
 
 export const prerender = false;
 
@@ -93,11 +94,15 @@ export const POST: APIRoute = async ({ request }) => {
     captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: clientIp(request) });
   } catch (err) {
     if (err instanceof TurnstileConfigError) {
+      console.error('[subscribe] Turnstile sin configurar (falta TURNSTILE_SECRET_KEY).');
       return json({ ok: false, code: 'service_unavailable' }, 503);
     }
     throw err;
   }
-  if (!captcha.ok) return json({ ok: false, code: 'captcha_failed' }, 400);
+  if (!captcha.ok) {
+    console.error('[subscribe] captcha rechazado:', JSON.stringify(captcha));
+    return json({ ok: false, code: 'captcha_failed' }, 400);
+  }
 
   const db = getDb();
 
@@ -124,15 +129,35 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   /* ── 7. Correo de confirmación ─────────────────────────────────────────── */
-  const site = (process.env['SITE_URL'] ?? 'https://ccv.example.org').replace(/\/+$/, '');
+  /*
+   * El dominio de los enlaces del correo sale de la configuración real. Antes,
+   * sin SITE_URL, el enlace de confirmación apuntaba a `ccv.example.org`: un
+   * correo que llegaba bien y cuyo enlace no llevaba a ninguna parte.
+   */
+  const site = siteUrl();
+  if (!site) {
+    console.error(
+      '[subscribe] falta SITE_URL (o PUBLIC_SITE_URL): no se puede construir el enlace.',
+    );
+    return json({ ok: false, code: 'service_unavailable' }, 503);
+  }
 
   /* Token de confirmación firmado para el enlace: lleva el token en claro
      (es necesario) pero con caducidad firmada, así un enlace manipulado no
      sirve aunque el token exista. */
-  const confirmToken = signPayload(
-    { exp: Math.floor(Date.now() / 1000) + 48 * 3600 },
-    'TOKEN_HMAC_SECRET',
-  );
+  let confirmToken: string;
+  try {
+    confirmToken = signPayload(
+      { exp: Math.floor(Date.now() / 1000) + 48 * 3600 },
+      'TOKEN_HMAC_SECRET',
+    );
+  } catch (error) {
+    console.error(
+      '[subscribe] falta TOKEN_HMAC_SECRET:',
+      error instanceof Error ? error.message : error,
+    );
+    return json({ ok: false, code: 'service_unavailable' }, 503);
+  }
   const confirmUrl = `${site}/api/confirm?token=${encodeURIComponent(outcome.confirmToken)}&sig=${encodeURIComponent(confirmToken)}&lang=${outcome.lang ?? 'ca'}`;
   const unsub = unsubscribeUrl(outcome.publicId, site, outcome.lang ?? 'ca');
 
@@ -151,16 +176,39 @@ export const POST: APIRoute = async ({ request }) => {
     confirmUrl,
     unsubUrl: unsub,
   });
-  const sent = await sendEmail({
-    to: { email: input.email },
-    subject: mail.subject,
-    html: mail.html,
-    text: mail.text,
-    unsubscribeUrl: unsub,
-    tag: 'confirm',
-  });
+  let sent: Awaited<ReturnType<typeof sendEmail>>;
+  try {
+    sent = await sendEmail({
+      to: { email: input.email },
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+      unsubscribeUrl: unsub,
+      tag: 'confirm',
+    });
+  } catch (error) {
+    /* Falta BREVO_API_KEY o BREVO_SENDER_EMAIL: error de configuración. */
+    console.error(
+      '[subscribe] configuración de correo incompleta:',
+      error instanceof Error ? error.message : error,
+    );
+    return json({ ok: false, code: 'service_unavailable' }, 503);
+  }
 
-  /* Un fallo de correo no se revela al cliente (sería enumerable). */
-  void sent;
+  /*
+   * UN FALLO DE CORREO YA NO SE ESCONDE.
+   *
+   * Antes se devolvía «pendiente» pasara lo que pasara: la persona veía «t'hem
+   * enviat un correu» y nunca llegaba nada (clave de Brevo mala, remitente sin
+   * validar…), y nadie lo sabía. Se registra el motivo (sin correo ni token) y,
+   * salvo que el resultado sea ambiguo (puede que Brevo sí lo enviara), se
+   * avisa de que el servicio no está disponible. Esto no revela si una
+   * dirección existe: solo se llega aquí con direcciones nuevas y el fallo es
+   * del sistema, no de la dirección.
+   */
+  if (!sent.ok) {
+    console.error('[subscribe] el correo de confirmación NO salió:', sent.reason);
+    if (sent.reason !== 'ambiguous') return json({ ok: false, code: 'service_unavailable' }, 503);
+  }
   return json({ ok: true, state: 'pending', message: 'pending' });
 };

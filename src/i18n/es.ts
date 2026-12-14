@@ -318,6 +318,7 @@ export const es: Dict = {
       confirmed: 'Suscripción confirmada',
       confirmedBody: 'Ya estás en la lista. Cada correo incluye un enlace para darte de baja.',
       error: 'No se ha podido completar',
+      sendFailed: 'No se ha podido enviar la suscripción. Inténtalo de nuevo dentro de un rato.',
       errorBody:
         'El enlace puede haber caducado o estar ya usado. Vuelve a suscribirte si quieres recibir los avisos.',
       unsubscribed: 'Baja completada',

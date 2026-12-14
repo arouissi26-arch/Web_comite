@@ -16,7 +16,7 @@
  * salido del navegador.
  */
 import type { ChatProvider, ChatReply, GuardReason } from '../chat/providers';
-import { postJson } from './http';
+import { errorKey, postJson } from './http';
 import type {
   ContactPayload,
   ContactService,
@@ -55,7 +55,12 @@ export function createSubscriptionService(): SubscriptionService {
         turnstileToken: readTurnstileToken(),
       });
 
-      if (!out.ok) return 'error';
+      if (!out.ok) {
+        const key = errorKey(out.code);
+        return key === 'captcha' || key === 'rate' || key === 'unavailable' || key === 'network'
+          ? key
+          : 'error';
+      }
 
       /* Solo `pending` es una respuesta buena en el alta. Si el servidor
          dijera `confirmed`, algo se habría saltado el double opt-in: se trata

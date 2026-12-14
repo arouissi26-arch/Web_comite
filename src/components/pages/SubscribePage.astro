@@ -51,7 +51,11 @@ const current = stateParam && stateMap[stateParam] ? stateMap[stateParam] : null
 const labels = {
   sending: dict.contact.sending,
   sent: dict.subscribe.states.pending,
-  sendError: dict.subscribe.states.errorBody,
+  sendError: dict.subscribe.states.sendFailed,
+  captcha: dict.contact.captcha,
+  rate: dict.contact.rate,
+  unavailable: dict.contact.unavailable,
+  network: dict.contact.network,
   required: dict.contact.errorRequired,
   email: dict.contact.errorEmail,
   consent: dict.contact.errorConsent,
@@ -172,6 +176,10 @@ const labels = {
     sending: string;
     sent: string;
     sendError: string;
+    captcha: string;
+    rate: string;
+    unavailable: string;
+    network: string;
     required: string;
     email: string;
     consent: string;
@@ -231,7 +239,17 @@ const labels = {
 
     if (submit) submit.disabled = false;
 
-    if (status) status.textContent = SUCCESS[result] ?? labels.sendError;
+    if (status) {
+      const text =
+        SUCCESS[result] ??
+        (result === 'captcha' ||
+        result === 'rate' ||
+        result === 'unavailable' ||
+        result === 'network'
+          ? labels[result]
+          : labels.sendError);
+      status.textContent = text;
+    }
     if (result === 'pending') form.reset();
   });
 </script>
