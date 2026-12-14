@@ -8,6 +8,21 @@
  * El vídeo no se pide hasta pulsar «Veure». Ver DESIGN.md § 10.
  */
 export function iniciarIntro(): void {
+  /* «Tornar a veure»: borra la marca y vuelve a la portada, como si fuera la
+     primera visita. Existe en el pie de todas las páginas. */
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-intro-replay]')) {
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      try {
+        localStorage.removeItem('cefa_intro');
+      } catch {
+        /* sin almacenamiento: se ofrece igualmente al llegar */
+      }
+      const home = b.dataset.home ?? '/';
+      if (location.pathname.replace(/\/$/, '') === home.replace(/\/$/, '')) location.reload();
+      else location.assign(home);
+    });
+  }
   const raiz = document.querySelector<HTMLElement>('[data-intro]');
   if (!raiz || !document.documentElement.classList.contains('intro-pend')) return;
   const q = <T extends HTMLElement>(s: string): T => raiz.querySelector<T>(s) as T;

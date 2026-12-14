@@ -38,6 +38,7 @@ export const ca = {
     lead: 'Un vídeo de 1 minut i mig que explica què hi ha a la web: comunicats, calendari, mapa i xat.',
     play: 'Veure la presentació',
     skip: 'Ara no',
+    replay: 'Tornar a veure la presentació',
     skipVideo: 'Saltar el vídeo',
     video: 'Presentació en vídeo de la CEFA',
     meta: 'Vídeo · 1 min 28 s · amb so',
