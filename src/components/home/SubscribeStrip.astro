@@ -1,11 +1,11 @@
 ---
 /**
- * SubscribeStrip.astro — sección deliberadamente CORTA (48 px de aire, no 112).
+ * SubscribeStrip.astro — LA llamada principal de la web: recibir los avisos.
  *
- * Es el contrapunto de ritmo: después de la banda invertida (grande) y antes
- * del pie, una sección de dos líneas y un campo. Si midiera lo mismo que las
- * demás, el ritmo vertical se aplanaría (DESIGN.md §6: dos secciones
- * consecutivas con --section-m = una está mal).
+ * Antes era una franja corta de dos líneas; la suscripción es lo más
+ * importante del sitio, así que ahora es un bloque a sangre, en `--mark` con
+ * tinta, con título de cartel y botón grande. Va en PageLayout, justo antes
+ * del pie, en todas las páginas menos en la propia suscripción.
  */
 import type { Locale } from '../../i18n';
 import { useTranslations } from '../../i18n';
@@ -34,33 +34,48 @@ const dict = useTranslations(locale);
 <style>
   .strip {
     border-block-start: var(--rule) solid var(--ink);
-    padding-block: var(--space-12);
+    background-color: var(--mark);
+    color: var(--ink);
+    padding-block: var(--section-m);
   }
 
   .strip__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+    display: grid;
+    gap: var(--space-8);
+    align-items: end;
   }
 
   .strip__title {
     font-family: var(--font-display);
-    font-size: var(--step-1);
+    font-size: var(--step-4);
     font-weight: var(--wght-black);
     font-variation-settings: 'wdth' var(--wdth-title);
     letter-spacing: var(--track-title);
-    line-height: 1.05;
+    line-height: 0.95;
+    text-wrap: balance;
   }
 
   .strip__body {
-    font-size: var(--step--1);
-    color: var(--ink-mute);
-    margin-block-start: var(--space-1);
+    font-family: var(--font-text);
+    font-size: var(--step-1);
+    margin-block-start: var(--space-4);
+    max-inline-size: 36rem;
   }
 
   .strip__cta {
-    flex-shrink: 0;
+    justify-self: start;
+    min-height: calc(var(--tap) + var(--space-3));
+    padding-inline: var(--space-8);
+    font-size: var(--step-1);
+  }
+
+  @media (min-width: 900px) {
+    .strip__inner {
+      grid-template-columns: 1fr auto;
+    }
+
+    .strip__cta {
+      justify-self: end;
+    }
   }
 </style>

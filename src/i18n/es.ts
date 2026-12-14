@@ -39,6 +39,7 @@ export const es: Dict = {
     lead: 'Un vídeo de minuto y medio que explica qué hay en la web: comunicados, calendario, mapa y chat.',
     play: 'Ver la presentación',
     skip: 'Ahora no',
+    replay: 'Volver a ver la presentación',
     skipVideo: 'Saltar el vídeo',
     video: 'Presentación en vídeo de la CEFA',
     meta: 'Vídeo · 1 min 28 s · con sonido',

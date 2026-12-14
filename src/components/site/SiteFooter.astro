@@ -105,6 +105,17 @@ const sectionKeyFor = (key: (typeof NAV_KEYS)[number]) =>
             fijo y el estado lo da `aria-pressed`; la palabra visible
             («activat / desactivat») es para la vista y no se lee dos veces. */
         }
+        <li>
+          <button
+            type="button"
+            class="site-footer__link-button"
+            data-intro-replay
+            data-home={route(locale, 'home')}
+            hidden
+          >
+            {dict.intro.replay}
+          </button>
+        </li>
         <li class="site-footer__sound">
           <button
             type="button"
