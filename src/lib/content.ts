@@ -9,7 +9,7 @@
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { computeHeroState, getStrikeState, type HeroState, type StrikeEdict } from './strike';
-import { ALLOW_EXAMPLES } from './site';
+import { ALLOW_EXAMPLES, DEMO_CONTENT } from './site';
 import { route } from './routes';
 
 /**
@@ -39,7 +39,20 @@ const HIDE_EXAMPLES = import.meta.env.PROD && !ALLOW_EXAMPLES;
  * como si fueran datos reales, sin aviso. Son cosas distintas.
  */
 export function demoMode(realCount: number): boolean {
-  return realCount === 0;
+  return DEMO_CONTENT && realCount === 0;
+}
+
+/**
+ * Contenido REAL en CUALQUIERA de las dos colecciones.
+ *
+ * `demoMode` se decidía por colección: con un comunicado real y ninguna vaga,
+ * la portada seguía enseñando la convocatoria inventada del 11 de marzo junto
+ * a un comunicado verdadero. Los ejemplos rellenan huecos solo cuando NO hay
+ * nada real en ningún sitio.
+ */
+async function realTotal(): Promise<number> {
+  const [v, c] = await Promise.all([getCollection('vagues'), getCollection('comunicats')]);
+  return v.filter((e) => !e.data.example).length + c.filter((e) => !e.data.example).length;
 }
 
 /**
@@ -85,7 +98,7 @@ export async function loadVagues(): Promise<VagaEntry[]> {
   const list = HIDE_EXAMPLES ? all.filter((v) => !v.data.example) : all;
   /* Sin nada real, la web se queda sin fechas. Se muestran los ejemplos, que
      las páginas ya señalan con el aviso «DADES D'EXEMPLE». */
-  const shown = demoMode(list.length) && HIDE_EXAMPLES ? all : list;
+  const shown = demoMode(await realTotal()) && HIDE_EXAMPLES ? all : list;
   return shown.sort((a, b) => Date.parse(a.data.startsAt) - Date.parse(b.data.startsAt));
 }
 
@@ -125,7 +138,7 @@ export async function markdownToHtml(md: string): Promise<string> {
 export async function loadComunicats(): Promise<ComunicatEntry[]> {
   const all = await getCollection('comunicats');
   const list = HIDE_EXAMPLES ? all.filter((c) => !c.data.example) : all;
-  const shown = demoMode(list.length) && HIDE_EXAMPLES ? all : list;
+  const shown = demoMode(await realTotal()) && HIDE_EXAMPLES ? all : list;
   /* Orden descendente: el índice muestra primero el más reciente. */
   return shown.sort((a, b) => b.data.year - a.data.year || b.data.number - a.data.number);
 }

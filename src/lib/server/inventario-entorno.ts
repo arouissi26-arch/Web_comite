@@ -151,6 +151,16 @@ export const VARIABLES: readonly VariableEntorno[] = [
     publica: true,
   },
   {
+    nombre: 'DEMO_CONTENT',
+    grupo: 'base',
+    urgencia: 'opcional',
+    siFalta:
+      'Nada: sin contenido real la web dice «0 vagues» y no inventa ninguna convocatoria. Es lo correcto en producción.',
+    donde:
+      'Solo «1» en una demo o preview: rellena una web vacía con los ejemplos marcados. Nunca en la web pública.',
+    publica: false,
+  },
+  {
     nombre: 'PUBLIC_SIMULATE_STATE',
     grupo: 'base',
     urgencia: 'opcional',

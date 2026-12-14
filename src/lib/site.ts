@@ -11,6 +11,9 @@
  *                           de inventar una dirección que nadie leería.
  *   PUBLIC_SHOW_MEMBERS     "true" publica la lista de miembros. Por defecto NO:
  *                           son menores y hace falta autorización.
+ *   DEMO_CONTENT            "1" rellena una web VACÍA con los ejemplos marcados (solo para
+ *                           demos). Por defecto NO: en producción, sin contenido real la
+ *                           web dice «0 vagues», no inventa una convocatoria.
  *   ALLOW_EXAMPLES          "1" permite publicar datos marcados example:true.
  *   PUBLIC_SIMULATE_STATE   Estado forzado del hero (sólo dev/preview).
  */
@@ -82,6 +85,13 @@ export const SHOW_MEMBERS = envFlag(
   import.meta.env.PUBLIC_SHOW_MEMBERS as string | undefined,
   false,
 );
+
+/**
+ * Rellenar una web sin contenido real con los ejemplos (marcados y noindex).
+ * Apagado por defecto: una web pública no debe anunciar una huelga inventada,
+ * ni siquiera con aviso. El diseño, las capturas y las demos lo encienden.
+ */
+export const DEMO_CONTENT = envFlag(import.meta.env.DEMO_CONTENT as string | undefined, false);
 
 /** Permite datos de ejemplo en producción (sólo demos deliberadas). */
 export const ALLOW_EXAMPLES = envFlag(import.meta.env.ALLOW_EXAMPLES as string | undefined, false);

@@ -85,7 +85,11 @@ describe.skipIf(!hay)('la imagen para redes (og:image) existe de verdad', () => 
    * Esta prueba lee el `og:image` REAL del HTML construido y exige que el
    * fichero esté en el build.
    */
-  const paginas = ['ca/index.html', 'es/index.html', 'ca/comunicats/2027-001/index.html'];
+  /* La ficha de un comunicado solo existe si hay comunicados publicados: sin
+     contenido real no se generan (los ejemplos no se publican). */
+  const paginas = ['ca/index.html', 'es/index.html', 'ca/comunicats/2027-001/index.html'].filter(
+    (p) => !p.includes('comunicats/') || existsSync(`${RAIZ}/${p}`),
+  );
 
   for (const pagina of paginas) {
     it(`${pagina} declara una og:image que existe`, () => {

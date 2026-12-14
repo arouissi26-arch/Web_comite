@@ -51,59 +51,98 @@ if (!RAIZ) {
 }
 console.log(`[demo] raíz del build: ${RAIZ}`);
 
-/* ── 1. La portada avisa de que el cartel es de ejemplo ───────────────────── */
-{
-  const html = leer(`${RAIZ}/ca/index.html`);
-  const hero = html.slice(html.indexOf('class="hero__inner'));
-
-  if (!hero.includes('DADES D’EXEMPLE')) {
-    errores.push('La portada no muestra el aviso de ejemplo dentro del cartel.');
-  } else {
-    const aviso = hero.indexOf('DADES D’EXEMPLE');
-    /* Primera fecha del cartel visible. */
-    const fecha = hero.search(/\d{1,2} de \w+ del \d{4}/);
-    if (fecha !== -1 && aviso > fecha) {
-      errores.push('El aviso de ejemplo sale DESPUÉS de la fecha en el cartel.');
-    }
-  }
-}
-
-/* ── 2. El equivalente en castellano ─────────────────────────────────────── */
-{
-  const html = leer(`${RAIZ}/es/index.html`);
-  if (!html.includes('DATOS DE EJEMPLO')) {
-    errores.push('La portada en castellano no avisa de datos de ejemplo.');
-  }
-}
-
-/* ── 3. Los índices también avisan ───────────────────────────────────────── */
-for (const f of [`${RAIZ}/ca/comunicats/index.html`, `${RAIZ}/ca/calendari/index.html`]) {
-  if (hay(f) && !leer(f).includes('DADES D’EXEMPLE')) {
-    errores.push(`${f} muestra contenido de ejemplo sin aviso.`);
-  }
-}
-
-/* Se decide una vez: el bloque de abajo y el resumen final lo necesitan. */
+/*
+ * DOS MODOS, y el script decide cuál mira el HTML, no una variable.
+ *   · Web VACÍA (producción normal): no puede haber NI RASTRO de los ejemplos.
+ *   · Demo (`DEMO_CONTENT=1`): los ejemplos van señalizados y no indexables.
+ */
+const portada = leer(`${RAIZ}/ca/index.html`);
+const modoDemo = portada.includes('DADES D’EXEMPLE');
 const robots = hay(`${RAIZ}/robots.txt`) ? leer(`${RAIZ}/robots.txt`) : '';
 const soloEjemplos = robots.includes('CONTINGUT D');
 
-/* ── 4. Con contenido inventado, nada se indexa ──────────────────────────── */
-{
-  if (soloEjemplos) {
-    if (!/User-agent: \*\nDisallow: \//.test(robots)) {
-      errores.push('robots.txt anuncia «sólo ejemplos» pero no bloquea la indexación.');
+if (!modoDemo) {
+  const rastros = [
+    ['2027-03-11', 'la fecha de la convocatoria de ejemplo'],
+    ['11 de març del 2027', 'la fecha de ejemplo escrita'],
+    ['CEFA-2027-00', 'un comunicado de ejemplo'],
+  ];
+  const paginas = [
+    `${RAIZ}/ca/index.html`,
+    `${RAIZ}/es/index.html`,
+    `${RAIZ}/ca/calendari/index.html`,
+    `${RAIZ}/ca/comunicats/index.html`,
+  ];
+  for (const f of paginas) {
+    if (!hay(f)) continue;
+    const html = leer(f);
+    for (const [rastro, que] of rastros) {
+      if (html.includes(rastro)) errores.push(`${f} contiene ${que} («${rastro}») sin ser demo.`);
     }
-    for (const f of [
-      `${RAIZ}/ca/index.html`,
-      `${RAIZ}/ca/comunicats/index.html`,
-      `${RAIZ}/ca/comunicats/2027-001/index.html`,
-    ]) {
-      if (hay(f) && !leer(f).includes('name="robots" content="noindex, nofollow"')) {
-        errores.push(`${f} se puede indexar aunque su contenido sea de ejemplo.`);
+  }
+  if (!portada.includes('hero--none')) {
+    errores.push('Sin contenido real, la portada debería estar en el estado «sin convocatoria».');
+  }
+  /* El chat responde con lo que hay en su índice: tampoco puede tener ejemplos. */
+  if (hay('src/data/chat-index.json')) {
+    const indice = leer('src/data/chat-index.json');
+    if (/"sourceId":\s*"(comunicats\/ccv-2027-00|vagues\/\d{4}-\d{2}-\d{2}-exemple)/.test(indice)) {
+      errores.push('El índice del chat contiene una convocatoria o comunicado de ejemplo.');
+    }
+  }
+} else {
+  /* ── 1. La portada avisa de que el cartel es de ejemplo ───────────────────── */
+  {
+    const html = leer(`${RAIZ}/ca/index.html`);
+    const hero = html.slice(html.indexOf('class="hero__inner'));
+
+    if (!hero.includes('DADES D’EXEMPLE')) {
+      errores.push('La portada no muestra el aviso de ejemplo dentro del cartel.');
+    } else {
+      const aviso = hero.indexOf('DADES D’EXEMPLE');
+      /* Primera fecha del cartel visible. */
+      const fecha = hero.search(/\d{1,2} de \w+ del \d{4}/);
+      if (fecha !== -1 && aviso > fecha) {
+        errores.push('El aviso de ejemplo sale DESPUÉS de la fecha en el cartel.');
       }
     }
-  } else if (robots.includes('Disallow: /\n') && !robots.includes('_sistema')) {
-    avisos.push('robots.txt bloquea todo el sitio pero no parece modo demostración.');
+  }
+
+  /* ── 2. El equivalente en castellano ─────────────────────────────────────── */
+  {
+    const html = leer(`${RAIZ}/es/index.html`);
+    if (!html.includes('DATOS DE EJEMPLO')) {
+      errores.push('La portada en castellano no avisa de datos de ejemplo.');
+    }
+  }
+
+  /* ── 3. Los índices también avisan ───────────────────────────────────────── */
+  for (const f of [`${RAIZ}/ca/comunicats/index.html`, `${RAIZ}/ca/calendari/index.html`]) {
+    if (hay(f) && !leer(f).includes('DADES D’EXEMPLE')) {
+      errores.push(`${f} muestra contenido de ejemplo sin aviso.`);
+    }
+  }
+
+  /* Se decide una vez: el bloque de abajo y el resumen final lo necesitan. */
+
+  /* ── 4. Con contenido inventado, nada se indexa ──────────────────────────── */
+  {
+    if (soloEjemplos) {
+      if (!/User-agent: \*\nDisallow: \//.test(robots)) {
+        errores.push('robots.txt anuncia «sólo ejemplos» pero no bloquea la indexación.');
+      }
+      for (const f of [
+        `${RAIZ}/ca/index.html`,
+        `${RAIZ}/ca/comunicats/index.html`,
+        `${RAIZ}/ca/comunicats/2027-001/index.html`,
+      ]) {
+        if (hay(f) && !leer(f).includes('name="robots" content="noindex, nofollow"')) {
+          errores.push(`${f} se puede indexar aunque su contenido sea de ejemplo.`);
+        }
+      }
+    } else if (robots.includes('Disallow: /\n') && !robots.includes('_sistema')) {
+      avisos.push('robots.txt bloquea todo el sitio pero no parece modo demostración.');
+    }
   }
 }
 
@@ -121,5 +160,9 @@ if (errores.length > 0) {
 }
 
 console.log(
-  `[demo] ${soloEjemplos ? 'contenido de ejemplo señalizado y no indexable' : 'contenido real: indexable'}`,
+  modoDemo
+    ? '[demo] contenido de ejemplo señalizado y no indexable'
+    : soloEjemplos
+      ? '[demo] web sin contenido real: sin rastro de ejemplos y no indexable hasta que lo haya'
+      : '[demo] contenido real: indexable',
 );
