@@ -39,6 +39,7 @@ export const ca = {
     play: 'Veure la presentació',
     skip: 'Ara no',
     replay: 'Tornar a veure la presentació',
+    hint: 'Baixa per entrar a la web ↓',
     skipVideo: 'Saltar el vídeo',
     video: 'Presentació en vídeo de la CEFA',
     meta: 'Vídeo · 1 min 28 s · amb so',

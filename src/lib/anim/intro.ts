@@ -1,10 +1,11 @@
 /**
  * intro.ts — oferta de la presentación en vídeo (solo portada, una vez).
  *
- * Flujo: diálogo → «Veure»: bandas que se abren, el vídeo sube a pantalla
- * completa y suena (hay gesto) → al acabar (o «Saltar»), sale de pantalla
- * completa y las dos mitades se abren dejando ver la portada. «Ara no» solo
- * cierra. Cualquiera de las dos salidas guarda `cefa_intro` y no vuelve a salir.
+ * Flujo: diálogo → «Veure»: el vídeo sube a pantalla completa y suena (hay
+ * gesto) → al acabar (o «Saltar»), sobre negro, la placa CEFA crece hasta
+ * ocupar la pantalla y, a medida que se BAJA (rueda, dedo, teclas o el botón),
+ * se encoge y vuelve a su sitio en la cabecera mientras aparece la portada.
+ * «Ara no»: la marca aterriza sola, sin vídeo. Cualquiera de las dos salidas guarda `cefa_intro` y no vuelve a salir.
  * El vídeo no se pide hasta pulsar «Veure». Ver DESIGN.md § 10.
  */
 export function iniciarIntro(): void {
@@ -50,7 +51,7 @@ export function iniciarIntro(): void {
   const salirPantallaCompleta = (): void => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   };
-  const cerrar = (): void => {
+  const cerrar = (tras: 'video' | 'oferta' = 'oferta'): void => {
     if (cerrado) return;
     cerrado = true;
     recordar();
@@ -66,7 +67,153 @@ export function iniciarIntro(): void {
     if (!dur || parseFloat(dur) === 0) return fin();
     /* Esperar a que la ventana deje la pantalla completa: si no, las medidas
        del logo de la cabecera son las de otra ventana. */
-    setTimeout(() => aterrizarLogo(fin), document.fullscreenElement ? 260 : 0);
+    const salida = tras === 'video' ? logoGigante : aterrizarLogo;
+    setTimeout(() => salida(fin), document.fullscreenElement ? 260 : 0);
+  };
+
+  /* SALIDA DEL VÍDEO: la placa CEFA (la del final del vídeo) crece hasta
+     ocupar la pantalla; después, cada gesto de bajar la encoge y la lleva a
+     su sitio en la cabecera. Se construye ya gigante (texto nítido) y se
+     reduce con `scale`, nunca al revés. Subir deshace; al llegar, la web es
+     la de siempre y el scroll vuelve a ser el normal. */
+  const logoGigante = (fin: () => void): void => {
+    const real = document.querySelector<HTMLElement>('.site-header .brand__mark');
+    const r = real?.getBoundingClientRect();
+    if (!real || !r || r.width === 0) return aterrizarLogo(fin);
+    const css = getComputedStyle(html);
+    const salida = css.getPropertyValue('--ease-out').trim() || 'ease-out';
+    const W = innerWidth;
+    const H = innerHeight;
+    const g = Math.min((W * 0.92) / r.width, (H * 0.62) / r.height);
+    const gw = r.width * g;
+    const gh = r.height * g;
+    const x0 = (W - gw) / 2;
+    const y0 = (H - gh) / 2;
+
+    raiz.classList.add('intro--fin');
+    const logo = real.cloneNode(true) as HTMLElement;
+    logo.setAttribute('aria-hidden', 'true');
+    logo.classList.add('intro__logo');
+    Object.assign(logo.style, {
+      left: `${x0}px`,
+      top: `${y0}px`,
+      fontSize: `${parseFloat(getComputedStyle(real).fontSize) * g}px`,
+      transformOrigin: '0 0',
+    });
+    document.body.append(logo);
+    real.style.visibility = 'hidden';
+
+    const pista = document.createElement('button');
+    pista.type = 'button';
+    pista.className = 'intro__hint';
+    pista.textContent = raiz.dataset.hint ?? '↓';
+    raiz.append(pista);
+
+    /* 1 · desde el tamaño de la placa del vídeo hasta ocupar la pantalla */
+    const k = Math.min(1, (W * 0.45) / gw);
+    const crece = logo.animate(
+      [
+        { transform: `translate(${(gw - gw * k) / 2}px, ${(gh - gh * k) / 2}px) scale(${k})` },
+        { transform: 'none' },
+      ],
+      /* sin `fill` al final: al acabar manda el `transform` en línea del scroll */
+      { duration: 1100, easing: salida, fill: 'backwards' },
+    );
+
+    const pagina = [...document.querySelectorAll<HTMLElement>('body > *')].filter(
+      (e) =>
+        e !== raiz &&
+        e !== logo &&
+        !e.matches('.site-header, script, .curtain, .skip-link, .scroll-progress'),
+    );
+    const dx = r.left - x0;
+    const dy = r.top - y0;
+    const suave = (t: number): number => 1 - (1 - t) ** 2;
+    let p = 0;
+    let listo = false;
+    const pintar = (): void => {
+      const e = suave(p);
+      const sc = 1 + (1 / g - 1) * e;
+      logo.style.transform = `translate(${dx * e}px, ${dy * e}px) scale(${sc})`;
+      raiz.style.opacity = String(1 - e);
+      pista.style.opacity = String(Math.max(0, 1 - p * 4));
+      for (const el of pagina) {
+        el.style.transform = e < 1 ? `translateY(${(1 - e) * 14}vh)` : '';
+        el.style.opacity = e < 1 ? String(e) : '';
+      }
+      if (p >= 1) terminar();
+    };
+    const mover = (d: number): void => {
+      if (!listo) return;
+      p = Math.min(1, Math.max(0, p + d));
+      requestAnimationFrame(pintar);
+    };
+    const rueda = (ev: WheelEvent): void => {
+      ev.preventDefault();
+      mover(ev.deltaY / (H * 1.6));
+    };
+    let yt = 0;
+    const toque = (ev: TouchEvent): void => {
+      yt = ev.touches[0]?.clientY ?? 0;
+    };
+    const arrastre = (ev: TouchEvent): void => {
+      ev.preventDefault();
+      const y = ev.touches[0]?.clientY ?? yt;
+      mover((yt - y) / (H * 0.9));
+      yt = y;
+    };
+    const teclas = (ev: KeyboardEvent): void => {
+      const paso: Record<string, number> = {
+        ArrowDown: 0.12,
+        PageDown: 0.3,
+        ' ': 0.3,
+        End: 1,
+        ArrowUp: -0.12,
+        PageUp: -0.3,
+        Home: -1,
+      };
+      if (ev.key in paso) {
+        ev.preventDefault();
+        mover(paso[ev.key] ?? 0);
+      }
+    };
+    const auto = (): void => {
+      const de = p;
+      const t0 = performance.now();
+      const paso = (t: number): void => {
+        const u = Math.min(1, (t - t0) / 1300);
+        p = de + (1 - de) * u;
+        pintar();
+        if (u < 1) requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    };
+    let hecho = false;
+    function terminar(): void {
+      if (hecho) return;
+      hecho = true;
+      removeEventListener('wheel', rueda);
+      removeEventListener('touchstart', toque);
+      removeEventListener('touchmove', arrastre);
+      removeEventListener('keydown', teclas);
+      for (const el of pagina) {
+        el.style.transform = '';
+        el.style.opacity = '';
+      }
+      real!.style.visibility = '';
+      logo.remove();
+      fin();
+    }
+
+    addEventListener('wheel', rueda, { passive: false });
+    addEventListener('touchstart', toque, { passive: true });
+    addEventListener('touchmove', arrastre, { passive: false });
+    addEventListener('keydown', teclas);
+    pista.addEventListener('click', auto);
+    void crece.finished.then(() => {
+      listo = true;
+      pista.focus({ preventScroll: true });
+    });
   };
 
   /* SALIDA: la marca aparece grande en el centro, sobre crema, y baja hasta
@@ -163,25 +310,25 @@ export function iniciarIntro(): void {
     } catch {
       /* iOS u otros: se queda a pantalla del diálogo, que ya es completa */
     }
-    video.addEventListener('ended', cerrar, { once: true });
-    video.addEventListener('error', cerrar, { once: true });
+    video.addEventListener('ended', () => cerrar('video'), { once: true });
+    video.addEventListener('error', () => cerrar('oferta'), { once: true });
     try {
       await video.play();
       panel.hidden = true;
       q('[data-intro-skipvideo]').focus();
     } catch {
-      cerrar();
+      cerrar('oferta');
     }
   };
 
   q('[data-intro-play]').addEventListener('click', () => void reproducir());
-  q('[data-intro-skip]').addEventListener('click', cerrar);
-  q('[data-intro-skipvideo]').addEventListener('click', cerrar);
+  q('[data-intro-skip]').addEventListener('click', () => cerrar('oferta'));
+  q('[data-intro-skipvideo]').addEventListener('click', () => cerrar('video'));
   raiz.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') cerrar();
+    if (e.key === 'Escape') cerrar(raiz.classList.contains('intro--entra') ? 'video' : 'oferta');
   });
   /* Salir de pantalla completa con Esc a mitad = quiere salir. */
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && raiz.classList.contains('intro--entra')) cerrar();
+    if (!document.fullscreenElement && raiz.classList.contains('intro--entra')) cerrar('video');
   });
 }
