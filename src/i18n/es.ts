@@ -92,6 +92,8 @@ export const es: Dict = {
       'En este momento no hay ninguna convocatoria de huelga estudiantil anunciada en el centro. Cuando la haya, se publicará aquí con la fecha verificada.',
     noEdictVerified: 'Última actualización del calendario',
     noEdictCta: 'Recibir un aviso cuando la haya',
+    noEdictUnit: 'huelgas',
+    noEdictChat: 'Resolver una duda en el chat',
     convenedBy: 'Convoca',
     dates: 'Fechas',
     verified: 'Última verificación',

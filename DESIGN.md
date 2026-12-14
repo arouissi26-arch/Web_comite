@@ -271,15 +271,15 @@ de una cifra tabular a `wdth 62`.
 
 **Máquina de estados** (`src/lib/strike.ts`, función pura y testeable):
 
-| Estado      | Condición                     | Cartel                                                                                       |
-| ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `scheduled` | falta > 48 h                  | Papel, número de tinta, placa amarilla                                                       |
-| `urgent`    | falta ≤ 48 h                  | **Inversión a `--alert`**, texto blanco, placa blanca, CTA invertido. Activa el aviso global |
-| `ongoing`   | hoy es día de huelga          | **Inversión a tinta**, número amarillo, placa amarilla                                       |
-| `pending`   | fecha anunciada sin ratificar | Número **sólo contorno**, placa discontinua + nota explicativa                               |
-| `finished`  | pasó la fecha                 | Número en `--ink-mute`, placa a contorno fino                                                |
-| `cancelled` | anulada con fuente            | Número y fecha **tachados en rojo**, placa a contorno                                        |
-| `none`      | sin convocatoria              | Titular + CTA, sin cifras                                                                    |
+| Estado      | Condición                     | Cartel                                                                                                                  |
+| ----------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `scheduled` | falta > 48 h                  | Papel, número de tinta, placa amarilla                                                                                  |
+| `urgent`    | falta ≤ 48 h                  | **Inversión a `--alert`**, texto blanco, placa blanca, CTA invertido. Activa el aviso global                            |
+| `ongoing`   | hoy es día de huelga          | **Inversión a tinta**, número amarillo, placa amarilla                                                                  |
+| `pending`   | fecha anunciada sin ratificar | Número **sólo contorno**, placa discontinua + nota explicativa                                                          |
+| `finished`  | pasó la fecha                 | Número en `--ink-mute`, placa a contorno fino                                                                           |
+| `cancelled` | anulada con fuente            | Número y fecha **tachados en rojo**, placa a contorno                                                                   |
+| `none`      | sin convocatoria              | **«0 vagues»** en tinta sólida (tope 16 rem) + placa amarilla «Cap vaga convocada», fecha de última actualización y CTA |
 
 Al salir el hero de pantalla, una **barra de estado compacta** mantiene visible
 el estado y los días restantes (pendiente de implementar en la tanda de páginas).
