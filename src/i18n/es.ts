@@ -29,6 +29,7 @@ export const es: Dict = {
     menu: 'Menú',
     open: 'Abrir el menú',
     close: 'Cerrar el menú',
+    playEnd: 'Ver solo el final',
     skip: 'Saltar al contenido',
     langSwitch: 'Lee esta página en catalán',
     subscribeShort: 'Suscripción',

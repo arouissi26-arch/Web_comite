@@ -28,6 +28,7 @@ export const ca = {
     menu: 'Menú',
     open: 'Obre el menú',
     close: 'Tanca el menú',
+    playEnd: 'Veure només el final',
     skip: 'Salta al contingut',
     langSwitch: 'Llegeix aquesta pàgina en castellà',
     subscribeShort: 'Subscripció',
