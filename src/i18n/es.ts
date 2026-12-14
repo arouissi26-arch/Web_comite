@@ -34,6 +34,16 @@ export const es: Dict = {
     subscribeShort: 'Suscripción',
   },
 
+  intro: {
+    title: 'Presentación de la CEFA',
+    lead: 'Un vídeo de minuto y medio que explica qué hay en la web: comunicados, calendario, mapa y chat.',
+    play: 'Ver la presentación',
+    skip: 'Ahora no',
+    skipVideo: 'Saltar el vídeo',
+    video: 'Presentación en vídeo de la CEFA',
+    meta: 'Vídeo · 1 min 28 s · con sonido',
+  },
+
   sound: {
     label: 'Sonido de la interfaz',
     on: 'activado',

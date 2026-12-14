@@ -227,6 +227,29 @@ const themeColor = tokenHex('--paper');
         /* Navegador sin Navigation Timing: sin banda, nada más. */
       }
     </script>
+    {
+      /* Oferta de la presentación en vídeo (solo portada, una vez). Si el módulo no
+        llega a marcar `data-listo`, a los 6 s se retira: nunca deja la web tapada. */
+    }
+    <script is:inline>
+      try {
+        const d = document.documentElement;
+        if (
+          /^\/(ca|es)\/?$/.test(location.pathname) &&
+          !localStorage.getItem('cefa_intro') &&
+          !matchMedia('(prefers-reduced-data: reduce)').matches &&
+          navigator.connection?.saveData !== true
+        ) {
+          d.classList.add('intro-pend');
+          setTimeout(() => {
+            if (!document.querySelector('[data-intro][data-listo]'))
+              d.classList.remove('intro-pend');
+          }, 6000);
+        }
+      } catch {
+        /* Sin localStorage: sin oferta. */
+      }
+    </script>
   </head>
   <body data-track={seMide ? `${base}/api/track` : undefined}>
     <a class="skip-link" href="#contingut">{dict.a11y.skipToContent}</a>
