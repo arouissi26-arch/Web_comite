@@ -457,7 +457,9 @@ const ariaCountdown = parts
       var(--hero-num-max)
     );
     display: flex;
-    align-items: flex-end;
+    /* Por la LÍNEA BASE de la cifra, no por el borde de su caja: la caja lleva
+       aire de interlínea debajo y «dies» quedaba flotando por debajo del número. */
+    align-items: last baseline;
     gap: 0.06em;
     font-family: var(--font-display);
     font-size: var(--hero-num);
@@ -504,12 +506,12 @@ const ariaCountdown = parts
     /* La unidad es una ETIQUETA del dato, no un segundo dato. A 7cqi competía
        con las cifras y rompía la lectura («93» y «dies» parecían dos cosas).
        Se mantiene por debajo del 4 % del contenedor y con peso 600. */
-    font-size: clamp(var(--step--1), 3.4cqi, var(--step-1));
+    font-size: clamp(var(--step-0), 4cqi, var(--step-2));
     font-weight: var(--wght-semi);
     font-variation-settings: 'wdth' var(--wdth-ui);
     letter-spacing: var(--track-label);
     line-height: 1;
-    padding-block-end: 0.35em;
+    padding-block-end: 0;
     margin-inline-start: 0.15em;
     /*
      * LA UNIDAD, EN TINTA SECUNDARIA, NO EN GRIS CLARO.
