@@ -228,7 +228,8 @@ const themeColor = tokenHex('--paper');
       }
     </script>
     {
-      /* Oferta de la presentación en vídeo (solo portada, una vez). Si el módulo no
+      /* Oferta de la presentación en vídeo: cada vez que se ENTRA en la portada desde
+        fuera (o con #intro); no al volver a ella navegando por la web. Si el módulo no
         llega a marcar `data-listo`, a los 6 s se retira: nunca deja la web tapada. */
     }
     <script is:inline>
@@ -236,7 +237,9 @@ const themeColor = tokenHex('--paper');
         const d = document.documentElement;
         if (
           /^\/(ca|es)\/?$/.test(location.pathname) &&
-          !localStorage.getItem('cefa_intro') &&
+          (location.hash === '#intro' ||
+            !document.referrer ||
+            new URL(document.referrer).origin !== location.origin) &&
           !matchMedia('(prefers-reduced-data: reduce)').matches &&
           navigator.connection?.saveData !== true
         ) {
@@ -247,7 +250,7 @@ const themeColor = tokenHex('--paper');
           }, 6000);
         }
       } catch {
-        /* Sin localStorage: sin oferta. */
+        /* Referrer ilegible: sin oferta. */
       }
     </script>
   </head>

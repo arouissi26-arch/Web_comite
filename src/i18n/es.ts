@@ -38,6 +38,7 @@ export const es: Dict = {
     title: 'Presentación de la CEFA',
     lead: 'Un vídeo de minuto y medio que explica qué hay en la web: comunicados, calendario, mapa y chat.',
     play: 'Ver la presentación',
+    playEnd: 'Ver solo el final',
     skip: 'Ahora no',
     replay: 'Volver a ver la presentación',
     hint: 'Baja para entrar en la web ↓',

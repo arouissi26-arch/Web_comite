@@ -37,6 +37,7 @@ export const ca = {
     title: 'Presentació de la CEFA',
     lead: 'Un vídeo de 1 minut i mig que explica què hi ha a la web: comunicats, calendari, mapa i xat.',
     play: 'Veure la presentació',
+    playEnd: 'Veure només el final',
     skip: 'Ara no',
     replay: 'Tornar a veure la presentació',
     hint: 'Baixa per entrar a la web ↓',

@@ -370,11 +370,10 @@ Sonidos sintetizados con WebAudio, sin archivos. **Nunca suena sin un gesto** de
 El botón de la cabecera sólo existe entre 768 y 1199 px (en 1200+ la navegación llena la fila);
 reserva su hueco con `data-sound-pending` para no mover nada al aparecer.
 
-**Intro en vídeo (solo portada, una vez).** `IntroVideo` ofrece la presentación en un diálogo
+**Intro en vídeo (portada, cada vez que se entra desde fuera o con `#intro`).** `IntroVideo` ofrece la presentación en un diálogo
 que solo existe con JS (`html.intro-pend`); sin JS la portada se lee entera. El vídeo no se
 descarga hasta pulsar «Veure» (`preload="none"`), suena porque hay gesto, y al acabar o al
-saltar las dos mitades se abren sobre la portada. «Ara no» y el final guardan `cefa_intro`
-(localStorage, declarado en la política) y no vuelve a salir. Se retira sola a los 6 s si el
+saltar las dos mitades se abren sobre la portada. No se guarda nada en el dispositivo. «Veure només el final» empieza a 4 s del final (`#t=`) para ver solo la transición. Se retira sola a los 6 s si el
 módulo no arranca, y no sale con `Save-Data`.
 
 **Suscripción = la llamada principal.** `SubscribeStrip` ya no es una franja corta: es un bloque a
@@ -382,7 +381,7 @@ sangre en `--mark` con tinta, título de cartel y botón grande, justo antes del
 páginas salvo la propia suscripción. Es la única superficie estática amarilla de gran tamaño y se
 justifica porque es lo más importante del sitio; no se extiende a nada más. La intro en vídeo es
 crema (`--paper`), como la web, y se abre en dos mitades; el pie ofrece «Tornar a veure la
-presentació» (borra `cefa_intro` y vuelve a la portada). Al acabar el vídeo, sobre tinta, la placa CEFA crece hasta ocupar la
+presentació» (vuelve a la portada con `#intro`). Al acabar el vídeo, sobre tinta, la placa CEFA crece hasta ocupar la
 pantalla; **al bajar** (rueda, dedo, teclas o «Baixa per entrar a la web ↓») se encoge y vuelve a
 su sitio en la cabecera mientras la portada sube; subir lo deshace. Se construye gigante y se
 reduce con `scale` (texto nítido). Con «Ara no», la marca aterriza sola; sin movimiento, cierre

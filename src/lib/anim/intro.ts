@@ -5,7 +5,7 @@
  * gesto) → al acabar (o «Saltar»), sobre negro, la placa CEFA crece hasta
  * ocupar la pantalla y, a medida que se BAJA (rueda, dedo, teclas o el botón),
  * se encoge y vuelve a su sitio en la cabecera mientras aparece la portada.
- * «Ara no»: la marca aterriza sola, sin vídeo. Cualquiera de las dos salidas guarda `cefa_intro` y no vuelve a salir.
+ * «Ara no»: la marca aterriza sola, sin vídeo. Se ofrece cada vez que se entra en la portada desde fuera; no se guarda nada. «Veure només el final» empieza el vídeo a 4 s del final para ver solo la transición. No vuelve a salir.
  * El vídeo no se pide hasta pulsar «Veure». Ver DESIGN.md § 10.
  */
 export function iniciarIntro(): void {
@@ -14,14 +14,9 @@ export function iniciarIntro(): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-intro-replay]')) {
     b.hidden = false;
     b.addEventListener('click', () => {
-      try {
-        localStorage.removeItem('cefa_intro');
-      } catch {
-        /* sin almacenamiento: se ofrece igualmente al llegar */
-      }
       const home = b.dataset.home ?? '/';
+      location.assign(`${home}#intro`);
       if (location.pathname.replace(/\/$/, '') === home.replace(/\/$/, '')) location.reload();
-      else location.assign(home);
     });
   }
   const raiz = document.querySelector<HTMLElement>('[data-intro]');
@@ -41,20 +36,13 @@ export function iniciarIntro(): void {
   q<HTMLButtonElement>('[data-intro-play]').focus();
 
   let cerrado = false;
-  const recordar = (): void => {
-    try {
-      localStorage.setItem('cefa_intro', '1');
-    } catch {
-      /* sin almacenamiento: volverá a ofrecerse */
-    }
-  };
   const salirPantallaCompleta = (): void => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   };
   const cerrar = (tras: 'video' | 'oferta' = 'oferta'): void => {
     if (cerrado) return;
     cerrado = true;
-    recordar();
+    if (location.hash === '#intro') history.replaceState(null, '', location.pathname);
     video.pause();
     const fin = (): void => {
       for (const e of resto) e.inert = false;
@@ -159,11 +147,12 @@ export function iniciarIntro(): void {
       const e = suave(p);
       const sc = 1 + (1 / g - 1) * e;
       logo.style.transform = `translate(${dx * e}px, ${dy * e}px) scale(${sc})`;
-      raiz.style.opacity = String(1 - e);
+      /* Sin transparencias (nada de «niebla»): el negro es una cortina opaca
+         que se recoge hacia arriba al bajar y deja la web nítida debajo. */
+      raiz.style.clipPath = `inset(0 0 ${e * 100}% 0)`;
       pista.style.opacity = String(Math.max(0, 1 - p * 4));
       for (const el of pagina) {
         el.style.transform = e < 1 ? `translateY(${(1 - e) * 14}vh)` : '';
-        el.style.opacity = e < 1 ? String(e) : '';
       }
       if (p >= 1) terminar();
     };
@@ -222,7 +211,6 @@ export function iniciarIntro(): void {
       removeEventListener('keydown', teclas);
       for (const el of pagina) {
         el.style.transform = '';
-        el.style.opacity = '';
       }
       real!.style.visibility = '';
       logo.remove();
@@ -325,10 +313,11 @@ export function iniciarIntro(): void {
       });
   };
 
-  const reproducir = async (): Promise<void> => {
+  const reproducir = async (soloFinal = false): Promise<void> => {
     raiz.classList.add('intro--entra');
     escena.hidden = false;
-    video.src = raiz.dataset.src ?? '';
+    /* `#t=` (fragmento de medio): el navegador pide el vídeo desde ese segundo. */
+    video.src = `${raiz.dataset.src ?? ''}${soloFinal ? '#t=83.9' : ''}`;
     try {
       await raiz.requestFullscreen?.();
     } catch {
@@ -351,6 +340,7 @@ export function iniciarIntro(): void {
   };
 
   q('[data-intro-play]').addEventListener('click', () => void reproducir());
+  q('[data-intro-end]').addEventListener('click', () => void reproducir(true));
   q('[data-intro-skip]').addEventListener('click', () => cerrar('oferta'));
   q('[data-intro-skipvideo]').addEventListener('click', () => cerrar('video'));
   raiz.addEventListener('keydown', (e) => {
