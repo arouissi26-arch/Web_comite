@@ -59,7 +59,15 @@ export function createMockContactService(delays = { ms: 700 }): ContactService {
 
 /* ── Suscripción: double opt-in ─────────────────────────────────────────── */
 
-export type SubscriptionState = 'pending' | 'confirmed' | 'error' | 'unsubscribed';
+export type SubscriptionState =
+  | 'pending'
+  | 'confirmed'
+  | 'error'
+  | 'unsubscribed'
+  | 'captcha'
+  | 'rate'
+  | 'unavailable'
+  | 'network';
 
 export interface SubscriptionService {
   readonly id: string;

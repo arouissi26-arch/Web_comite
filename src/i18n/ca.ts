@@ -322,6 +322,7 @@ export const ca = {
       confirmed: 'Subscripció confirmada',
       confirmedBody: 'Ja ets a la llista. Cada correu inclou un enllaç per donar-te de baixa.',
       error: 'No s’ha pogut completar',
+      sendFailed: 'No s’ha pogut enviar la subscripció. Torna-ho a provar d’aquí a una estona.',
       errorBody:
         'L’enllaç pot haver caducat o ja estar usat. Torna a subscriure’t si vols rebre els avisos.',
       unsubscribed: 'Baixa completada',

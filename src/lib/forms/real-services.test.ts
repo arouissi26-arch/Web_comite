@@ -106,6 +106,15 @@ describe('suscripción: llama a /api/subscribe', () => {
 
   it('un captcha fallido NO devuelve éxito', async () => {
     stubFetch(400, { ok: false, code: 'captcha_failed' });
+    expect(await createSubscriptionService().request('a@b.es')).toBe('captcha');
+  });
+
+  it('cada fallo se distingue: ya no todo es «el enlace ha caducado»', async () => {
+    stubFetch(503, { ok: false, code: 'service_unavailable' });
+    expect(await createSubscriptionService().request('a@b.es')).toBe('unavailable');
+    stubFetch(429, { ok: false, code: 'rate_limited' });
+    expect(await createSubscriptionService().request('a@b.es')).toBe('rate');
+    stubFetch(500, { ok: false });
     expect(await createSubscriptionService().request('a@b.es')).toBe('error');
   });
 
