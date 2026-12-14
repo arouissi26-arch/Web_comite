@@ -56,7 +56,6 @@ export function iniciarIntro(): void {
     cerrado = true;
     recordar();
     video.pause();
-    salirPantallaCompleta();
     const fin = (): void => {
       for (const e of resto) e.inert = false;
       html.classList.remove('intro-pend');
@@ -68,7 +67,15 @@ export function iniciarIntro(): void {
     /* Esperar a que la ventana deje la pantalla completa: si no, las medidas
        del logo de la cabecera son las de otra ventana. */
     const salida = tras === 'video' ? logoGigante : aterrizarLogo;
-    setTimeout(() => salida(fin), document.fullscreenElement ? 260 : 0);
+    /* Medir DESPUÉS de dejar la pantalla completa: si no, las medidas son las
+       de otra ventana. El vídeo está en pausa, así que su fotograma no cambia. */
+    const seguir = (): void => {
+      requestAnimationFrame(() => salida(fin));
+    };
+    if (document.fullscreenElement) {
+      document.addEventListener('fullscreenchange', seguir, { once: true });
+      salirPantallaCompleta();
+    } else seguir();
   };
 
   /* SALIDA DEL VÍDEO: la placa CEFA (la del final del vídeo) crece hasta
@@ -90,7 +97,6 @@ export function iniciarIntro(): void {
     const x0 = (W - gw) / 2;
     const y0 = (H - gh) / 2;
 
-    raiz.classList.add('intro--fin');
     const logo = real.cloneNode(true) as HTMLElement;
     logo.setAttribute('aria-hidden', 'true');
     logo.classList.add('intro__logo');
@@ -109,16 +115,34 @@ export function iniciarIntro(): void {
     pista.textContent = raiz.dataset.hint ?? '↓';
     raiz.append(pista);
 
-    /* 1 · desde el tamaño de la placa del vídeo hasta ocupar la pantalla */
-    const k = Math.min(1, (W * 0.45) / gw);
+    /* 1 · NACE DE LA PLACA DEL VÍDEO: el último plano (pausado antes de su
+       fundido a negro) tiene la placa en x 7,8–55,7 %, y 15–54,6 % del
+       fotograma. La copia se coloca encima, exacta, y en el mismo fotograma
+       se quita el vídeo: no hay corte ni fundido, solo crece. */
+    const vr = video.getBoundingClientRect();
+    const fs =
+      video.videoWidth && !escena.hidden
+        ? Math.min(vr.width / video.videoWidth, vr.height / video.videoHeight)
+        : 0;
+    let desde = `translate(${(gw - gw * 0.45) / 2}px, ${(gh - gh * 0.45) / 2}px) scale(0.45)`;
+    if (fs > 0) {
+      const cw = video.videoWidth * fs;
+      const ch = video.videoHeight * fs;
+      const ox = vr.left + (vr.width - cw) / 2;
+      const oy = vr.top + (vr.height - ch) / 2;
+      const pw = cw * (0.5573 - 0.0776);
+      const ks = pw / gw;
+      const cy = oy + ch * ((0.15 + 0.5463) / 2);
+      desde = `translate(${ox + cw * 0.0776 - x0}px, ${cy - (gh * ks) / 2 - y0}px) scale(${ks})`;
+    }
+    raiz.classList.add('intro--fin');
     const crece = logo.animate(
-      [
-        { transform: `translate(${(gw - gw * k) / 2}px, ${(gh - gh * k) / 2}px) scale(${k})` },
-        { transform: 'none' },
-      ],
+      [{ transform: desde }, { transform: 'none' }],
       /* sin `fill` al final: al acabar manda el `transform` en línea del scroll */
-      { duration: 1100, easing: salida, fill: 'backwards' },
+      { duration: 900, easing: salida, fill: 'backwards' },
     );
+    /* durante la animación manda ella; al acabar, el estado gigante en línea */
+    logo.style.transform = 'none';
 
     const pagina = [...document.querySelectorAll<HTMLElement>('body > *')].filter(
       (e) =>
@@ -311,6 +335,11 @@ export function iniciarIntro(): void {
       /* iOS u otros: se queda a pantalla del diálogo, que ya es completa */
     }
     video.addEventListener('ended', () => cerrar('video'), { once: true });
+    /* El vídeo acaba con ~1,3 s de fundido a negro: la salida empieza antes,
+       con la placa todavía en pantalla. */
+    video.addEventListener('timeupdate', () => {
+      if (video.duration && video.currentTime >= video.duration - 1.8) cerrar('video');
+    });
     video.addEventListener('error', () => cerrar('oferta'), { once: true });
     try {
       await video.play();
