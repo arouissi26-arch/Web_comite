@@ -382,9 +382,11 @@ sangre en `--mark` con tinta, título de cartel y botón grande, justo antes del
 páginas salvo la propia suscripción. Es la única superficie estática amarilla de gran tamaño y se
 justifica porque es lo más importante del sitio; no se extiende a nada más. La intro en vídeo es
 crema (`--paper`), como la web, y se abre en dos mitades; el pie ofrece «Tornar a veure la
-presentació» (borra `cefa_intro` y vuelve a la portada). Al cerrar la intro, la marca de la cabecera aparece grande en el
-centro sobre crema y **aterriza en su sitio** mientras la portada sube y el crema se disuelve
-(WAAPI con curvas de tokens; sin movimiento, cierre seco).
+presentació» (borra `cefa_intro` y vuelve a la portada). Al acabar el vídeo, sobre tinta, la placa CEFA crece hasta ocupar la
+pantalla; **al bajar** (rueda, dedo, teclas o «Baixa per entrar a la web ↓») se encoge y vuelve a
+su sitio en la cabecera mientras la portada sube; subir lo deshace. Se construye gigante y se
+reduce con `scale` (texto nítido). Con «Ara no», la marca aterriza sola; sin movimiento, cierre
+seco.
 
 **El amarillo en movimiento** (banda del cambio de página y barra de lectura) no es un
 marcador: no lleva texto ni está detrás de un dato, dura menos de un segundo o es una línea de

@@ -40,6 +40,7 @@ export const es: Dict = {
     play: 'Ver la presentación',
     skip: 'Ahora no',
     replay: 'Volver a ver la presentación',
+    hint: 'Baja para entrar en la web ↓',
     skipVideo: 'Saltar el vídeo',
     video: 'Presentación en vídeo de la CEFA',
     meta: 'Vídeo · 1 min 28 s · con sonido',

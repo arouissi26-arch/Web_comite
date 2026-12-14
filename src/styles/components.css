@@ -1072,6 +1072,38 @@
     pointer-events: none;
   }
 
+  /* Final del vídeo: fondo de tinta (el del último plano) y pista para bajar. */
+  .intro--fin {
+    background-color: var(--ink);
+  }
+
+  .intro--fin .intro__stage,
+  .intro--fin .intro__panel,
+  .intro--fin .intro__half {
+    display: none;
+  }
+
+  .intro__hint {
+    position: absolute;
+    inset-block-end: var(--space-8);
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: max-content;
+    min-height: var(--tap);
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    background: none;
+    color: var(--on-ink);
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: var(--wght-semi);
+    cursor: pointer;
+  }
+
+  .intro__hint:focus-visible {
+    outline: var(--rule) solid var(--mark);
+  }
+
   .intro__skip {
     position: absolute;
     inset-block-end: var(--space-4);
