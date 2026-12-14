@@ -46,6 +46,9 @@ export function createSubscriptionService(): SubscriptionService {
     simulated: false,
 
     async request(email: string): Promise<SubscriptionState> {
+      /* Sin respuesta de Turnstile no hay nada que enviar: el servidor la exige
+         (≥ 10 caracteres) y devolvía «dades no vàlides», que no dice nada. */
+      if (readTurnstileToken().length < 10) return 'captcha';
       const out = await postJson<{ state: string }>('/api/subscribe', {
         email,
         lang: docLang(),
@@ -96,6 +99,7 @@ export function createApiContactService(): ContactService {
     simulated: false,
 
     async send(payload: ContactPayload): Promise<SubmitResult> {
+      if (readTurnstileToken().length < 10) return { ok: false, message: 'captcha_failed' };
       const out = await postJson<{ message: string }>('/api/contact', {
         name: payload.name,
         email: payload.email,
