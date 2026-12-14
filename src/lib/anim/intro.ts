@@ -5,7 +5,7 @@
  * gesto) → al acabar (o «Saltar»), sobre negro, la placa CEFA crece hasta
  * ocupar la pantalla y, a medida que se BAJA (rueda, dedo, teclas o el botón),
  * se encoge y vuelve a su sitio en la cabecera mientras aparece la portada.
- * «Ara no»: la marca aterriza sola, sin vídeo. Se ofrece cada vez que se entra en la portada desde fuera; no se guarda nada. «Veure només el final» empieza el vídeo a 4 s del final para ver solo la transición. No vuelve a salir.
+ * «Ara no»: la marca aterriza sola, sin vídeo. Se ofrece CADA vez que se carga la portada; no se guarda nada. «Veure només el final» empieza el vídeo a 4 s del final para ver solo la transición.
  * El vídeo no se pide hasta pulsar «Veure». Ver DESIGN.md § 10.
  */
 export function iniciarIntro(): void {

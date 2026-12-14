@@ -370,7 +370,7 @@ Sonidos sintetizados con WebAudio, sin archivos. **Nunca suena sin un gesto** de
 El botón de la cabecera sólo existe entre 768 y 1199 px (en 1200+ la navegación llena la fila);
 reserva su hueco con `data-sound-pending` para no mover nada al aparecer.
 
-**Intro en vídeo (portada, cada vez que se entra desde fuera o con `#intro`).** `IntroVideo` ofrece la presentación en un diálogo
+**Intro en vídeo (portada, CADA vez que se carga).** `IntroVideo` ofrece la presentación en un diálogo
 que solo existe con JS (`html.intro-pend`); sin JS la portada se lee entera. El vídeo no se
 descarga hasta pulsar «Veure» (`preload="none"`), suena porque hay gesto, y al acabar o al
 saltar las dos mitades se abren sobre la portada. No se guarda nada en el dispositivo. «Veure només el final» empieza a 4 s del final (`#t=`) para ver solo la transición. Se retira sola a los 6 s si el
