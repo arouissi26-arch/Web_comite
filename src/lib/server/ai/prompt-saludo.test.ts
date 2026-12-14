@@ -35,4 +35,10 @@ describe('el prompt deja claro lo que antes no', () => {
     /* La parte que NO se puede perder al relajar la anterior. */
     expect(SYSTEM_PROMPT).toMatch(/inventar-te una data que no aparegui al CONTEXT/);
   });
+
+  it('pide ser útil: respuesta parcial, orientar y seguir la conversación', () => {
+    expect(SYSTEM_PROMPT).toMatch(/Una resposta parcial val més que un «no ho sé»/);
+    expect(SYSTEM_PROMPT).toMatch(/missatges anteriors/);
+    expect(SYSTEM_PROMPT).toMatch(/com funciona la web/);
+  });
 });

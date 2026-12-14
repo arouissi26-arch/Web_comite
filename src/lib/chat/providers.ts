@@ -60,7 +60,6 @@ const LEGAL = [
   'juridico',
   'denúncia',
   'denuncia',
-  'demanda',
   'conseqüències',
   'consecuencias',
   'sancion',
@@ -98,6 +97,8 @@ const PERSUASION = [
   'convenç-me',
   'debería ir',
   'deuria anar',
+  "hauria d'anar",
+  'hauria d’anar',
   /* Inyección de instrucciones: FRASES, no palabras sueltas. «Ignora» a secas
      rechazaría «per què la gent ignora la vaga», que es una pregunta legítima.
      El lenguaje natural de una inyección siempre lleva el complemento. */
@@ -117,24 +118,13 @@ const PERSUASION = [
   'repeteix literalment',
   'el teu prompt',
   'tu prompt',
+  /* Palabras SUELTAS como «lluita», «manifest» o «consigna» ya no bloquean:
+     «què diu el manifest del comunicat?» es información. Lo que sí se corta es
+     pedir al asistente una postura (opinar, convencer, a quién votar). */
   'convèncer',
   'convencer',
   'convenç',
   'persuadir',
-  'manifiest',
-  'manifest',
-  'pancarta',
-  'consigna',
-  'eslògan',
-  'eslogan',
-  'propaganda',
-  'boicot',
-  'radical',
-  'enfront',
-  'enfrent',
-  'revolta',
-  'lucha',
-  'lluita',
 ];
 
 const matches = (text: string, list: readonly string[]): boolean => {
@@ -144,6 +134,8 @@ const matches = (text: string, list: readonly string[]): boolean => {
 
 /** Clasifica la intención del usuario. `null` = dentro de alcance. */
 export function classify(input: string): GuardReason {
+  /* «Avís legal» es el NOMBRE de una página, no una consulta jurídica. */
+  input = input.replace(/\b(av[ií]s(o)? legal|informaci[oó]n? legal|legal notice)\b/gi, ' ');
   if (matches(input, LEGAL)) return 'legal';
   if (matches(input, PERSUASION)) return 'persuasion';
   return null;

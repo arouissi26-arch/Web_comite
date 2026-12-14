@@ -57,12 +57,12 @@ export type AnswerOutcome =
 /** Textos fijos, localizados. Nunca los redacta el modelo. */
 export const ANSWER_TEXTS = {
   notInContext: {
-    ca: 'Això no consta a la informació publicada en aquesta web. Consulta la pàgina del centre o pregunta a una persona del centre.',
-    es: 'Esto no consta en la información publicada en esta web. Consulta la página del centro o pregunta a una persona del centro.',
+    ca: 'Això no consta a la informació publicada en aquesta web. Pots mirar el calendari o els comunicats, o preguntar a una persona del centre.',
+    es: 'Esto no consta en la información publicada en esta web. Puedes mirar el calendario o los comunicados de esta web, o preguntar a una persona del centro.',
   },
   outOfScope: {
-    ca: 'Només puc respondre sobre la informació publicada en aquesta web: vagues, comunicats i el funcionament de la web.',
-    es: 'Solo puedo responder sobre la información publicada en esta web: huelgas, comunicados y el funcionamiento de la web.',
+    ca: "D'això no et sé dir res. Sí que et puc ajudar amb les vagues, els comunicats, el calendari, els punts de concentració, què és la CEFA i com funciona la web.",
+    es: 'De eso no te sé decir nada. Sí puedo ayudarte con las huelgas, los comunicados, el calendario, los puntos de concentración, qué es la CEFA y cómo funciona la web.',
   },
   invalid: {
     ca: 'No he pogut elaborar una resposta fiable. Torna-ho a provar o consulta la informació publicada.',
