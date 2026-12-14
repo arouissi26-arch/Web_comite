@@ -12,7 +12,7 @@
  *
  * `fetch` se sustituye por uno simulado: cero llamadas de red reales.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   createApiChatProvider,
@@ -22,7 +22,18 @@ import {
 import { errorKey, postJson } from './http';
 
 const realFetch = globalThis.fetch;
+/* Un navegador mínimo con la respuesta de Turnstile ya resuelta. Sin ella, los
+   servicios ni siquiera envían (ver `readTurnstileToken`). */
+beforeEach(() => {
+  /* Solo para los formularios con captcha; el chat no usa Turnstile. */
+  if (!/suscripción|contacto|Turnstile/.test(expect.getState().currentTestName ?? '')) return;
+  (globalThis as { document?: unknown }).document = {
+    documentElement: { lang: 'ca' },
+    querySelector: () => ({ value: 'token-de-prueba-0123456789' }),
+  };
+});
 afterEach(() => {
+  delete (globalThis as { document?: unknown }).document;
   globalThis.fetch = realFetch;
   vi.restoreAllMocks();
 });
@@ -258,5 +269,32 @@ describe('el sitio publicado NO usa los mocks', () => {
   it('readTurnstileToken lee el campo que rellena Cloudflare', () => {
     const src = readFileSync('src/lib/forms/real-services.ts', 'utf8');
     expect(src).toContain('cf-turnstile-response');
+  });
+});
+
+describe('sin respuesta de Turnstile no se envía nada', () => {
+  it('la suscripción devuelve «captcha» sin llamar al servidor', async () => {
+    const seen = stubFetch(200, { ok: true, state: 'pending' });
+    (globalThis as { document?: unknown }).document = {
+      documentElement: { lang: 'ca' },
+      querySelector: () => null,
+    };
+    expect(await createSubscriptionService().request('a@b.es')).toBe('captcha');
+    expect(seen).toHaveLength(0);
+  });
+  it('el contacto devuelve captcha_failed sin llamar al servidor', async () => {
+    const seen = stubFetch(200, { ok: true, message: 'sent' });
+    (globalThis as { document?: unknown }).document = {
+      documentElement: { lang: 'ca' },
+      querySelector: () => null,
+    };
+    const out = await createApiContactService().send({
+      name: 'A',
+      email: 'a@b.es',
+      subject: 's',
+      message: 'mensaje de prueba largo',
+    } as never);
+    expect(out).toMatchObject({ ok: false, message: 'captcha_failed' });
+    expect(seen).toHaveLength(0);
   });
 });

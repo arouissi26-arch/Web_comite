@@ -75,6 +75,8 @@ export const POST: APIRoute = async ({ request }) => {
       const key = issue.path[0];
       if (typeof key === 'string') fields[key] = issue.message;
     }
+    /* Sin respuesta de Turnstile no es «datos no válidos»: es el captcha. */
+    if ('turnstileToken' in fields) return json({ ok: false, code: 'captcha_failed' }, 400);
     return json({ ok: false, code: 'invalid_input', fields }, 400);
   }
   const input = parsed.data;

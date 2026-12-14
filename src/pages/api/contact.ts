@@ -57,6 +57,8 @@ export const POST: APIRoute = async ({ request }) => {
       const key = issue.path[0];
       if (typeof key === 'string') fields[key] = issue.message;
     }
+    /* Sin respuesta de Turnstile no es «datos no válidos»: es el captcha. */
+    if ('turnstileToken' in fields) return json({ ok: false, code: 'captcha_failed' }, 400);
     return json({ ok: false, code: 'invalid_input', fields }, 400);
   }
   const input = parsed.data;
@@ -74,11 +76,15 @@ export const POST: APIRoute = async ({ request }) => {
     captcha = await verifyTurnstile(input.turnstileToken, { remoteIp: ip });
   } catch (err) {
     if (err instanceof TurnstileConfigError) {
+      console.error('[contact] Turnstile sin configurar (falta TURNSTILE_SECRET_KEY).');
       return json({ ok: false, code: 'service_unavailable' }, 503);
     }
     throw err;
   }
-  if (!captcha.ok) return json({ ok: false, code: 'captcha_failed' }, 400);
+  if (!captcha.ok) {
+    console.error('[contact] captcha rechazado:', JSON.stringify(captcha));
+    return json({ ok: false, code: 'captcha_failed' }, 400);
+  }
 
   const db = getDb();
   const limit = await consume(db, ip, { scope: 'contact', limit: 3, windowSeconds: 24 * 3600 });
@@ -101,19 +107,34 @@ export const POST: APIRoute = async ({ request }) => {
   const inbox =
     process.env['CEFA_CONTACT_INBOX_EMAIL']?.trim() ||
     process.env['CCV_CONTACT_INBOX_EMAIL']?.trim();
-  if (!inbox) return json({ ok: false, code: 'service_unavailable' }, 503);
+  if (!inbox) {
+    console.error('[contact] falta CEFA_CONTACT_INBOX_EMAIL: no hay buzón de destino.');
+    return json({ ok: false, code: 'service_unavailable' }, 503);
+  }
 
-  const mail = await sendEmail({
-    to: { email: inbox },
-    replyTo: { email: input.email },
-    subject: `[CEFA web] ${input.subject}`,
-    text: `${input.name} <${input.email}>\n\n${input.message}`,
-    html: `<p><strong>${escapeHtml(input.name)}</strong> &lt;${escapeHtml(input.email)}&gt;</p>
+  let mail: Awaited<ReturnType<typeof sendEmail>>;
+  try {
+    mail = await sendEmail({
+      to: { email: inbox },
+      replyTo: { email: input.email },
+      subject: `[CEFA web] ${input.subject}`,
+      text: `${input.name} <${input.email}>\n\n${input.message}`,
+      html: `<p><strong>${escapeHtml(input.name)}</strong> &lt;${escapeHtml(input.email)}&gt;</p>
 <p style="white-space:pre-wrap">${escapeHtml(input.message)}</p>`,
-    tag: 'contact',
-  });
+      tag: 'contact',
+    });
+  } catch (error) {
+    console.error(
+      '[contact] configuración de correo incompleta:',
+      error instanceof Error ? error.message : error,
+    );
+    return json({ ok: false, code: 'service_unavailable' }, 503);
+  }
 
   /* Al usuario no se le revela el detalle interno. */
-  if (!mail.ok) return json({ ok: false, code: 'service_unavailable' }, 503);
+  if (!mail.ok) {
+    console.error('[contact] el mensaje NO salió:', mail.reason);
+    return json({ ok: false, code: 'service_unavailable' }, 503);
+  }
   return json({ ok: true, message: 'sent' });
 };
