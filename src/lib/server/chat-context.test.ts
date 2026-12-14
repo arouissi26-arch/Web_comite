@@ -127,7 +127,9 @@ describe('puntuación', () => {
 });
 
 describe('el índice real del repositorio', () => {
-  const index = buildIndex();
+  /* Los ejemplos del repo son el banco de pruebas de la recuperación. En el
+     índice de producción NO entran (ver build-chat-index.mts). */
+  const index = buildIndex({ examples: true });
 
   it('no está vacío', () => {
     expect(index.length).toBeGreaterThan(0);
@@ -283,7 +285,9 @@ describe('el índice real del repositorio', () => {
  * consta» aunque la respuesta acabara de estar en pantalla.
  */
 describe('preguntas encadenadas', () => {
-  const index = buildIndex();
+  /* Los ejemplos del repo son el banco de pruebas de la recuperación. En el
+     índice de producción NO entran (ver build-chat-index.mts). */
+  const index = buildIndex({ examples: true });
   const historial = [
     { role: 'user', text: 'hola, quina és la vaga més propera?' },
     { role: 'assistant', text: 'La del 11 de març.' },

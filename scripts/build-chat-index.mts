@@ -99,12 +99,22 @@ const mdFiles = (collection: string): string[] => {
   }
 };
 
-export function buildIndex(): ChatEntry[] {
+/**
+ * Los ejemplos NO entran en el índice del chat salvo en una demo deliberada.
+ * Si entraran, el asistente respondería con una convocatoria inventada como si
+ * fuera un hecho de la web.
+ */
+const includeExamples = (): boolean => process.env['DEMO_CONTENT'] === '1';
+
+export function buildIndex(opts: { examples?: boolean } = {}): ChatEntry[] {
   const entries: ChatEntry[] = [];
+  const skip = (data: Record<string, unknown>): boolean =>
+    data['example'] === true && !(opts.examples ?? includeExamples());
 
   for (const file of mdFiles('vagues')) {
     const raw = readFileSync(join(CONTENT_DIR, 'vagues', file), 'utf8');
     const { data } = splitFrontmatter(raw);
+    if (skip(data)) continue;
     const causes = translated(data['causes']);
     const points = Array.isArray(data['points'])
       ? (data['points'] as Record<string, unknown>[])
@@ -169,6 +179,7 @@ export function buildIndex(): ChatEntry[] {
   for (const file of mdFiles('comunicats')) {
     const raw = readFileSync(join(CONTENT_DIR, 'comunicats', file), 'utf8');
     const { data } = splitFrontmatter(raw);
+    if (skip(data)) continue;
     const title = translated(data['title']);
     const label = `CEFA-${str(data['year'])}-${String(Number(data['number'] ?? 0)).padStart(3, '0')}`;
     const body = translated(data['body']);

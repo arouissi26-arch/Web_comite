@@ -52,10 +52,9 @@ const demo = !hayContenidoReal() && process.env.ALLOW_DEMO_INDEX !== '1';
 const body = demo
   ? `# CEFA · Comissió d'Estudiants FEDAC Amílcar
 #
-# CONTINGUT D'EXEMPLE: el lloc no s'indexa.
-# Les dates i els comunicats que es publiquen ara mateix són d'exemple, no
-# corresponen a cap convocatòria real. Aquest fitxer canvia sol quan hi hagi
-# contingut real (un document sense \`example: true\`).
+# CONTINGUT D'EXEMPLE O ENCARA BUIT: el lloc no s'indexa.
+# Encara no hi ha cap convocatòria ni comunicat real publicat (o són d'exemple).
+# Aquest fitxer canvia sol quan hi hagi contingut real (un document sense \`example: true\`).
 User-agent: *
 Disallow: /
 
