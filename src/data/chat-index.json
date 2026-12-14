@@ -4,6 +4,17 @@
   "comunicats/ccv-2027-001",
   "comunicats/ccv-2027-002",
   "comunicats/ccv-2027-003",
+  "guia/accessibilitat-i-contacte",
+  "guia/autoritzacio-families",
+  "guia/com-funciona-la-web",
+  "guia/faltes-injustificades",
+  "guia/justificacio-no-acceptada",
+  "guia/justificar-faltes",
+  "guia/marc-normatiu",
+  "guia/privacitat-i-dades",
+  "guia/que-es-la-cefa",
+  "guia/qui-pot-fer-vaga",
+  "guia/subscripcio-avisos",
   "vagues/2026-11-12-exemple",
   "vagues/2027-03-11-exemple"
  ],
@@ -49,6 +60,160 @@
    "lang": "es",
    "title": "CEFA-2027-003 · Sobre la convocatoria del 11 de marzo de 2027",
    "text": "Sobre la convocatoria del 11 de marzo de 2027. La organización convocante ha anunciado una huelga de un día el 11 de marzo de 2027. Este comunicado recoge los objetivos y las causas según la fuente original, y los puntos de concentración previstos. Dato de ejemplo. No corresponde a ninguna convocatoria real."
+  },
+  {
+   "sourceId": "guia/accessibilitat-i-contacte",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Accessibilitat i com contactar",
+   "text": "Accessibilitat i com contactar. La web es pot llegir sense JavaScript, respecta la preferència de moviment reduït i té contrast AA comprovat. Per contactar amb la CEFA hi ha el formulari de la pàgina de contacte; no s'atenen consultes sobre casos personals concrets (notes, sancions, expedients) perquè correspon al centre."
+  },
+  {
+   "sourceId": "guia/accessibilitat-i-contacte",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Accesibilidad y cómo contactar",
+   "text": "Accesibilidad y cómo contactar. La web se puede leer sin JavaScript, respeta la preferencia de movimiento reducido y tiene contraste AA comprobado. Para contactar con la CEFA está el formulario de la página de contacto; no se atienden consultas sobre casos personales concretos (notas, sanciones, expedientes) porque corresponde al centro."
+  },
+  {
+   "sourceId": "guia/autoritzacio-families",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Autorització de les famílies per a menors",
+   "text": "Autorització de les famílies per a menors. Molts centres demanen una autorització signada per les famílies per als alumnes menors que vulguin fer inassistència col·lectiva, i els protocols consultats expliquen que sense ella les faltes poden tractar-se com a injustificades. No és una norma igual a tots els centres: cal consultar les NOFC i el protocol de vaga del teu."
+  },
+  {
+   "sourceId": "guia/autoritzacio-families",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Autorización de las familias para menores",
+   "text": "Autorización de las familias para menores. Muchos centros piden una autorización firmada por las familias para los alumnos menores que quieran hacer inasistencia colectiva, y los protocolos consultados explican que sin ella las faltas pueden tratarse como injustificadas. No es una norma igual en todos los centros: hay que consultar las NOFC y el protocolo de huelga del tuyo."
+  },
+  {
+   "sourceId": "guia/com-funciona-la-web",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Com funciona la web",
+   "text": "Com funciona la web. La web té: Inici (cartell amb la propera convocatòria i el compte enrere), Calendari de vagues, Comunicats de premsa, Punts de concentració (mapa), Xat informatiu (aquest assistent), Qui som i Contacte. Hi ha versió en català i castellà (botó d'idioma a dalt). Les dades marcades «exemple» són de demostració. Cada comunicat té un número oficial (CEFA-any-número) i una data de verificació. Al registre de canvis es veu què s'ha modificat."
+  },
+  {
+   "sourceId": "guia/com-funciona-la-web",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Cómo funciona la web",
+   "text": "Cómo funciona la web. La web tiene: Inicio (cartel con la próxima convocatoria y la cuenta atrás), Calendario de huelgas, Comunicados de prensa, Puntos de concentración (mapa), Chat informativo (este asistente), Quiénes somos y Contacto. Hay versión en catalán y castellano (botón de idioma arriba). Los datos marcados «ejemplo» son de demostración. Cada comunicado tiene un número oficial (CEFA-año-número) y una fecha de verificación. En el registro de cambios se ve qué se ha modificado."
+  },
+  {
+   "sourceId": "guia/faltes-injustificades",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Faltes injustificades i convivència",
+   "text": "Faltes injustificades i convivència. Segons les normes de convivència d'alguns centres de Catalunya, les faltes d'assistència o puntualitat injustificades es consideren faltes lleus, i acumular-ne pot tractar-se com una conducta contrària a les normes de convivència. Què compta i quines conseqüències té ho decideix cada centre en les seves NOFC: la CEFA no ho pot afirmar per al teu."
+  },
+  {
+   "sourceId": "guia/faltes-injustificades",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Faltas injustificadas y convivencia",
+   "text": "Faltas injustificadas y convivencia. Según las normas de convivencia de algunos centros de Cataluña, las faltas de asistencia o puntualidad injustificadas se consideran faltas leves, y acumularlas puede tratarse como una conducta contraria a las normas de convivencia. Qué cuenta y qué consecuencias tiene lo decide cada centro en sus NOFC: la CEFA no puede afirmarlo para el tuyo."
+  },
+  {
+   "sourceId": "guia/justificacio-no-acceptada",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Què fer si el centre no accepta una justificació",
+   "text": "Què fer si el centre no accepta una justificació. Si el centre no accepta una justificació, el més útil és: 1) preguntar al tutor o tutora quin és el motiu i què falta; 2) demanar que et diguin per escrit quina norma de les NOFC s'aplica; 3) que la família parli amb la direcció o la cap d'estudis; 4) consultar el Consell Escolar o els delegats. Per reclamar o fer una queixa, si no es resol, la família pot adreçar-se a la Inspecció d'Educació o al Síndic de Greuges de Catalunya. Això és orientació general, no assessorament jurídic; la CEFA no pot tramitar-ho ni decidir."
+  },
+  {
+   "sourceId": "guia/justificacio-no-acceptada",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Qué hacer si el centro no acepta una justificación",
+   "text": "Qué hacer si el centro no acepta una justificación. Si el centro no acepta una justificación, lo más útil es: 1) preguntar al tutor o tutora cuál es el motivo y qué falta; 2) pedir que te digan por escrito qué norma de las NOFC se aplica; 3) que la familia hable con la dirección o la jefatura de estudios; 4) consultar el Consejo Escolar o a los delegados. Para reclamar o presentar una queja, si no se resuelve, la familia puede dirigirse a la Inspección de Educación o al Síndic de Greuges de Catalunya. Es orientación general, no asesoramiento jurídico; la CEFA no puede tramitarlo ni decidir."
+  },
+  {
+   "sourceId": "guia/justificar-faltes",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Justificar una falta d'assistència",
+   "text": "Justificar una falta d'assistència. Les faltes d'assistència es justifiquen davant del tutor o tutora. Segons protocols de centres de Catalunya, la família signa la justificació i es porta al tutor en un termini curt (en algun centre, tres dies lectius). Sovint s'accepta amb facilitat un justificant mèdic; altres motius els valora el tutor. El termini i el procediment exactes els fixen les normes d'organització i funcionament del centre (NOFC o RRI): cal mirar les del teu centre."
+  },
+  {
+   "sourceId": "guia/justificar-faltes",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Justificar una falta de asistencia",
+   "text": "Justificar una falta de asistencia. Las faltas de asistencia se justifican ante el tutor o tutora. Según protocolos de centros de Cataluña, la familia firma la justificación y se entrega al tutor en un plazo corto (en algún centro, tres días lectivos). Suele aceptarse con facilidad un justificante médico; otros motivos los valora el tutor. El plazo y el procedimiento exactos los fijan las normas de organización y funcionamiento del centro (NOFC o RRI): hay que mirar las de tu centro."
+  },
+  {
+   "sourceId": "guia/marc-normatiu",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Normativa de referència",
+   "text": "Normativa de referència. Els protocols dels centres citen com a base el Decret 279/2006, de 4 de juliol, sobre drets i deures de l'alumnat i regulació de la convivència als centres educatius de Catalunya, i la Llei 18/2003 de suport a les famílies. La CEFA no interpreta aquestes normes ni n'ha verificat l'estat vigent actual: per a una consulta concreta cal acudir al centre, a la Inspecció o al DOGC."
+  },
+  {
+   "sourceId": "guia/marc-normatiu",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Normativa de referencia",
+   "text": "Normativa de referencia. Los protocolos de los centros citan como base el Decreto 279/2006, de 4 de julio, sobre derechos y deberes del alumnado y regulación de la convivencia en los centros educativos de Cataluña, y la Ley 18/2003 de apoyo a las familias. La CEFA no interpreta estas normas ni ha verificado su estado vigente actual: para una consulta concreta hay que acudir al centro, a la Inspección o al DOGC."
+  },
+  {
+   "sourceId": "guia/privacitat-i-dades",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Privacitat i dades personals",
+   "text": "Privacitat i dades personals. El xat no et demana dades personals i, si n'envies, s'ignoren. La web no desa adreces IP i el mapa només carrega OpenStreetMap quan prems el botó. Les cookies són tècniques; la de mesura de visites només es crea si l'acceptes. Pots llegir-ho tot a la pàgina de privacitat. La CEFA no té accés a notes, expedients ni dades internes del centre."
+  },
+  {
+   "sourceId": "guia/privacitat-i-dades",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Privacidad y datos personales",
+   "text": "Privacidad y datos personales. El chat no te pide datos personales y, si los envías, se ignoran. La web no guarda direcciones IP y el mapa solo carga OpenStreetMap cuando pulsas el botón. Las cookies son técnicas; la de medición de visitas solo se crea si la aceptas. Puedes leerlo todo en la página de privacidad. La CEFA no tiene acceso a notas, expedientes ni datos internos del centro."
+  },
+  {
+   "sourceId": "guia/que-es-la-cefa",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Què és la CEFA, qui som i què no som",
+   "text": "Què és la CEFA, qui som i què no som. La CEFA és la Comissió d'Estudiants FEDAC Amílcar: una comissió informativa d'estudiants. Publica a la web les convocatòries i comunicats de les organitzacions convocants i la informació verificada del centre. No és un sindicat, no és una organització política, no convoca vagues, no fa campanya i no dona opinions ni assessorament jurídic."
+  },
+  {
+   "sourceId": "guia/que-es-la-cefa",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Qué es la CEFA, quiénes somos y qué no somos",
+   "text": "Qué es la CEFA, quiénes somos y qué no somos. La CEFA es la Comisión de Estudiantes FEDAC Amílcar: una comisión informativa de estudiantes. Publica en la web las convocatorias y comunicados de las organizaciones convocantes y la información verificada del centro. No es un sindicato, no es una organización política, no convoca huelgas, no hace campaña y no da opiniones ni asesoramiento jurídico."
+  },
+  {
+   "sourceId": "guia/qui-pot-fer-vaga",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Qui pot fer vaga i com es diu",
+   "text": "Qui pot fer vaga i com es diu. A l'alumnat no se l'anomena vaga en sentit laboral: el seu dret és el de reunió i, en cas d'aturada, la «inassistència col·lectiva a classe». Segons protocols de centres de Catalunya, aquest dret s'aplica des de 3r d'ESO (algun centre l'estén a batxillerat) i no a 1r i 2n d'ESO. Normalment cal que la decisió es prengui en una assemblea d'alumnes i que el centre rebi la convocatòria amb antelació. Les condicions exactes les fixa cada centre."
+  },
+  {
+   "sourceId": "guia/qui-pot-fer-vaga",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Quién puede hacer huelga y cómo se llama",
+   "text": "Quién puede hacer huelga y cómo se llama. Al alumnado no se le llama huelga en sentido laboral: su derecho es el de reunión y, en caso de paro, la «inasistencia colectiva a clase». Según protocolos de centros de Cataluña, este derecho se aplica desde 3.º de ESO (algún centro lo extiende a bachillerato) y no a 1.º y 2.º de ESO. Normalmente hace falta que la decisión se tome en una asamblea de alumnos y que el centro reciba la convocatoria con antelación. Las condiciones exactas las fija cada centro."
+  },
+  {
+   "sourceId": "guia/subscripcio-avisos",
+   "kind": "guia",
+   "lang": "ca",
+   "title": "Subscripció als avisos per correu",
+   "text": "Subscripció als avisos per correu. A la pàgina de subscripció pots deixar el teu correu per rebre un avís quan hi hagi una convocatòria o un comunicat nou. No hi ha periodicitat fixa: si no passa res, no reps res. Has de confirmar la subscripció des del correu que rebràs, i et pots donar de baixa en qualsevol moment des de l'enllaç de cada correu. El correu es guarda només per enviar-te els avisos."
+  },
+  {
+   "sourceId": "guia/subscripcio-avisos",
+   "kind": "guia",
+   "lang": "es",
+   "title": "Suscripción a los avisos por correo",
+   "text": "Suscripción a los avisos por correo. En la página de suscripción puedes dejar tu correo para recibir un aviso cuando haya una convocatoria o un comunicado nuevo. No hay periodicidad fija: si no pasa nada, no recibes nada. Debes confirmar la suscripción desde el correo que recibirás, y puedes darte de baja en cualquier momento desde el enlace de cada correo. El correo se guarda solo para enviarte los avisos."
   },
   {
    "sourceId": "vagues/2026-11-12-exemple",
