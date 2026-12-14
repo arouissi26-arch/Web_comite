@@ -16,6 +16,7 @@
  *   · 404.html y la redirección de / no son páginas indexables.
  *   · Cada URL lógica entra una sola vez, con sus alternates recíprocas.
  */
+import { origenDelSitio } from './lib/origen.mjs';
 import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -36,7 +37,7 @@ if (!existsSync(join(DIST, 'ca'))) {
  * escribir a mano URLs que no existen. El <loc> sale de la canonical real del
  * HTML, así que si esa cambia, esta comprobación falla en vez de mentir.
  */
-const ORIGIN = (process.env.PUBLIC_SITE_URL ?? 'https://cefa.cat').replace(/\/+$/, '');
+const ORIGIN = origenDelSitio();
 const EXCLUDE = ['_sistema'];
 
 function walk(dir, out = []) {

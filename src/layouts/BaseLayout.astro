@@ -18,6 +18,7 @@ import '../styles/base.css';
 import '../styles/components.css';
 import { useTranslations, type Locale } from '../i18n';
 import { tokenHex } from '../lib/server/palette';
+import { CONTACT_EMAIL } from '../lib/site';
 import CookieBanner from '../components/site/CookieBanner.astro';
 interface Props {
   locale: Locale;
@@ -104,6 +105,57 @@ const ogImage = new URL(`${base}${ogImageProp ?? '/og/ccv-og.png'}`, siteUrl).hr
 const metaDescription = description ?? dict.meta.description;
 // theme-color no admite var(): se lee del bloque @palette de tokens.css.
 const themeColor = tokenHex('--paper');
+
+/*
+ * DATOS ESTRUCTURADOS (schema.org), SOLO EN LA PORTADA.
+ *
+ * Le dicen a Google quién es la entidad y con qué nombres la busca la gente
+ * («comité», «comisión», «CEFA»). Solo se escribe lo que es verdad y ya está
+ * en la web: nada de redes sociales ni direcciones inventadas. El correo
+ * aparece únicamente si está configurado. Un bloque `application/json+ld` no
+ * se ejecuta, así que no entra en la CSP.
+ */
+const origin = new URL(`${base}/`, Astro.site ?? 'https://cefa.cat').href.replace(/\/$/, '');
+const jsonLd =
+  path === '/'
+    ? {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Organization',
+            '@id': `${origin}/#organizacion`,
+            name: "Comissió d'Estudiants FEDAC Amílcar",
+            alternateName: [
+              'CEFA',
+              "Comitè d'Estudiants FEDAC Amílcar",
+              'Comité de Estudiantes FEDAC Amílcar',
+              'Comisión de Estudiantes FEDAC Amílcar',
+            ],
+            url: `${origin}/${locale}/`,
+            logo: `${origin}/icon-512.png`,
+            description: dict.meta.description,
+            ...(CONTACT_EMAIL
+              ? {
+                  contactPoint: {
+                    '@type': 'ContactPoint',
+                    email: CONTACT_EMAIL,
+                    contactType: 'customer support',
+                    availableLanguage: ['ca', 'es'],
+                  },
+                }
+              : {}),
+          },
+          {
+            '@type': 'WebSite',
+            '@id': `${origin}/#web`,
+            url: `${origin}/${locale}/`,
+            name: dict.meta.siteName,
+            inLanguage: ['ca', 'es'],
+            publisher: { '@id': `${origin}/#organizacion` },
+          },
+        ],
+      }
+    : null;
 ---
 
 <!doctype html>
@@ -171,6 +223,8 @@ const themeColor = tokenHex('--paper');
     <meta name="twitter:image" content={ogImage} />
 
     {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {!noindex && <meta name="robots" content="index, follow, max-image-preview:large" />}
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
     <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
     {

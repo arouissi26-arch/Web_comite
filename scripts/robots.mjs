@@ -8,10 +8,11 @@
  * `PUBLIC_SITE_URL` que usa el sitio, y si no hay variable se comporta como
  * antes (contrato).
  */
+import { origenDelSitio } from './lib/origen.mjs';
 import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const site = (process.env.PUBLIC_SITE_URL ?? 'https://cefa.cat').replace(/\/+$/, '');
+const site = origenDelSitio();
 const base = (process.env.BASE_PATH ?? '/').replace(/\/+$/, '');
 
 /*
@@ -47,13 +48,27 @@ function hayContenidoReal() {
   return false;
 }
 
-const demo = !hayContenidoReal() && process.env.ALLOW_DEMO_INDEX !== '1';
+/*
+ * CUÁNDO SE BLOQUEA LA INDEXACIÓN.
+ *
+ * Antes: siempre que no hubiera un comunicado o una vaga REALES. Con la web ya
+ * pública y sin ninguna convocatoria, eso ocultaba TODO el sitio a Google
+ * (nadie encontraba «comité FEDAC Amílcar»), cuando «ahora mismo no hay vaga»
+ * es información real y válida.
+ *
+ * Ahora se bloquea solo en dos casos deliberados:
+ *   · demo con ejemplos (`DEMO_CONTENT=1`) y sin contenido real: serían datos
+ *     inventados en Google. `ALLOW_DEMO_INDEX=1` lo permite si se quiere.
+ *   · `BLOCK_INDEXING=1`: interruptor para cerrar la web a buscadores.
+ */
+const demo =
+  process.env.BLOCK_INDEXING === '1' ||
+  (process.env.DEMO_CONTENT === '1' && !hayContenidoReal() && process.env.ALLOW_DEMO_INDEX !== '1');
 
 const body = demo
   ? `# CEFA · Comissió d'Estudiants FEDAC Amílcar
 #
-# CONTINGUT D'EXEMPLE O ENCARA BUIT: el lloc no s'indexa.
-# Encara no hi ha cap convocatòria ni comunicat real publicat (o són d'exemple).
+# CONTINGUT D'EXEMPLE (o indexació bloquejada): el lloc no s'indexa.
 # Aquest fitxer canvia sol quan hi hagi contingut real (un document sense \`example: true\`).
 User-agent: *
 Disallow: /

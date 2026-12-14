@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 import { satteri } from '@astrojs/markdown-satteri';
+import { origenDelSitio } from './scripts/lib/origen.mjs';
 
 /**
  * Configuració d'Astro — CEFA.
@@ -49,35 +50,7 @@ import { satteri } from '@astrojs/markdown-satteri';
  * todos los demás.
  */
 function urlDelSitio() {
-  const crudo = (process.env.PUBLIC_SITE_URL ?? '').trim();
-  if (crudo === '') {
-    console.warn(
-      '[config] PUBLIC_SITE_URL está vacía o no existe: el sitio se construye con ' +
-        'https://cefa.cat. Los enlaces del correo NO funcionarán hasta que la pongas.',
-    );
-    return 'https://cefa.cat';
-  }
-  try {
-    const u = new URL(crudo);
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('protocolo');
-    return u.origin;
-  } catch {
-    const conHttps = `https://${crudo.replace(/\/+$/, '')}`;
-    try {
-      new URL(conHttps);
-      console.warn(
-        `[config] PUBLIC_SITE_URL no tiene protocolo («${crudo}»): se usa ${conHttps}. ` +
-          'Corrígela en Vercel para no depender de esto.',
-      );
-      return conHttps;
-    } catch {
-      console.warn(
-        `[config] PUBLIC_SITE_URL no es una URL («${crudo}»): se construye con ` +
-          'https://cefa.cat. Revísala en Vercel.',
-      );
-      return 'https://cefa.cat';
-    }
-  }
+  return origenDelSitio(process.env, (m) => console.warn(`[config] ${m}`));
 }
 
 const SITE_URL = urlDelSitio();

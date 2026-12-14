@@ -17,8 +17,11 @@ export const ca = {
     tagline: 'Enllaç informatiu sobre convocatòries de vaga estudiantil',
     /* Variante corta para el <title> de portada. Ver es.ts. */
     taglineShort: 'Informació sobre convocatòries de vaga estudiantil',
+    /* <title> de la portada: nombre completo + tema, ~55 caracteres. Lleva
+       «Comissió/Comisión» y la sigla porque es lo que la gente busca. */
+    homeTitle: "Comissió d'Estudiants FEDAC Amílcar (CEFA) · Vagues",
     description:
-      'Informació clara, veraç i actualitzada sobre les convocatòries de vaga estudiantil i els procediments del centre per exercir aquest dret.',
+      'CEFA, la comissió (comitè) d’estudiants de FEDAC Amílcar: informació verificada sobre vagues estudiantils, calendari, comunicats i justificació de faltes.',
     locale: 'ca_ES',
     otherLocale: 'es',
   },
