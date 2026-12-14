@@ -56,7 +56,6 @@ export function iniciarIntro(): void {
     recordar();
     video.pause();
     salirPantallaCompleta();
-    raiz.classList.add('intro--abre');
     const fin = (): void => {
       for (const e of resto) e.inert = false;
       html.classList.remove('intro-pend');
@@ -65,8 +64,94 @@ export function iniciarIntro(): void {
     };
     const dur = getComputedStyle(raiz).getPropertyValue('--intro-abre').trim();
     if (!dur || parseFloat(dur) === 0) return fin();
-    raiz.querySelector('.intro__half')?.addEventListener('transitionend', fin, { once: true });
-    setTimeout(fin, 1600);
+    /* Esperar a que la ventana deje la pantalla completa: si no, las medidas
+       del logo de la cabecera son las de otra ventana. */
+    setTimeout(() => aterrizarLogo(fin), document.fullscreenElement ? 260 : 0);
+  };
+
+  /* SALIDA: la marca aparece grande en el centro, sobre crema, y baja hasta
+     su sitio en la cabecera mientras la portada sube a su lugar y el crema se
+     disuelve. Al acabar, la web queda exactamente como es. */
+  const aterrizarLogo = (fin: () => void): void => {
+    const real = document.querySelector<HTMLElement>('.site-header .brand');
+    const r = real?.getBoundingClientRect();
+    if (!real || !r || r.width === 0 || typeof raiz.animate !== 'function') {
+      raiz.classList.add('intro--abre');
+      setTimeout(fin, 1600);
+      return;
+    }
+    const css = getComputedStyle(html);
+    const curva = css.getPropertyValue('--ease-inout').trim() || 'ease-in-out';
+    const salida = css.getPropertyValue('--ease-out').trim() || 'ease-out';
+    raiz.classList.add('intro--logo');
+
+    const logo = real.cloneNode(true) as HTMLElement;
+    logo.removeAttribute('href');
+    logo.setAttribute('aria-hidden', 'true');
+    logo.classList.add('intro__logo');
+    Object.assign(logo.style, {
+      left: `${r.left}px`,
+      top: `${r.top}px`,
+      width: `${r.width}px`,
+      height: `${r.height}px`,
+    });
+    document.body.append(logo);
+    real.style.visibility = 'hidden';
+
+    const s = Math.min((innerWidth * 0.78) / r.width, (innerHeight * 0.5) / r.height, 4);
+    const dx = innerWidth / 2 - (r.left + r.width / 2);
+    const dy = innerHeight / 2 - (r.top + r.height / 2);
+    const centro = `translate(${dx}px, ${dy}px) scale(${s})`;
+
+    /* 1 · aparece en el centro */
+    const entra = logo.animate(
+      [
+        { transform: `translate(${dx}px, ${dy + 24}px) scale(${s * 0.92})`, opacity: 0 },
+        { transform: centro, opacity: 1 },
+      ],
+      { duration: 650, delay: 350, easing: salida, fill: 'both' },
+    );
+    entra.finished
+      .then(() => {
+        const pausa = 700;
+        const viaje = 1100;
+        /* 2 · baja a su sitio en la cabecera */
+        const baja = logo.animate([{ transform: centro }, { transform: 'none' }], {
+          duration: viaje,
+          delay: pausa,
+          easing: curva,
+          fill: 'both',
+        });
+        /* el crema se disuelve y la portada sube a su sitio («vas bajando») */
+        raiz.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: viaje * 0.8,
+          delay: pausa + viaje * 0.2,
+          easing: curva,
+          fill: 'both',
+        });
+        const pagina = [...document.querySelectorAll<HTMLElement>('body > *')].filter(
+          (e) =>
+            e !== raiz &&
+            e !== logo &&
+            !e.matches('.site-header, script, .curtain, .skip-link, .scroll-progress'),
+        );
+        for (const e of pagina) {
+          e.animate(
+            [
+              { transform: 'translateY(12vh)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { duration: viaje, delay: pausa + viaje * 0.15, easing: salida, fill: 'backwards' },
+          );
+        }
+        return baja.finished;
+      })
+      .catch(() => {})
+      .finally(() => {
+        real.style.visibility = '';
+        logo.remove();
+        fin();
+      });
   };
 
   const reproducir = async (): Promise<void> => {
