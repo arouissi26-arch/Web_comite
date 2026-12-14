@@ -8,7 +8,7 @@
  * con `yaml` (dependencia que ya trae el proyecto) y la forma de los datos se
  * verifica en `chat-index.test.ts` contra el esquema real de `content.config.ts`.
  *
- * SOLO COLECCIONES OFICIALES: `vagues` y `comunicats`. Nada de scraping.
+ * COLECCIONES OFICIALES: `vagues` y `comunicats`, más `guia` (fichas generales revisables en Git). Nada de scraping automático.
  *
  * VERIFICABILIDAD: `sourceId` es `coleccion/slug`, donde `slug` es el nombre de
  * archivo sin extensión — el mismo id que usa Astro para la URL. El test
@@ -32,7 +32,7 @@ const MAX_CHARS = 900;
 export interface ChatEntry {
   /** `coleccion/slug` — verificable contra el repositorio. */
   readonly sourceId: string;
-  readonly kind: 'vaga' | 'comunicat';
+  readonly kind: 'vaga' | 'comunicat' | 'guia';
   readonly lang: 'ca' | 'es';
   readonly title: string;
   readonly text: string;
@@ -198,6 +198,28 @@ export function buildIndex(): ChatEntry[] {
         lang: 'es',
         title: `${label} · ${title.es}`,
         text: clamp(`${title.es}. ${plainText(body.es ?? body.ca)}`),
+      });
+    }
+  }
+
+  /* GUIA: fichas generales (justificar faltas, qué es la CEFA, cómo funciona la web…).
+     Solo alimentan al asistente; no son comunicados ni se publican como página. */
+  for (const file of mdFiles('guia')) {
+    if (file.toLowerCase() === 'readme.md') continue;
+    const { data } = splitFrontmatter(readFileSync(join(CONTENT_DIR, 'guia', file), 'utf8'));
+    const title = translated(data['title']);
+    const body = translated(data['body']);
+    const slug = file.replace(/\.mdx?$/, '');
+    for (const lang of ['ca', 'es'] as const) {
+      const t = lang === 'ca' ? title.ca : (title.es ?? title.ca);
+      const b = lang === 'ca' ? body.ca : (body.es ?? body.ca);
+      if (!t || !b) continue;
+      entries.push({
+        sourceId: `guia/${slug}`,
+        kind: 'guia',
+        lang,
+        title: t,
+        text: clamp(`${t}. ${b}`, 1100),
       });
     }
   }
