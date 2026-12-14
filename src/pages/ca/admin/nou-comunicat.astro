@@ -1,0 +1,173 @@
+---
+/**
+ * /ca/admin/nou-comunicat/ — «Redactar un comunicat».
+ *
+ * GET: pinta el formulario. No muta nada.
+ * POST: crea un BORRADOR `pending_approval`. No publica y no llama a la IA.
+ *
+ * El POST se atiende aquí y no en /api para poder devolver el formulario con
+ * lo escrito si algo falla (dos textos largos que nadie quiere reescribir).
+ * Las barreras son las del resto del panel y se comprueban ANTES de leer el
+ * cuerpo: Origin, sesión, tamaño, CSRF y que quien envía sea un miembro con
+ * nombre. Tras crear, redirige (PRG): recargar la página no duplica nada.
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionRedactar, { type Valores } from '../../../components/admin/SeccionRedactar.astro';
+import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
+import { originAllowed, verifyCsrf } from '../../../lib/server/admin-auth';
+import {
+  createManualDraft,
+  manualInput,
+  nextFreeNumber,
+} from '../../../lib/server/comunicat-manual';
+import { sendApprovalButtons } from '../../api/webhooks/telegram';
+
+const MAX_BODY_BYTES = 120 * 1024;
+
+const MENSAJES: Record<string, string> = {
+  title_short: 'El títol és massa curt.',
+  title_long: 'El títol és massa llarg.',
+  title_format: 'El títol no pot portar HTML ni salts de línia.',
+  body_short: 'El text és massa curt: escriu-ne almenys quaranta caràcters en cada idioma.',
+  body_long: 'El text és massa llarg.',
+  body_html: 'El text no pot portar HTML: usa Markdown (negreta, llistes, títols amb ##).',
+  strike_format: 'La data de la convocatòria no té el format aaaa-mm-dd.',
+  invalid: 'Falta algun camp o té un format no vàlid.',
+  bad_origin: 'Petició rebutjada: l’origen no és el de la web.',
+  bad_csrf: 'La sessió ha caducat. Recarrega la pàgina i torna-ho a provar.',
+  no_member: 'Aquesta sessió no és d’un membre: no pot crear comunicats.',
+  no_db: 'La base de dades no està configurada.',
+  github_not_configured:
+    'Falten GITHUB_CONTENT_TOKEN o GITHUB_REPO a l’entorn: no es pot assignar número.',
+  github_unavailable: 'GitHub no respon: no es pot assignar el número. Torna-ho a provar.',
+  number_taken: 'Algú ha creat un esborrany amb aquest número just ara. Torna-ho a provar.',
+};
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+
+let valores: Valores = {
+  titleCa: '',
+  titleEs: '',
+  bodyCa: '',
+  bodyEs: '',
+  strikeRef: '',
+  includeRequirements: true,
+};
+let error: string | null = null;
+const puedeCrear = Boolean(datos.session.ok && datos.session.memberId);
+
+if (Astro.request.method === 'POST') {
+  const fallo = (code: string): void => {
+    error = MENSAJES[code] ?? MENSAJES['invalid'] ?? null;
+    Astro.response.status = 422;
+  };
+
+  const declared = Number(Astro.request.headers.get('content-length') ?? '0');
+  if (!originAllowed(Astro.request)) {
+    fallo('bad_origin');
+    Astro.response.status = 403;
+  } else if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    fallo('body_long');
+    Astro.response.status = 413;
+  } else if (!datos.estadoDb.ok || !datos.session.ok) {
+    fallo('no_db');
+  } else {
+    const db = datos.estadoDb.db;
+    let form: FormData | null = null;
+    try {
+      form = await Astro.request.formData();
+    } catch {
+      form = null;
+    }
+    const campo = (k: string): string => {
+      const v = form?.get(k);
+      return typeof v === 'string' ? v : '';
+    };
+
+    /* Se devuelve lo escrito pase lo que pase (nunca el token). */
+    valores = {
+      titleCa: campo('titleCa'),
+      titleEs: campo('titleEs'),
+      bodyCa: campo('bodyCa'),
+      bodyEs: campo('bodyEs'),
+      strikeRef: campo('strikeRef'),
+      includeRequirements: campo('includeRequirements') === '1',
+    };
+
+    if (!form || !(await verifyCsrf(db, datos.session.value, campo('csrf')))) {
+      fallo('bad_csrf');
+      Astro.response.status = 403;
+    } else if (!datos.session.memberId) {
+      fallo('no_member');
+      Astro.response.status = 403;
+    } else {
+      const parsed = manualInput.safeParse({
+        ...valores,
+        strikeRef: valores.strikeRef || undefined,
+      });
+      if (!parsed.success) {
+        fallo(parsed.error.issues[0]?.message ?? 'invalid');
+      } else {
+        const token = process.env['GITHUB_CONTENT_TOKEN']?.trim();
+        const repo = process.env['GITHUB_REPO']?.trim();
+        const now = Date.now();
+        const year = Number(parsed.data.strikeRef?.slice(0, 4) ?? new Date(now).getUTCFullYear());
+        const num = await nextFreeNumber(
+          db,
+          year,
+          token && repo
+            ? { repo, branch: process.env['GITHUB_BRANCH']?.trim() || 'main', token }
+            : null,
+        );
+        if (!num.ok) {
+          fallo(num.code);
+        } else {
+          const res = await createManualDraft({
+            db,
+            input: parsed.data,
+            year,
+            number: num.number,
+            nowMs: now,
+          });
+          if (!res.ok) {
+            fallo(res.code);
+          } else {
+            /* Aviso opcional a Telegram: si falla, el borrador sigue en el panel. */
+            const chatId = process.env['TELEGRAM_CHAT_ID']?.trim();
+            if (chatId) {
+              const site = (process.env['SITE_URL'] ?? '').replace(/\/$/, '');
+              await sendApprovalButtons({
+                chatId,
+                draftId: res.draftId,
+                previewUrl: `${site}/ca/admin/esborranys/`,
+                title: `Comunicat ${res.displayNumber}`,
+              }).catch(() => false);
+            }
+            return Astro.redirect(
+              `/ca/admin/esborranys/?creat=${encodeURIComponent(res.displayNumber)}`,
+              303,
+            );
+          }
+        }
+      }
+    }
+  }
+}
+---
+
+<PanelPagina activa="compose" titulo="Redactar un comunicat" quien={quien}>
+  <SeccionRedactar
+    csrfToken={datos.csrfToken}
+    valores={valores}
+    error={error}
+    puedeCrear={puedeCrear}
+  />
+</PanelPagina>

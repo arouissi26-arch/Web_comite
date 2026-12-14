@@ -1,0 +1,194 @@
+---
+/**
+ * SeccionRedactar.astro — formulario para escribir un comunicado a mano.
+ *
+ * NO PUBLICA. Crea un borrador que sigue el camino de siempre: tres síes de
+ * miembros distintos en «Esborranys pendents» y, solo entonces, «Publicar».
+ * Aquí no hay número: lo asigna el servidor mirando Git.
+ *
+ * Los valores se devuelven al formulario si algo falla, para que un error de
+ * validación no obligue a volver a escribir dos textos largos.
+ */
+import { MAX_BODY, MAX_TITLE, MIN_BODY } from '../../lib/server/comunicat-manual';
+
+export interface Valores {
+  readonly titleCa: string;
+  readonly titleEs: string;
+  readonly bodyCa: string;
+  readonly bodyEs: string;
+  readonly strikeRef: string;
+  readonly includeRequirements: boolean;
+}
+
+interface Props {
+  readonly csrfToken: string;
+  readonly valores: Valores;
+  /** Texto del error ya traducido, o `null`. */
+  readonly error: string | null;
+  /** Puede crear borradores: solo miembros con nombre. */
+  readonly puedeCrear: boolean;
+}
+const { csrfToken, valores, error, puedeCrear } = Astro.props;
+---
+
+<p class="adm-lead">
+  Escriu el comunicat en català i en castellà. Es desa com a <strong>esborrany</strong>: no surt a
+  la web fins que <strong>tres membres diferents</strong> hi donin el sí i algú premi «Publicar» a
+  <a href="/ca/admin/esborranys/">Esborranys pendents</a>. El número el posa el sistema.
+</p>
+
+{
+  !puedeCrear && (
+    <p class="adm-msg adm-msg--error" role="status">
+      Aquesta sessió no és d’un membre: no pot crear comunicats. Entra amb el teu enllaç personal.
+    </p>
+  )
+}
+{
+  error && (
+    <p class="adm-msg adm-msg--error" role="alert">
+      {error}
+    </p>
+  )
+}
+
+<form method="post" action="/ca/admin/nou-comunicat/" class="adm-form redactar">
+  <input type="hidden" name="csrf" value={csrfToken} />
+
+  <div class="redactar__cols">
+    <fieldset class="redactar__col" lang="ca">
+      <legend class="adm-label">Català</legend>
+      <div class="adm-field">
+        <label class="adm-label" for="r-title-ca">Títol</label>
+        <input
+          class="adm-input"
+          id="r-title-ca"
+          name="titleCa"
+          type="text"
+          required
+          minlength="3"
+          maxlength={MAX_TITLE}
+          value={valores.titleCa}
+        />
+      </div>
+      <div class="adm-field">
+        <label class="adm-label" for="r-body-ca">Text</label>
+        <textarea
+          class="adm-input redactar__text"
+          id="r-body-ca"
+          name="bodyCa"
+          required
+          minlength={MIN_BODY}
+          maxlength={MAX_BODY}
+          rows="14">{valores.bodyCa}</textarea
+        >
+      </div>
+    </fieldset>
+
+    <fieldset class="redactar__col" lang="es">
+      <legend class="adm-label">Castellano</legend>
+      <div class="adm-field">
+        <label class="adm-label" for="r-title-es">Título</label>
+        <input
+          class="adm-input"
+          id="r-title-es"
+          name="titleEs"
+          type="text"
+          required
+          minlength="3"
+          maxlength={MAX_TITLE}
+          value={valores.titleEs}
+        />
+      </div>
+      <div class="adm-field">
+        <label class="adm-label" for="r-body-es">Texto</label>
+        <textarea
+          class="adm-input redactar__text"
+          id="r-body-es"
+          name="bodyEs"
+          required
+          minlength={MIN_BODY}
+          maxlength={MAX_BODY}
+          rows="14">{valores.bodyEs}</textarea
+        >
+      </div>
+    </fieldset>
+  </div>
+
+  <p class="adm-help">
+    Format Markdown: línia en blanc entre paràgrafs, <code>**negreta**</code>, <code>## Títol</code>
+    i <code>- llista</code>. No s’admet HTML. Mínim {MIN_BODY} caràcters per idioma.
+  </p>
+
+  <div class="adm-field">
+    <label class="adm-label" for="r-strike">Convocatòria a què es refereix (opcional)</label>
+    <input class="adm-input" id="r-strike" name="strikeRef" type="date" value={valores.strikeRef} />
+    <p class="adm-help">
+      Data de la vaga (aaaa-mm-dd). Serveix per enllaçar el comunicat amb la convocatòria al
+      calendari.
+    </p>
+  </div>
+
+  <div class="adm-field">
+    <label class="redactar__check">
+      <input
+        type="checkbox"
+        name="includeRequirements"
+        value="1"
+        checked={valores.includeRequirements}
+      />
+      <span>Afegir al final el bloc «Requisits i procediment del centre»</span>
+    </label>
+    <p class="adm-help">
+      És el text fix del criteri de la comissió (vegeu <a href="/ca/admin/requisits/"
+        >Requisits del centre</a
+      >). No cal escriure’l: s’hi afegeix tal qual, en cada idioma.
+    </p>
+  </div>
+
+  <button type="submit" class="adm-btn" disabled={!puedeCrear}>Desar com a esborrany</button>
+</form>
+
+<style>
+  .redactar {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .redactar__cols {
+    display: grid;
+    gap: var(--space-6);
+  }
+  @media (min-width: 62rem) {
+    .redactar__cols {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .redactar__col {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-4);
+    border: var(--rule) solid var(--ink);
+    min-inline-size: 0;
+  }
+  .redactar__text {
+    inline-size: 100%;
+    min-block-size: 18rem;
+    resize: vertical;
+    line-height: var(--lh-body);
+  }
+  .redactar :global(.adm-input) {
+    inline-size: 100%;
+    box-sizing: border-box;
+  }
+  .redactar__check {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+  .redactar__check input {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: 0.15rem;
+  }
+</style>

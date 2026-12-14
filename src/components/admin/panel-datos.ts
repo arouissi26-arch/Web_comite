@@ -489,6 +489,12 @@ export const SECCIONES_PANEL: readonly SeccionPanel[] = [
     resumen: 'Comunicats esperant els tres síes del comitè.',
   },
   {
+    id: 'compose',
+    label: 'Redactar un comunicat',
+    ruta: '/ca/admin/nou-comunicat/',
+    resumen: 'Escriure un comunicat a mà: es desa com a esborrany i espera els tres síes.',
+  },
+  {
     id: 'subscribers',
     label: 'Subscriptors',
     ruta: '/ca/admin/subscriptors/',

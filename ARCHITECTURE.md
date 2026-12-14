@@ -239,6 +239,15 @@ GitHub Actions (cada 1–2 h)  ──o──  creación manual en /admin
         └─ Telegram: al canal público (idempotency_key en job_queue)
 ```
 
+**Vía manual (panel → «Redactar un comunicat»).** Además del generador a partir
+de una fuente pública, un miembro con nombre puede escribir el comunicado en
+`/ca/admin/nou-comunicat/` (`lib/server/comunicat-manual.ts`). Crea el mismo
+borrador `pending_approval` con caducidad de 48 h y `content_hash`, y desde ahí
+sigue el camino de siempre: tres síes de miembros distintos y publicación
+atómica. Sin IA, sin atajo de publicación, número asignado por el servidor
+(Git + borradores vivos), solo Markdown (se rechaza HTML) y, opcionalmente, el
+bloque de requisitos del centro añadido de forma determinista.
+
 ### C. Chat (solo Groq, sin historial persistido)
 
 ```

@@ -17,11 +17,25 @@ const denegado = guardiaDeAcceso(datos);
 if (denegado) return denegado;
 
 const borradores = datos.estadoDb.ok ? await cargarBorradores(datos.estadoDb.db) : [];
+/* Aviso tras crear un comunicat desde «Redactar». Solo se pinta un número
+   con la forma exacta CEFA-aaaa-nnn: nunca texto libre de la URL. */
+const creatRaw = Astro.url.searchParams.get('creat') ?? '';
+const creat = /^CEFA-\d{4}-\d{3}$/.test(creatRaw) ? creatRaw : null;
 const quien = datos.me
   ? `Has entrat com a ${datos.me.name}.`
   : 'Has entrat amb la contrasenya d’emergència.';
 ---
 
 <PanelPagina activa="drafts" titulo="Esborranys pendents" quien={quien}>
+  {
+    creat && (
+      <p class="adm-msg adm-msg--ok" role="status">
+        Esborrany {creat} desat. Encara no és públic: cal que tres membres hi donin el sí.
+      </p>
+    )
+  }
+  <p class="adm-note">
+    <a href="/ca/admin/nou-comunicat/">Redactar un comunicat nou</a>
+  </p>
   <SeccionBorradores borradores={borradores} csrfToken={datos.csrfToken} />
 </PanelPagina>
