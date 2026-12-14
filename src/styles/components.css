@@ -1063,6 +1063,15 @@
     background-color: var(--ink);
   }
 
+  /* Copia de la marca de la cabecera que «aterriza» al cerrar (intro.ts). */
+  .intro__logo {
+    position: fixed;
+    z-index: 1101;
+    margin: 0;
+    transform-origin: center;
+    pointer-events: none;
+  }
+
   .intro__skip {
     position: absolute;
     inset-block-end: var(--space-4);
@@ -1105,8 +1114,14 @@
     }
 
     .intro--abre .intro__stage,
-    .intro--abre .intro__panel {
+    .intro--abre .intro__panel,
+    .intro--logo .intro__stage,
+    .intro--logo .intro__panel {
       opacity: 0;
+    }
+
+    .intro--logo .intro__panel {
+      transition: opacity var(--dur-base) var(--ease-out);
     }
 
     .intro--abre .intro__half--top {
