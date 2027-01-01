@@ -1,0 +1,108 @@
+---
+/**
+ * SeccionVagues.astro — lo que el detector ha visto en la web del sindicato.
+ * La lógica está en `lib/server/detector.ts`; aquí solo se pinta.
+ */
+import type { Anuncio, EstadoDetector } from '../../lib/server/detector';
+import { TIME_ZONE } from '../../lib/strike';
+
+interface Props {
+  readonly csrfToken: string;
+  readonly estado: EstadoDetector | null;
+  readonly anuncios: ReadonlyArray<Anuncio & { visto: string }>;
+  readonly fuentes: readonly string[];
+  /** Se ha pulsado «Comprovar ara» demasiado pronto. */
+  readonly espera: boolean;
+}
+
+const { csrfToken, estado, anuncios, fuentes, espera } = Astro.props;
+
+const fecha = (iso: string): string =>
+  new Intl.DateTimeFormat('ca-ES', {
+    timeZone: TIME_ZONE,
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(iso));
+---
+
+<p class="adm-lead">
+  Un cop al dia la web mira{' '}
+  {
+    fuentes.map((f) => (
+      <a href={f} target="_blank" rel="noopener noreferrer">
+        {new URL(f).hostname}
+      </a>
+    ))
+  }. Si hi surt un anunci nou que parla de vaga, envia un correu a la comissió. <strong
+    >No publica res</strong
+  >.
+</p>
+
+{
+  espera && (
+    <p class="adm-msg" role="status">
+      S’ha revisat fa molt poc. Torna-ho a provar d’aquí a deu minuts.
+    </p>
+  )
+}
+{
+  estado ? (
+    <p class:list={['adm-msg', !estado.ok && 'adm-msg--error']} role="status">
+      Última revisió: {fecha(estado.cuando)}. {estado.detalle}
+    </p>
+  ) : (
+    <p class="adm-msg">Encara no s’ha revisat mai.</p>
+  )
+}
+
+<form method="post" action="/ca/admin/vagues/" class="vagues__ara">
+  <input type="hidden" name="csrf" value={csrfToken} />
+  <button class="adm-btn" type="submit">Comprovar ara</button>
+</form>
+
+{
+  anuncios.length > 0 && (
+    <>
+      <h2 class="adm-card__title">Últims anuncis vistos</h2>
+      <ul class="vagues__lista">
+        {anuncios.map((a) => (
+          <li>
+            <a href={a.url} target="_blank" rel="noopener noreferrer">
+              {a.titulo} ↗
+            </a>
+            <span>Vist el {fecha(a.visto)}</span>
+          </li>
+        ))}
+      </ul>
+      <p>
+        Si un d’aquests convoca una vaga,{' '}
+        <a href="/ca/admin/nou-comunicat/">escriviu el comunicat</a> i poseu-hi la data i qui
+        convoca: en publicar-lo també entra al calendari.
+      </p>
+    </>
+  )
+}
+
+<style>
+  .vagues__ara {
+    margin-block-end: var(--space-6);
+  }
+
+  .vagues__lista {
+    list-style: none;
+    padding: 0;
+  }
+
+  .vagues__lista li {
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--space-3);
+    border-block-end: var(--hairline) solid var(--ink-mute);
+    overflow-wrap: anywhere;
+  }
+
+  .vagues__lista span {
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+  }
+</style>

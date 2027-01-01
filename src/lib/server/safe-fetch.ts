@@ -106,6 +106,8 @@ export interface SafeFetchOptions {
   readonly fetchImpl?: typeof fetch;
   readonly maxBytes?: number;
   readonly timeoutMs?: number;
+  /** Lista fija del llamante, en vez de SOURCE_ALLOWED_HOSTS. */
+  readonly hosts?: ReadonlySet<string>;
 }
 
 export async function safeFetchPublic(
@@ -113,7 +115,7 @@ export async function safeFetchPublic(
   opts: SafeFetchOptions = {},
 ): Promise<SafeFetchResult> {
   const doFetch = opts.fetchImpl ?? fetch;
-  const allowlist = allowedHosts();
+  const allowlist = opts.hosts ?? allowedHosts();
   if (allowlist.size === 0) return { ok: false, reason: 'not_allowed' };
 
   let current: URL;
@@ -139,7 +141,7 @@ export async function safeFetchPublic(
         redirect: 'manual',
         headers: {
           accept: 'text/html,text/plain;q=0.9',
-          'user-agent': 'ccv-web/1.0 (+https://ccv.example.org)',
+          'user-agent': 'cefa-web/1.0 (+https://www.cefa.cat)',
         },
         signal: controller.signal,
       });

@@ -22,6 +22,7 @@
  * No pinta nada. Devuelve datos y estados; el dibujo es de cada página.
  */
 
+import { resumenVaga } from '../../lib/server/comunicat-manual';
 import type { AstroCookies } from 'astro';
 import { tryGetDb, tablasCreadas, type Db } from '../../lib/server/db';
 import {
@@ -146,6 +147,10 @@ export interface BorradorPendiente {
   readonly stale: number;
   readonly canPublish: boolean;
   readonly approvers: string;
+  readonly cuerpoCa: string;
+  readonly cuerpoEs: string;
+  /** Ficha del calendario que se publicará a la vez, o vacío. */
+  readonly vaga: readonly string[];
 }
 
 /**
@@ -157,7 +162,7 @@ export interface BorradorPendiente {
  */
 export async function cargarBorradores(db: Db): Promise<BorradorPendiente[]> {
   const res = await db.execute({
-    sql: "SELECT id, title_ca, number, year, created_at, expires_at, content_hash FROM comunicat_drafts WHERE status = 'pending_approval' ORDER BY created_at DESC LIMIT 20",
+    sql: "SELECT id, title_ca, body_ca, body_es, strike_patched, number, year, created_at, expires_at, content_hash FROM comunicat_drafts WHERE status = 'pending_approval' ORDER BY created_at DESC LIMIT 20",
     args: [],
   });
   return Promise.all(
@@ -175,6 +180,9 @@ export async function cargarBorradores(db: Db): Promise<BorradorPendiente[]> {
         stale: st.stale,
         canPublish: st.canPublish,
         approvers: st.approvers.map((a: { name: string }) => a.name).join(', '),
+        cuerpoCa: String(r['body_ca'] ?? ''),
+        cuerpoEs: String(r['body_es'] ?? ''),
+        vaga: r['strike_patched'] ? resumenVaga(String(r['strike_patched'])) : [],
       };
     }),
   );
@@ -496,6 +504,13 @@ export const SECCIONES_PANEL: readonly SeccionPanel[] = [
     label: 'Comunicats per aprovar',
     ruta: '/ca/admin/esborranys/',
     resumen: 'Dona el teu sí o publica els que ja en tenen tres.',
+    grupo: 'dia',
+  },
+  {
+    id: 'strikes',
+    label: 'Vagues detectades',
+    ruta: '/ca/admin/vagues/',
+    resumen: 'Anuncis nous a la web del sindicat.',
     grupo: 'dia',
   },
   {

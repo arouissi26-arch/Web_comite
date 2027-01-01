@@ -13,12 +13,15 @@
  */
 export const prerender = false;
 
+import { getCollection } from 'astro:content';
+
 import PanelPagina from '../../../components/admin/PanelPagina.astro';
 import SeccionRedactar, { type Valores } from '../../../components/admin/SeccionRedactar.astro';
 import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
 import { originAllowed, verifyCsrf } from '../../../lib/server/admin-auth';
 import {
   createManualDraft,
+  fichaIncompleta,
   manualInput,
   nextFreeNumber,
 } from '../../../lib/server/comunicat-manual';
@@ -34,6 +37,10 @@ const MENSAJES: Record<string, string> = {
   body_long: 'El text és massa llarg.',
   body_html: 'El text no pot portar HTML: usa Markdown (negreta, llistes, títols amb ##).',
   strike_format: 'La data de la convocatòria no té el format aaaa-mm-dd.',
+  strike_incomplete:
+    'Per posar la vaga al calendari calen qui convoca i els motius en els dos idiomes.',
+  strike_nodate: 'Has escrit dades de la vaga però falta la data.',
+  strike_long: 'Qui convoca o els motius són massa llargs.',
   invalid: 'Falta algun camp o té un format no vàlid.',
   bad_origin: 'Petició rebutjada: l’origen no és el de la web.',
   bad_csrf: 'La sessió ha caducat. Recarrega la pàgina i torna-ho a provar.',
@@ -60,6 +67,9 @@ let valores: Valores = {
   bodyEs: '',
   strikeRef: '',
   includeRequirements: true,
+  convenedBy: '',
+  causesCa: '',
+  causesEs: '',
 };
 let error: string | null = null;
 const puedeCrear = Boolean(datos.session.ok && datos.session.memberId);
@@ -100,6 +110,9 @@ if (Astro.request.method === 'POST') {
       bodyEs: campo('bodyEs'),
       strikeRef: campo('strikeRef'),
       includeRequirements: campo('includeRequirements') === '1',
+      convenedBy: campo('convenedBy'),
+      causesCa: campo('causesCa'),
+      causesEs: campo('causesEs'),
     };
 
     if (!form || !(await verifyCsrf(db, datos.session.value, campo('csrf')))) {
@@ -115,6 +128,8 @@ if (Astro.request.method === 'POST') {
       });
       if (!parsed.success) {
         fallo(parsed.error.issues[0]?.message ?? 'invalid');
+      } else if (fichaIncompleta(parsed.data)) {
+        fallo(fichaIncompleta(parsed.data)!);
       } else {
         const token = process.env['GITHUB_CONTENT_TOKEN']?.trim();
         const repo = process.env['GITHUB_REPO']?.trim();
@@ -136,6 +151,9 @@ if (Astro.request.method === 'POST') {
             year,
             number: num.number,
             nowMs: now,
+            vagaExistente: (await getCollection('vagues')).some(
+              (v) => v.data.ref === parsed.data.strikeRef && !v.data.example,
+            ),
           });
           if (!res.ok) {
             fallo(res.code);

@@ -47,6 +47,19 @@ const { borradores, csrfToken } = Astro.props;
                 </td>
                 <td>
                   <strong>{d.titulo}</strong>
+                  <details class="borrador__texto">
+                    <summary>Llegir el text</summary>
+                    <p lang="ca">{d.cuerpoCa}</p>
+                    <p lang="es">{d.cuerpoEs}</p>
+                    {d.vaga.length > 0 && (
+                      <>
+                        <p>
+                          <strong>També s’afegirà al calendari:</strong>
+                        </p>
+                        <p>{d.vaga.join('\n')}</p>
+                      </>
+                    )}
+                  </details>
                   {d.approvers ? <p class="adm-help">Han dit sí: {String(d.approvers)}</p> : null}
                 </td>
                 <td data-label="Síes">
@@ -105,3 +118,19 @@ const { borradores, csrfToken } = Astro.props;
     </>
   )
 }
+
+<style>
+  .borrador__texto summary {
+    min-block-size: 2.75rem;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .borrador__texto p {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    max-inline-size: var(--measure-ui);
+    font-weight: 400;
+  }
+</style>

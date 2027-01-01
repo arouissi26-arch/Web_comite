@@ -1,0 +1,51 @@
+---
+/**
+ * /ca/admin/vagues/ — «Vagues detectades».
+ *
+ * Los anuncios que el detector ha visto en la web del sindicato. Aquí no se
+ * publica nada: se abre el enlace, se comprueba y, si procede, se escribe el
+ * comunicado (que necesita los tres síes).
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionVagues from '../../../components/admin/SeccionVagues.astro';
+import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
+import { originAllowed, verifyCsrf } from '../../../lib/server/admin-auth';
+import { estadoDetector, fuentes, revisar, ultimosAnuncios } from '../../../lib/server/detector';
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+const db = datos.estadoDb.ok ? datos.estadoDb.db : null;
+if (!db || !datos.session.ok) return new Response(null, { status: 503 });
+
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+
+if (Astro.request.method === 'POST') {
+  const form = originAllowed(Astro.request)
+    ? await Astro.request.formData().catch(() => null)
+    : null;
+  const csrf = form?.get('csrf');
+  if (typeof csrf !== 'string' || !(await verifyCsrf(db, datos.session.value, csrf))) {
+    return new Response(null, { status: 403 });
+  }
+  const estado = await revisar(db);
+  return Astro.redirect(`/ca/admin/vagues/${estado ? '' : '?r=espera'}`, 303);
+}
+
+const estado = await estadoDetector(db);
+const anuncios = await ultimosAnuncios(db);
+---
+
+<PanelPagina activa="strikes" titulo="Vagues detectades" quien={quien}>
+  <SeccionVagues
+    csrfToken={datos.csrfToken}
+    estado={estado}
+    anuncios={anuncios}
+    fuentes={fuentes()}
+    espera={Astro.url.searchParams.get('r') === 'espera'}
+  />
+</PanelPagina>

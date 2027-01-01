@@ -259,6 +259,19 @@ lleva CSRF, casilla marcada y la versión revisada. Usa
 texto queda congelado. Deja sin gastar hasta 30 correos de la cuota diaria para
 los enlaces de acceso y las confirmaciones.
 
+**Detector de convocatorias.** `lib/server/detector.ts`, llamado una vez al día
+por el cron de Vercel (`GET /api/cron/detector`, ver `vercel.json`) y desde
+`/ca/admin/vagues/`. Lee la web del sindicato, guarda los enlaces cuyo título
+habla de vaga o huelga (`sindicat_seen_urls`) y avisa por correo de los nuevos.
+Sin IA y sin publicar nada. Es la única excepción a «GET nunca muta»: no hay
+forma de que el cron haga POST, y repetir la llamada no hace nada durante diez
+minutos. El detector de GitHub Actions se retiró.
+
+**Ficha del calendario.** Un comunicado manual con fecha, convocante y motivos
+crea también `src/content/vagues/<fecha>.md` en el mismo commit, con los mismos
+tres síes. Si al guardar el borrador ya hay una ficha publicada para esa fecha, no
+se genera otra.
+
 ### C. Chat (solo Groq, sin historial persistido)
 
 ```

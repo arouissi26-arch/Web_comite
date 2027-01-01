@@ -130,28 +130,13 @@ describe('el chat NUNCA llama a DeepSeek, pase lo que pase', () => {
   });
 });
 
-describe('el detector del Sindicat no puede usar DeepSeek', () => {
-  const src = readFileSync('scripts/detect-sindicat.mts', 'utf8');
+describe('el detector del Sindicat no usa IA', () => {
+  const src = ['src/lib/server/detector.ts', 'src/pages/api/cron/detector.ts']
+    .map((f) => readFileSync(f, 'utf8'))
+    .join('\n');
 
-  it('no importa el redactor', () => {
-    expect(src).not.toMatch(/from\s+['"][^'"]*redactor/);
-  });
-
-  it('no importa el cliente de DeepSeek', () => {
-    expect(src).not.toMatch(/from\s+['"][^'"]*deepseek/);
-  });
-
-  it('no contiene la URL ni el nombre del modelo', () => {
-    expect(src).not.toMatch(/api\.deepseek\.com/);
-    expect(src).not.toMatch(/DEEPSEEK_API_KEY/);
-  });
-
-  it('el workflow tampoco lo declara', () => {
-    const yml = readFileSync('.github/workflows/sindicat-detector.yml', 'utf8');
-    const envLines = yml
-      .split('\n')
-      .filter((l) => l.trim().startsWith('DEEPSEEK') || l.includes('DEEPSEEK_API_KEY:'));
-    expect(envLines).toEqual([]);
+  it('no importa ningún modelo ni la publicación', () => {
+    expect(src).not.toMatch(/from\s+['"][^'"]*(ai\/|redactor|deepseek|groq|publishing)/i);
   });
 });
 

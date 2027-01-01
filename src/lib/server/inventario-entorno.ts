@@ -339,7 +339,7 @@ export const VARIABLES: readonly VariableEntorno[] = [
     nombre: 'SINDICAT_SOURCES',
     grupo: 'detector',
     urgencia: 'opcional',
-    siFalta: 'Solo se vigila la fuente única de arriba.',
+    siFalta: 'Se vigila sindicatdestudiants.net.',
     donde: 'Varias fuentes separadas por comas.',
     publica: false,
   },
@@ -349,6 +349,15 @@ export const VARIABLES: readonly VariableEntorno[] = [
     urgencia: 'opcional',
     siFalta: 'El detector solo acepta dominios de su lista mínima. Es una protección.',
     donde: 'Dominios permitidos, separados por comas.',
+    publica: false,
+  },
+
+  {
+    nombre: 'CRON_SECRET',
+    grupo: 'detector',
+    urgencia: 'opcional',
+    siFalta: 'La revisión diaria funciona igual; cualquiera puede adelantarla, sin más efecto.',
+    donde: 'Una cadena larga al azar; Vercel la envía sola en la revisión diaria.',
     publica: false,
   },
 

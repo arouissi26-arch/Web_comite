@@ -18,6 +18,9 @@ export interface Valores {
   readonly bodyEs: string;
   readonly strikeRef: string;
   readonly includeRequirements: boolean;
+  readonly convenedBy: string;
+  readonly causesCa: string;
+  readonly causesEs: string;
 }
 
 interface Props {
@@ -130,6 +133,36 @@ const { csrfToken, valores, error, puedeCrear } = Astro.props;
       calendari.
     </p>
   </div>
+
+  <fieldset class="redactar__col">
+    <legend class="adm-label">Posar la vaga al calendari (opcional)</legend>
+    <p class="adm-help">
+      Amb la data de dalt i aquests tres camps, en publicar el comunicat la vaga entra al calendari,
+      de 08:00 a 23:59. Si ja hi és, no cal omplir-los.
+    </p>
+    <div class="adm-field">
+      <label class="adm-label" for="r-convoca">Qui convoca</label>
+      <input
+        class="adm-input"
+        id="r-convoca"
+        name="convenedBy"
+        maxlength="160"
+        value={valores.convenedBy}
+      />
+    </div>
+    <div class="adm-field">
+      <label class="adm-label" for="r-causes-ca">Motius (català)</label>
+      <textarea class="adm-input" id="r-causes-ca" name="causesCa" maxlength="600" rows="3"
+        >{valores.causesCa}</textarea
+      >
+    </div>
+    <div class="adm-field">
+      <label class="adm-label" for="r-causes-es">Motivos (castellano)</label>
+      <textarea class="adm-input" id="r-causes-es" name="causesEs" maxlength="600" rows="3"
+        >{valores.causesEs}</textarea
+      >
+    </div>
+  </fieldset>
 
   <div class="adm-field">
     <label class="redactar__check">
