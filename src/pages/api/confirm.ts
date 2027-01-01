@@ -6,6 +6,7 @@
  * POST: confirma de verdad. Un solo uso, 48 h, transición atómica.
  */
 import type { APIRoute } from 'astro';
+import { avisarAltaConfirmada } from '../../lib/server/aviso-alta';
 import { confirmSubscription } from '../../lib/server/subscriptions';
 import { getDb } from '../../lib/server/db';
 import { confirmInput } from '../../lib/server/schemas';
@@ -111,7 +112,10 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
 
-  const outcome = await confirmSubscription(parsed.data.token, { db: getDb() });
+  const db = getDb();
+  const outcome = await confirmSubscription(parsed.data.token, { db });
+  /* Solo la primera vez: `already_confirmed` no vuelve a avisar. */
+  if (outcome === 'confirmed') await avisarAltaConfirmada(db);
 
   const done = outcome === 'confirmed' || outcome === 'already_confirmed';
   const state = done ? 'done' : outcome;
