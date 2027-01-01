@@ -14,7 +14,8 @@ import { contactInput } from '../../lib/server/schemas';
 import { getDb } from '../../lib/server/db';
 import { TurnstileConfigError, verifyTurnstile } from '../../lib/server/turnstile';
 import { consume } from '../../lib/server/rate-limit';
-import { escapeHtml, reserveQuota, sendEmail } from '../../lib/server/email';
+import { plantillaCorreo } from '../../lib/server/correo-plantilla';
+import { reserveQuota, sendEmail } from '../../lib/server/email';
 
 export const prerender = false;
 
@@ -117,8 +118,17 @@ export const POST: APIRoute = async ({ request }) => {
       replyTo: { email: input.email },
       subject: `[CEFA web] ${input.subject}`,
       text: `${input.name} <${input.email}>\n\n${input.message}`,
-      html: `<p><strong>${escapeHtml(input.name)}</strong> &lt;${escapeHtml(input.email)}&gt;</p>
-<p style="white-space:pre-wrap">${escapeHtml(input.message)}</p>`,
+      html: plantillaCorreo({
+        lang: 'ca',
+        titulo: input.subject,
+        resumen: `Missatge de ${input.name} des del formulari de contacte.`,
+        parrafos: ['Ha arribat un missatge pel formulari de contacte.'],
+        cita: { de: `${input.name} <${input.email}>`, texto: input.message },
+        boton: {
+          texto: 'Respondre',
+          url: `mailto:${encodeURIComponent(input.email).replace(/%40/g, '@')}?subject=${encodeURIComponent(`Re: ${input.subject}`)}`,
+        },
+      }),
       tag: 'contact',
     });
   } catch (error) {

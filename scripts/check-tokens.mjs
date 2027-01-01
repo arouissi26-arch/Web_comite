@@ -38,7 +38,10 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', '.tmp-shot'
  * La exención se ANUNCIA en cada ejecución: si alguien la amplía sin querer,
  * se ve en el log.
  */
-const COLOR_EXEMPT_FILES = new Set(['src/lib/server/html-mail.ts', 'src/lib/server/email.ts']);
+const COLOR_EXEMPT_FILES = new Set([
+  'src/lib/server/html-mail.ts',
+  'src/lib/server/correo-plantilla.ts',
+]);
 const TEXT_EXT = new Set([
   '.css',
   '.astro',

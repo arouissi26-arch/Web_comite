@@ -17,7 +17,7 @@
  *  · Token escapado.
  *  · Autocomplete off para que el navegador no lo guarde.
  */
-import { escapeHtml } from './email';
+import { escapeHtml, MAIL_PALETTE as P } from './correo-plantilla';
 
 export type MailPageLang = 'ca' | 'es';
 
@@ -26,6 +26,7 @@ const T = {
     confirmTitle: 'Confirma la subscripció',
     confirmIntro: 'Has demanat rebre avisos de la CEFA. Prem el botó per confirmar-ho.',
     confirmButton: 'Confirmar',
+    back: 'Tornar a la web',
     unsubTitle: 'Donar-se de baixa',
     unsubIntro: 'Deixaràs de rebre avisos de la CEFA.',
     unsubButton: 'Donar-me de baixa',
@@ -41,6 +42,7 @@ const T = {
     confirmTitle: 'Confirma la suscripción',
     confirmIntro: 'Has pedido recibir avisos de la CEFA. Pulsa el botón para confirmarlo.',
     confirmButton: 'Confirmar',
+    back: 'Volver a la web',
     unsubTitle: 'Darse de baja',
     unsubIntro: 'Dejarás de recibir avisos de la CEFA.',
     unsubButton: 'Darme de baja',
@@ -54,17 +56,27 @@ const T = {
   },
 } as const;
 
+const TITULAR = "'Arial Narrow','Roboto Condensed',Arial,sans-serif";
+
 const STYLE = `
 :root{color-scheme:light}
-body{font-family:Georgia,'Times New Roman',serif;line-height:1.55;color:#1a1a1a;background:#ffffff;
-     max-width:34rem;margin:3rem auto;padding:0 1.25rem}
-h1{font-size:1.5rem;line-height:1.2;margin:0 0 1rem}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem .75rem;
+     font-family:Georgia,'Times New Roman',serif;line-height:1.55;color:${P.ink};background:${P.sunk}}
+main{width:100%;max-width:34rem;background:${P.paper};border:2px solid ${P.ink}}
+header{background:${P.mark};border-bottom:2px solid ${P.ink};padding:1.25rem 1.75rem;
+       font-family:${TITULAR};font-size:2.75rem;font-weight:900;line-height:1}
+.cuerpo{padding:2rem 1.75rem}
+h1{font-family:${TITULAR};font-size:2rem;font-weight:900;line-height:1.08;margin:0 0 1rem}
 p{margin:0 0 1rem}
 form{margin:1.5rem 0}
-button{font:inherit;background:#1a1a1a;color:#ffffff;border:0;padding:.7rem 1.2rem;cursor:pointer}
-button:hover{background:#333}
-.small{font-size:.85rem;color:#555}
-a{color:#111}
+button{font:bold 1rem Arial,Helvetica,sans-serif;background:${P.ink};color:${P.paper};border:2px solid ${P.ink};
+       min-height:3rem;padding:.75rem 1.75rem;cursor:pointer}
+button:hover{background:${P.soft}}
+button:focus-visible,a:focus-visible{outline:3px solid ${P.ink};outline-offset:3px}
+.small{font-family:Arial,Helvetica,sans-serif;font-size:.8rem;color:${P.muted};
+       border-top:1px solid ${P.ink};padding-top:1rem;margin:1.5rem 0 0}
+a{color:${P.ink}}
 `.trim();
 
 export interface MailPageInput {
@@ -80,7 +92,7 @@ export interface MailPageInput {
 export function mailPage(input: MailPageInput): string {
   const t = T[input.lang];
   const isConfirm = input.kind === 'confirm';
-  const title = isConfirm ? t.confirmTitle : t.unsubTitle;
+  const title = input.state === 'done' ? t.done : isConfirm ? t.confirmTitle : t.unsubTitle;
 
   const stateBlocks: Record<NonNullable<MailPageInput['state']>, string> = {
     ok: `<form method="post" action="/api/${isConfirm ? 'confirm' : 'unsubscribe'}" autocomplete="off">
@@ -107,10 +119,16 @@ export function mailPage(input: MailPageInput): string {
 <style>${STYLE}</style>
 </head>
 <body>
+<main>
+<header>CEFA</header>
+<div class="cuerpo">
 <h1>${escapeHtml(title)}</h1>
 ${input.state === undefined ? `<p>${isConfirm ? t.confirmIntro : t.unsubIntro}</p>` : ''}
 ${body}
+<p><a href="/${input.lang}/">${t.back}</a></p>
 <p class="small">${t.note}</p>
+</div>
+</main>
 </body>
 </html>`;
 }

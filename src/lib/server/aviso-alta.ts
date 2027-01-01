@@ -5,6 +5,7 @@
  * buzón no se borraría al darse de baja. La lista está en el panel.
  */
 import { CORREO_COMISION } from '../correo';
+import { plantillaCorreo } from './correo-plantilla';
 import type { Db } from './db';
 import { reserveQuota, sendEmail, type SendDeps } from './email';
 import { siteUrl } from './site-url';
@@ -28,9 +29,14 @@ export async function avisarAltaConfirmada(db: Db, deps: SendDeps = {}): Promise
         },
         subject: '[CEFA web] Nova subscripció confirmada',
         text: panel ? `${frase}\n\nLlista al panell: ${panel}` : frase,
-        html: panel
-          ? `<p>${frase}</p><p><a href="${panel}">Llista al panell</a></p>`
-          : `<p>${frase}</p>`,
+        html: plantillaCorreo({
+          lang: 'ca',
+          titulo: 'Nova subscripció confirmada',
+          resumen: frase,
+          parrafos: [frase],
+          ...(panel ? { boton: { texto: 'Veure la llista al panell', url: panel } } : {}),
+          nota: 'Per privacitat, aquest avís no inclou l’adreça. La llista és al panell.',
+        }),
         tag: 'aviso-alta',
       },
       deps,

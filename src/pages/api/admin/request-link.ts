@@ -18,6 +18,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getDb } from '../../../lib/server/db';
 import { originAllowed } from '../../../lib/server/admin-auth';
+import { plantillaCorreo } from '../../../lib/server/correo-plantilla';
 import { createLoginToken, findActiveMemberByEmail } from '../../../lib/server/members';
 import { consume } from '../../../lib/server/rate-limit';
 import { sendEmail } from '../../../lib/server/email';
@@ -144,10 +145,17 @@ export const POST: APIRoute = async ({ request }) => {
       '',
       'Si no has demanat tu aquest enllaç, ignora aquest missatge.',
     ].join('\n'),
-    html: `<p>Hola ${member.name},</p>
-<p>Aquí tens l’enllaç per entrar al panell de la comissió. <strong>Caduca en 15 minuts</strong> i només serveix una vegada.</p>
-<p><a href="${link}">Entrar al panell</a></p>
-<p>Si no has demanat tu aquest enllaç, ignora aquest missatge.</p>`,
+    html: plantillaCorreo({
+      lang: 'ca',
+      titulo: 'Entrar al panell',
+      resumen: 'L’enllaç caduca en 15 minuts i només serveix una vegada.',
+      parrafos: [
+        `Hola ${member.name},`,
+        'Aquí tens l’enllaç per entrar al panell de la comissió. Caduca en 15 minuts i només serveix una vegada.',
+      ],
+      boton: { texto: 'Entrar al panell', url: link, copiable: true },
+      nota: 'Si no has demanat tu aquest enllaç, ignora aquest missatge.',
+    }),
     tag: 'admin-link',
   }).catch(() => ({ ok: false }));
 

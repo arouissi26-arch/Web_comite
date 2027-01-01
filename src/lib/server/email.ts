@@ -17,6 +17,9 @@
  */
 import { CORREO_COMISION } from '../correo';
 import type { Db } from './db';
+import { plantillaCorreo } from './correo-plantilla';
+
+export { escapeHtml, MAIL_PALETTE } from './correo-plantilla';
 
 /*
  * COLORES DEL CORREO — literales a propósito.
@@ -27,11 +30,6 @@ import type { Db } from './db';
  * guardián de tokens está declarada archivo por archivo en
  * scripts/check-tokens.mjs.
  */
-export const MAIL_PALETTE = {
-  ink: '#1a1a1a',
-  paper: '#ffffff',
-  muted: '#555555',
-} as const;
 
 export const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
 
@@ -247,26 +245,34 @@ export function confirmEmail(input: ConfirmEmailInput): {
     : 'Confirma tu suscripción a los avisos de la CEFA';
 
   const text = ca
-    ? `Has demanat rebre avisos de la CEFA.\n\nPer confirmar-ho, obre aquest enllaç:\n${input.confirmUrl}\n\nCaduca en 48 hores. Si no ho has demanat tu, ignora aquest correu.\n\nBaja: ${input.unsubUrl}`
+    ? `Has demanat rebre avisos de la CEFA.\n\nPer confirmar-ho, obre aquest enllaç:\n${input.confirmUrl}\n\nCaduca en 48 hores. Si no ho has demanat tu, ignora aquest correu.\n\nBaixa: ${input.unsubUrl}`
     : `Has pedido recibir avisos de la CEFA.\n\nPara confirmarlo, abre este enlace:\n${input.confirmUrl}\n\nCaduca en 48 horas. Si no lo has pedido tú, ignora este correo.\n\nBaja: ${input.unsubUrl}`;
 
-  const html = `<!doctype html><html lang="${input.lang}"><head><meta charset="utf-8"><title>${escapeHtml(subject)}</title></head>
-<body style="font-family:Georgia,serif;line-height:1.5;color:#111;max-width:34rem;margin:2rem auto;padding:0 1rem">
-<p>${ca ? 'Has demanat rebre avisos de la CEFA.' : 'Has pedido recibir avisos de la CEFA.'}</p>
-<p><a href="${escapeHtml(input.confirmUrl)}">${ca ? 'Confirmar la subscripció' : 'Confirmar la suscripción'}</a></p>
-<p style="font-size:.9em;color:${MAIL_PALETTE.muted}">${ca ? 'Caduca en 48 hores. Si no ho has demanat tu, ignora aquest correu.' : 'Caduca en 48 horas. Si no lo has pedido tú, ignora este correo.'}</p>
-<p style="font-size:.85em"><a href="${escapeHtml(input.unsubUrl)}" style="color:${MAIL_PALETTE.muted}">${ca ? 'Donar-me de baixa' : 'Darme de baja'}</a></p>
-</body></html>`;
+  const html = plantillaCorreo({
+    lang: input.lang,
+    titulo: ca ? 'Confirma la subscripció' : 'Confirma la suscripción',
+    resumen: ca
+      ? 'Falta un clic. L’enllaç caduca en 48 hores.'
+      : 'Falta un clic. El enlace caduca en 48 horas.',
+    parrafos: ca
+      ? [
+          'Has demanat rebre avisos de la CEFA.',
+          'Fins que no ho confirmis, la subscripció no queda activa.',
+        ]
+      : [
+          'Has pedido recibir avisos de la CEFA.',
+          'Hasta que no lo confirmes, la suscripción no queda activa.',
+        ],
+    boton: {
+      texto: ca ? 'Confirmar la subscripció' : 'Confirmar la suscripción',
+      url: input.confirmUrl,
+      copiable: true,
+    },
+    nota: ca
+      ? 'Caduca en 48 hores. Si no ho has demanat tu, ignora aquest correu.'
+      : 'Caduca en 48 horas. Si no lo has pedido tú, ignora este correo.',
+    baja: { texto: ca ? 'Donar-me de baixa' : 'Darme de baja', url: input.unsubUrl },
+  });
 
   return { subject, html, text };
-}
-
-/** Escape mínimo para interpolar en HTML de correo. */
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
