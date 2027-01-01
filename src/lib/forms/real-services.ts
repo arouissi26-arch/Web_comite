@@ -57,6 +57,8 @@ export function createSubscriptionService(): SubscriptionService {
         ageConfirmed: true,
         turnstileToken: readTurnstileToken(),
       });
+      /* El pase ya está gastado: se pide otro para un posible reintento. */
+      void renovarTurnstile();
 
       if (!out.ok) {
         const key = errorKey(out.code);
@@ -108,6 +110,8 @@ export function createApiContactService(): ContactService {
         lang: docLang(),
         turnstileToken: readTurnstileToken(),
       });
+      /* El pase ya está gastado: se pide otro para un posible reintento. */
+      void renovarTurnstile();
 
       if (out.ok) return { ok: true, message: out.data.message };
       return { ok: false, errors: out.fields, message: out.code };
@@ -241,6 +245,7 @@ interface TurnstileApi {
 }
 
 function apiTurnstile(): TurnstileApi | null {
+  if (typeof window === 'undefined') return null;
   const w = window as unknown as { turnstile?: TurnstileApi };
   return w.turnstile ?? null;
 }

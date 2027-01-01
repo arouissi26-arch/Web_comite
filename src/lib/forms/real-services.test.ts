@@ -298,3 +298,26 @@ describe('sin respuesta de Turnstile no se envía nada', () => {
     expect(seen).toHaveLength(0);
   });
 });
+
+describe('el pase de Turnstile es de un solo uso', () => {
+  afterEach(() => {
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  it('contacto y suscripción piden uno nuevo después de cada Turnstile enviado', async () => {
+    const reset = vi.fn();
+    (globalThis as { window?: unknown }).window = { turnstile: { reset } };
+
+    stubFetch(503, { ok: false, code: 'service_unavailable' });
+    await createApiContactService().send({
+      name: 'Ana',
+      email: 'a@b.es',
+      subject: 'other',
+      message: 'mensaje de prueba largo',
+    } as never);
+    expect(reset).toHaveBeenCalledTimes(1);
+
+    await createSubscriptionService().request('a@b.es');
+    expect(reset).toHaveBeenCalledTimes(2);
+  });
+});
