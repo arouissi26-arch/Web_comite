@@ -1,0 +1,371 @@
+---
+/**
+ * SeccionAvisos.astro — escribir, revisar y enviar un aviso.
+ * La lógica está en `lib/server/avisos.ts`; aquí solo se pinta.
+ */
+import type { Aviso, AvisoInput, EstadoEnvio } from '../../lib/server/avisos';
+
+interface Props {
+  readonly csrfToken: string;
+  readonly puede: boolean;
+  readonly error: string | null;
+  readonly resultado: string | null;
+  /** Aviso que se está revisando o siguiendo; `null` = escribir. */
+  readonly abierto: Aviso | null;
+  readonly envio: EstadoEnvio | null;
+  readonly idEditado: string;
+  readonly valores: AvisoInput;
+  readonly destinatarios: { readonly total: number; readonly ca: number; readonly es: number };
+  readonly recientes: ReadonlyArray<{ aviso: Aviso; envio: EstadoEnvio }>;
+}
+
+const {
+  csrfToken,
+  puede,
+  error,
+  resultado,
+  abierto,
+  envio,
+  idEditado,
+  valores,
+  destinatarios,
+  recientes,
+} = Astro.props;
+
+const ACCION = '/ca/admin/avisos/';
+
+const RESULTADOS: Record<string, { texto: string; ok: boolean }> = {
+  desat: { texto: 'Desat. Encara no s’ha enviat a ningú: revisa’l aquí sota.', ok: true },
+  prova: { texto: 'T’hem enviat les dues versions al teu correu.', ok: true },
+  prova_ko: { texto: 'No s’ha pogut enviar la prova. Mira la configuració del correu.', ok: false },
+  completo: { texto: 'Enviament acabat.', ok: true },
+  tiempo: {
+    texto: 'En queden per enviar. Prem «Continuar l’enviament»; ningú el rebrà dues vegades.',
+    ok: true,
+  },
+  cuota: {
+    texto: 'S’ha arribat al límit de correus d’avui. Demà prem «Continuar l’enviament».',
+    ok: false,
+  },
+  fallos: {
+    texto: 'El servei de correu ha rebutjat l’enviament i s’ha aturat. Mira la configuració.',
+    ok: false,
+  },
+};
+const mensaje = resultado ? RESULTADOS[resultado] : undefined;
+
+const gente = (n: number): string => (n === 1 ? '1 persona' : `${n} persones`);
+---
+
+{
+  mensaje && !error && (
+    <p class:list={['adm-msg', mensaje.ok ? 'adm-msg--ok' : 'adm-msg--error']} role="status">
+      {mensaje.texto}
+    </p>
+  )
+}
+{
+  error && (
+    <p class="adm-msg adm-msg--error" role="alert">
+      {error}
+    </p>
+  )
+}
+
+{
+  !puede && (
+    <p class="adm-lead">
+      Només un administrador amb compte propi pot escriure i enviar avisos. Aquí sota pots veure què
+      s’ha enviat.
+    </p>
+  )
+}
+
+{
+  /* ── Revisar un borrador ─────────────────────────────────────────────── */
+  puede && abierto && !abierto.enviado && (
+    <>
+      {(['ca', 'es'] as const).map((lang) => (
+        <div class="adm-card aviso__texto" lang={lang}>
+          <p class="adm-label">{lang === 'ca' ? 'Català' : 'Castellano'}</p>
+          <h2 class="adm-card__title">{lang === 'ca' ? abierto.asuntoCa : abierto.asuntoEs}</h2>
+          <p class="aviso__cuerpo">{lang === 'ca' ? abierto.textoCa : abierto.textoEs}</p>
+          <a href={`${ACCION}?id=${abierto.id}&veure=${lang}`} target="_blank" rel="noopener">
+            {lang === 'ca' ? 'Veure el correu en català' : 'Veure el correu en castellà'} ↗
+          </a>
+        </div>
+      ))}
+
+      <div class="aviso__acciones">
+        <form method="post" action={ACCION}>
+          <input type="hidden" name="csrf" value={csrfToken} />
+          <input type="hidden" name="id" value={abierto.id} />
+          <button class="adm-btn adm-btn--ghost" type="submit" name="accio" value="prova">
+            Enviar-me una prova
+          </button>
+        </form>
+        <a href={`${ACCION}?editar=${abierto.id}`}>Canviar el text</a>
+      </div>
+
+      <form method="post" action={ACCION} class="adm-card aviso__envio">
+        <input type="hidden" name="csrf" value={csrfToken} />
+        <input type="hidden" name="id" value={abierto.id} />
+        <input type="hidden" name="versio" value={abierto.version} />
+        <h2 class="adm-card__title">Enviar a {gente(destinatarios.total)}</h2>
+        <p>
+          {destinatarios.ca} en català i {destinatarios.es} en castellà. Un cop enviat no es pot
+          desfer.
+        </p>
+        <label class="aviso__check">
+          <input type="checkbox" name="confirmo" value="1" required />
+          <span>He revisat el text i vull enviar-lo.</span>
+        </label>
+        <button
+          class="adm-btn"
+          type="submit"
+          name="accio"
+          value="enviar"
+          disabled={destinatarios.total === 0}
+        >
+          Enviar l’avís
+        </button>
+      </form>
+
+      <p>
+        <a href={ACCION}>Escriure un altre avís</a>
+      </p>
+    </>
+  )
+}
+
+{
+  /* ── Seguir un envío ─────────────────────────────────────────────────── */
+  abierto?.enviado && envio && (
+    <div class="adm-card aviso__envio">
+      <h2 class="adm-card__title">{abierto.asuntoCa}</h2>
+      <ul class="aviso__cifras">
+        <li>
+          <strong>{envio.enviados}</strong> enviats
+        </li>
+        <li>
+          <strong>{envio.pendientes}</strong> per enviar
+        </li>
+        <li>
+          <strong>{envio.fallidos}</strong> rebutjats
+        </li>
+        {envio.sinConfirmar > 0 && (
+          <li>
+            <strong>{envio.sinConfirmar}</strong> sense confirmar (poden haver arribat; no es
+            repeteixen)
+          </li>
+        )}
+        {envio.bajas > 0 && (
+          <li>
+            <strong>{envio.bajas}</strong> s’havien donat de baixa
+          </li>
+        )}
+      </ul>
+      {puede && (envio.pendientes > 0 || envio.fallidos > 0) && (
+        <form method="post" action={ACCION} class="aviso__acciones">
+          <input type="hidden" name="csrf" value={csrfToken} />
+          <input type="hidden" name="id" value={abierto.id} />
+          {envio.pendientes > 0 && (
+            <button class="adm-btn" type="submit" name="accio" value="continuar">
+              Continuar l’enviament
+            </button>
+          )}
+          {envio.fallidos > 0 && (
+            <button class="adm-btn adm-btn--ghost" type="submit" name="accio" value="reintentar">
+              Tornar a provar els rebutjats
+            </button>
+          )}
+        </form>
+      )}
+      <p>
+        <a href={ACCION}>Escriure un altre avís</a>
+      </p>
+    </div>
+  )
+}
+
+{
+  /* ── Escribir ────────────────────────────────────────────────────────── */
+  puede && !abierto && (
+    <>
+      <p class="adm-lead">
+        Qui es va subscriure esperava un correu quan hi hagi <strong>convocatòria</strong> o{' '}
+        <strong>comunicat nou</strong>. Primer es desa i el revises; no s’envia res fins que ho
+        confirmes. Ara mateix el rebrien {gente(destinatarios.total)}.
+      </p>
+      <form method="post" action={ACCION} class="adm-form aviso__form">
+        <input type="hidden" name="csrf" value={csrfToken} />
+        <input type="hidden" name="id" value={idEditado} />
+        <fieldset class="aviso__idioma" lang="ca">
+          <legend class="adm-label">Català</legend>
+          <div class="adm-field">
+            <label class="adm-label" for="a-asunto-ca">
+              Assumpte
+            </label>
+            <input
+              class="adm-input"
+              id="a-asunto-ca"
+              name="asuntoCa"
+              required
+              minlength="5"
+              maxlength="120"
+              value={valores.asuntoCa}
+            />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="a-texto-ca">
+              Missatge
+            </label>
+            <textarea
+              class="adm-input"
+              id="a-texto-ca"
+              name="textoCa"
+              required
+              minlength="20"
+              maxlength="4000"
+              rows="8"
+            >
+              {valores.textoCa}
+            </textarea>
+          </div>
+        </fieldset>
+        <fieldset class="aviso__idioma" lang="es">
+          <legend class="adm-label">Castellano</legend>
+          <div class="adm-field">
+            <label class="adm-label" for="a-asunto-es">
+              Asunto
+            </label>
+            <input
+              class="adm-input"
+              id="a-asunto-es"
+              name="asuntoEs"
+              required
+              minlength="5"
+              maxlength="120"
+              value={valores.asuntoEs}
+            />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="a-texto-es">
+              Mensaje
+            </label>
+            <textarea
+              class="adm-input"
+              id="a-texto-es"
+              name="textoEs"
+              required
+              minlength="20"
+              maxlength="4000"
+              rows="8"
+            >
+              {valores.textoEs}
+            </textarea>
+          </div>
+        </fieldset>
+        <p class="adm-help">Text normal. Deixa una línia en blanc per separar paràgrafs.</p>
+        <button class="adm-btn" type="submit" name="accio" value="desar">
+          Desar i revisar
+        </button>
+      </form>
+    </>
+  )
+}
+
+{
+  recientes.length > 0 && (
+    <div class="aviso__recientes">
+      <h2 class="adm-card__title">Avisos anteriors</h2>
+      <ul>
+        {recientes.map(({ aviso, envio: e }) => (
+          <li>
+            <a href={`${ACCION}?id=${aviso.id}`}>{aviso.asuntoCa}</a>
+            <span>
+              {!aviso.enviado
+                ? 'Esborrany, no enviat'
+                : e.pendientes > 0
+                  ? `${e.enviados} enviats, ${e.pendientes} per enviar`
+                  : `Enviat a ${gente(e.enviados)}`}
+              {` · ${aviso.autor}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+<style>
+  .aviso__texto,
+  .aviso__envio,
+  .aviso__recientes {
+    margin-block-end: var(--space-4);
+  }
+
+  .aviso__cuerpo {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .aviso__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-end: var(--space-4);
+  }
+
+  .aviso__check {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin-block-end: var(--space-3);
+  }
+
+  .aviso__cifras {
+    list-style: none;
+    padding: 0;
+  }
+
+  .aviso__idioma {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+  }
+
+  .aviso__idioma .adm-field,
+  .aviso__idioma {
+    margin-block-end: var(--space-4);
+  }
+
+  .aviso__idioma .adm-label {
+    margin-block-end: var(--space-1);
+  }
+
+  .aviso__recientes {
+    margin-block-start: var(--space-6);
+  }
+
+  .aviso__recientes ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .aviso__recientes li {
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--space-2);
+    border-block-end: var(--hairline) solid var(--ink-mute);
+    overflow-wrap: anywhere;
+  }
+
+  .aviso__recientes span {
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+  }
+</style>

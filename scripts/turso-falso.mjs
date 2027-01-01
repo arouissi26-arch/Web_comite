@@ -72,7 +72,11 @@ function execute(sql, args, wantRows) {
   const params = args.map(fromHrana);
   const esSelect = /^\s*(select|pragma|with)/i.test(sql);
 
-  if (esSelect || wantRows) {
+  /* El cliente pide filas también en las escrituras: si se atienden como una
+     consulta, `affected_row_count` sale 0 y el código cree que no cambió nada. */
+  const escribe = /^\s*(insert|update|delete)/i.test(sql) && !/\breturning\b/i.test(sql);
+
+  if (esSelect || (wantRows && !escribe)) {
     const rows = stmt.all(...params);
     /* Los nombres de columna salen en el orden de la consulta. */
     const cols = rows.length > 0 ? Object.keys(rows[0]) : columnasDe(stmt, params);

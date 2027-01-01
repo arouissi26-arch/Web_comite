@@ -1,0 +1,174 @@
+---
+/**
+ * /ca/admin/avisos/ — «Enviar un avís» a los suscriptores.
+ *
+ * Tres pasos, sin JavaScript: escribir (se guarda como borrador), revisar (vista
+ * previa y correo de prueba) y enviar con una casilla marcada. Los GET solo
+ * pintan; todo lo que guarda o envía es un POST con origen y CSRF.
+ * Solo una persona con nombre y rol de administrador.
+ */
+export const prerender = false;
+
+import PanelPagina from '../../../components/admin/PanelPagina.astro';
+import SeccionAvisos from '../../../components/admin/SeccionAvisos.astro';
+import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
+import { originAllowed, verifyCsrf } from '../../../lib/server/admin-auth';
+import { findMemberById } from '../../../lib/server/members';
+import {
+  avisoInput,
+  correoDeAviso,
+  destinatarios,
+  enviarAviso,
+  enviarPrueba,
+  estadoEnvio,
+  faltaParaEnviar,
+  guardarAviso,
+  leerAviso,
+  listarAvisos,
+  reintentarFallidos,
+  type AvisoInput,
+} from '../../../lib/server/avisos';
+
+const MAX_BODY_BYTES = 40 * 1024;
+
+const ERRORES: Record<string, string> = {
+  asunto_corto: 'L’assumpte és massa curt.',
+  asunto_largo: 'L’assumpte és massa llarg (120 caràcters com a màxim).',
+  asunto_salto: 'L’assumpte ha de ser d’una sola línia.',
+  texto_corto: 'El text és massa curt: escriu-ne almenys vint caràcters en cada idioma.',
+  texto_largo: 'El text és massa llarg (4.000 caràcters com a màxim).',
+  invalid: 'Falta algun camp.',
+  bad_request: 'Petició rebutjada. Recarrega la pàgina i torna-ho a provar.',
+  not_admin: 'Només un administrador pot enviar avisos.',
+  canviat: 'El text ha canviat des que el vas revisar. Torna’l a mirar abans d’enviar.',
+  confirma: 'Marca la casella per confirmar que l’has revisat.',
+  ningu: 'Encara no hi ha cap persona subscrita i confirmada.',
+  no_existe: 'Aquest avís no existeix o ja s’ha enviat.',
+};
+
+const datos = await cargarPanel(Astro.cookies);
+const denegado = guardiaDeAcceso(datos);
+if (denegado) return denegado;
+const db = datos.estadoDb.ok ? datos.estadoDb.db : null;
+if (!db || !datos.session.ok) return new Response(null, { status: 503 });
+
+const puede = datos.me?.role === 'admin';
+const quien = datos.me
+  ? `Has entrat com a ${datos.me.name}.`
+  : 'Has entrat amb la contrasenya d’emergència.';
+
+let error: string | null = null;
+let valores: AvisoInput = { asuntoCa: '', textoCa: '', asuntoEs: '', textoEs: '' };
+/* Qué aviso se está mirando o corrigiendo. Tras un error de POST se mantiene. */
+let idVisto = Astro.url.searchParams.get('id') ?? '';
+let idEditado = Astro.url.searchParams.get('editar') ?? '';
+
+const volver = (id: string, r: string) => Astro.redirect(`/ca/admin/avisos/?id=${id}&r=${r}`, 303);
+
+if (Astro.request.method === 'POST') {
+  const fallo = (code: string, status = 422): void => {
+    error = ERRORES[code] ?? ERRORES['invalid'] ?? null;
+    Astro.response.status = status;
+  };
+
+  const declared = Number(Astro.request.headers.get('content-length') ?? '0');
+  let form: FormData | null = null;
+  if (originAllowed(Astro.request) && !(declared > MAX_BODY_BYTES)) {
+    form = await Astro.request.formData().catch(() => null);
+  }
+  const campo = (k: string): string => {
+    const v = form?.get(k);
+    return typeof v === 'string' ? v : '';
+  };
+  valores = {
+    asuntoCa: campo('asuntoCa'),
+    textoCa: campo('textoCa'),
+    asuntoEs: campo('asuntoEs'),
+    textoEs: campo('textoEs'),
+  };
+
+  if (!form || !(await verifyCsrf(db, datos.session.value, campo('csrf')))) {
+    fallo('bad_request', 403);
+  } else if (!puede) {
+    fallo('not_admin', 403);
+  } else {
+    const accion = campo('accio');
+    if (accion === 'desar') idEditado = campo('id');
+    else idVisto = campo('id');
+    if (accion === 'desar') {
+      const parsed = avisoInput.safeParse(valores);
+      if (!parsed.success) {
+        fallo(parsed.error.issues[0]?.message ?? 'invalid');
+      } else {
+        const aviso = await guardarAviso(db, parsed.data, datos.me!.name, campo('id') || null);
+        if (aviso) return volver(aviso.id, 'desat');
+        fallo('no_existe');
+      }
+    } else {
+      const aviso = await leerAviso(db, campo('id'));
+      const falta = faltaParaEnviar();
+      if (!aviso) {
+        fallo('no_existe');
+      } else if (falta) {
+        error = `No es pot enviar: falta ${falta} a la configuració.`;
+        Astro.response.status = 422;
+      } else if (accion === 'prova') {
+        const yo = await findMemberById(db, datos.me!.id);
+        const ok = yo ? await enviarPrueba(db, aviso, yo.email) : false;
+        return volver(aviso.id, ok ? 'prova' : 'prova_ko');
+      } else if (accion === 'enviar') {
+        if (aviso.enviado) fallo('no_existe');
+        else if (campo('confirmo') !== '1') fallo('confirma');
+        else if (campo('versio') !== aviso.version) fallo('canviat');
+        else if ((await destinatarios(db)).total === 0) fallo('ningu');
+        else return volver(aviso.id, await enviarAviso(db, aviso));
+      } else if (accion === 'continuar' && aviso.enviado) {
+        return volver(aviso.id, await enviarAviso(db, aviso));
+      } else if (accion === 'reintentar' && aviso.enviado) {
+        await reintentarFallidos(db, aviso.id);
+        return volver(aviso.id, await enviarAviso(db, aviso));
+      } else {
+        fallo('invalid');
+      }
+    }
+  }
+}
+
+const abierto = await leerAviso(db, idVisto);
+const enEdicion = await leerAviso(db, idEditado);
+const editable = enEdicion && !enEdicion.enviado ? enEdicion : null;
+
+/* Vista previa: el correo real, en una pestaña aparte. */
+const veure = Astro.url.searchParams.get('veure');
+if (abierto && puede && (veure === 'ca' || veure === 'es')) {
+  return new Response(correoDeAviso(abierto, veure, '#').html, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex',
+    },
+  });
+}
+
+if (editable && Astro.request.method === 'GET') valores = editable;
+
+const avisos = await listarAvisos(db);
+const recientes = await Promise.all(
+  avisos.map(async (a) => ({ aviso: a, envio: await estadoEnvio(db, a.id) })),
+);
+---
+
+<PanelPagina activa="notices" titulo="Enviar un avís" quien={quien}>
+  <SeccionAvisos
+    csrfToken={datos.csrfToken}
+    puede={puede}
+    error={error}
+    resultado={Astro.url.searchParams.get('r')}
+    abierto={abierto}
+    envio={abierto?.enviado ? await estadoEnvio(db, abierto.id) : null}
+    idEditado={editable?.id ?? ''}
+    valores={valores}
+    destinatarios={await destinatarios(db)}
+    recientes={recientes}
+  />
+</PanelPagina>

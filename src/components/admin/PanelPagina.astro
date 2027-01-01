@@ -329,6 +329,28 @@ const enlaceSeccion = (sec: SeccionPanel): string =>
     }
   }
 
+  /* La display condensada casi se come el espacio: «Enviarun avís». */
+  .adm.adm .adm-title {
+    word-spacing: 0.08em;
+  }
+
+  /* Resultado de una acción. Solo existía en la portada: en las subpáginas
+     «bien» y «error» se leían como un párrafo más. */
+  .adm.adm .adm-msg {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+    padding: var(--space-2) var(--space-3);
+    border: var(--rule) solid var(--ink);
+    border-inline-start-width: 8px;
+    max-width: var(--measure-ui);
+    margin-block: 0 var(--space-4);
+  }
+
+  .adm.adm .adm-msg--error {
+    border-color: var(--alert);
+  }
+
   /* Un botón que no se puede pulsar tiene que NO PARECER pulsable. */
   .adm.adm .adm-btn:disabled,
   .adm.adm .adm-btn:disabled:hover {

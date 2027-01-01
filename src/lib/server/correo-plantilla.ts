@@ -67,7 +67,7 @@ export function plantillaCorreo(c: Correo): string {
   const web = siteUrl() ?? 'https://www.cefa.cat';
 
   const parrafo = (t: string): string =>
-    `<p style="margin:0 0 16px;font-family:${TEXTO};font-size:17px;line-height:1.55;color:${p.soft}">${e(t)}</p>`;
+    `<p style="margin:0 0 16px;font-family:${TEXTO};font-size:17px;line-height:1.55;color:${p.soft}">${e(t).replace(/\n/g, '<br>')}</p>`;
 
   const cita = c.cita
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">

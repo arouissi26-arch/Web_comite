@@ -71,6 +71,7 @@ export interface ProcessResult {
   readonly failed: number;
   readonly ambiguous: number;
   readonly remaining: number;
+  readonly quotaExhausted: boolean;
 }
 
 export interface ProcessOptions {
@@ -82,6 +83,10 @@ export interface ProcessOptions {
   readonly text: (lang: 'ca' | 'es', unsubUrl: string) => string;
   readonly fetchImpl?: typeof fetch;
   readonly maxBatch?: number;
+  /** Tope diario propio, menor que el general. */
+  readonly cap?: number;
+  /** A partir de este instante no se empieza ningún correo más. */
+  readonly deadlineMs?: number;
 }
 
 /**
@@ -96,6 +101,15 @@ export async function processBatch(opts: ProcessOptions): Promise<ProcessResult>
   const { db } = opts;
   const limit = opts.maxBatch ?? BATCH_SIZE;
 
+  /* Quien se dio de baja ya no está en `subscribers`: el JOIN no lo devuelve y
+     su fila se quedaría «pendiente» para siempre. */
+  await db.execute({
+    sql: `UPDATE broadcast_queue SET status = 'skipped', last_error = 'unsubscribed'
+          WHERE campaign = ? AND status = 'pending'
+            AND subscriber_public_id NOT IN (SELECT public_id FROM subscribers)`,
+    args: [opts.campaign],
+  });
+
   const pending = await db.execute({
     sql: `SELECT q.id, q.subscriber_public_id, q.lang, s.email
           FROM broadcast_queue q
@@ -109,10 +123,16 @@ export async function processBatch(opts: ProcessOptions): Promise<ProcessResult>
   let sent = 0;
   let failed = 0;
   let ambiguous = 0;
+  let quotaExhausted = false;
 
   for (const row of pending.rows) {
+    if (opts.deadlineMs !== undefined && Date.now() >= opts.deadlineMs) break;
+
     /* Cuota: si se agota a mitad del lote, se PARA. El resto queda pendiente. */
-    if (!(await reserveQuota(db))) break;
+    if (!(await reserveQuota(db, opts.cap))) {
+      quotaExhausted = true;
+      break;
+    }
 
     const id = String(row['id']);
     const lang = (String(row['lang']) === 'es' ? 'es' : 'ca') as 'ca' | 'es';
@@ -172,6 +192,7 @@ export async function processBatch(opts: ProcessOptions): Promise<ProcessResult>
         sql: "UPDATE broadcast_queue SET status = 'pending', attempts = attempts - 1 WHERE id = ?",
         args: [id],
       });
+      quotaExhausted = true;
       break;
     } else {
       await db.execute({
@@ -187,5 +208,11 @@ export async function processBatch(opts: ProcessOptions): Promise<ProcessResult>
     args: [opts.campaign],
   });
 
-  return { sent, failed, ambiguous, remaining: Number(rest.rows[0]?.['c'] ?? 0) };
+  return {
+    sent,
+    failed,
+    ambiguous,
+    remaining: Number(rest.rows[0]?.['c'] ?? 0),
+    quotaExhausted,
+  };
 }

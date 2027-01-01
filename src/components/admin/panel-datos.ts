@@ -499,6 +499,13 @@ export const SECCIONES_PANEL: readonly SeccionPanel[] = [
     grupo: 'dia',
   },
   {
+    id: 'notices',
+    label: 'Enviar un avís',
+    ruta: '/ca/admin/avisos/',
+    resumen: 'Un correu a tothom qui s’ha subscrit.',
+    grupo: 'dia',
+  },
+  {
     id: 'subscribers',
     label: 'Subscriptors',
     ruta: '/ca/admin/subscriptors/',
