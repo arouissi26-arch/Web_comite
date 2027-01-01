@@ -250,9 +250,11 @@ bloque de requisitos del centro añadido de forma determinista.
 
 **Avisos a suscriptores (panel → «Enviar un avís»).** Correo escrito a mano en
 `/ca/admin/avisos/` (`lib/server/avisos.ts`), en catalán y castellano. Solo un
-miembro con rol de administrador; **no exige los tres síes** (no publica nada en
-la web). Se guarda como borrador en `settings` (`aviso:<id>`), se revisa y se
-envía con un POST que lleva CSRF, casilla marcada y la versión revisada. Usa
+miembro con rol de administrador lo escribe y lo envía, y **no sale sin los
+mismos síes que un comunicado** (`required_approvals`, miembros distintos,
+guardados en `comunicat_approvals` con la versión del texto como huella). Se
+guarda como borrador en `settings` (`aviso:<id>`) y se envía con un POST que
+lleva CSRF, casilla marcada y la versión revisada. Usa
 `broadcast_queue`: nadie lo recibe dos veces, la lista se fija al empezar y el
 texto queda congelado. Deja sin gastar hasta 30 correos de la cuota diaria para
 los enlaces de acceso y las confirmaciones.

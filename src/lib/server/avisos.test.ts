@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { splitStatements, type Db } from './db';
 import { MIGRATIONS } from './migrations.generated';
 import {
+  aprobarAviso,
   avisoInput,
   correoDeAviso,
   destinatarios,
@@ -15,6 +16,7 @@ import {
   guardarAviso,
   leerAviso,
   reintentarFallidos,
+  siesDeAviso,
 } from './avisos';
 
 const TEXTO = {
@@ -40,6 +42,15 @@ async function base(cuantos: number): Promise<Db> {
   return db as unknown as Db;
 }
 
+const miembro = (n: number) => ({ id: `m${n}`, name: `Membre ${n}` });
+
+/** Borrador que ya tiene los tres síes. */
+async function aprobado(db: Db) {
+  const aviso = (await guardarAviso(db, TEXTO, 'Jordi'))!;
+  for (const n of [1, 2, 3]) await aprobarAviso(db, aviso, miembro(n));
+  return aviso;
+}
+
 function brevo(estado = 201) {
   const enviados: Array<{ to: Array<{ email: string }>; subject: string; htmlContent: string }> =
     [];
@@ -62,7 +73,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('avisos a suscriptores', () => {
   it('llega una vez a cada confirmado, en su idioma y con su baja', async () => {
     const db = await base(25);
-    const aviso = (await guardarAviso(db, TEXTO, 'Jordi'))!;
+    const aviso = await aprobado(db);
     const { enviados, fetchImpl } = brevo();
 
     expect(await enviarAviso(db, aviso, { fetchImpl })).toBe('completo');
@@ -76,9 +87,30 @@ describe('avisos a suscriptores', () => {
     expect((await estadoEnvio(db, aviso.id)).enviados).toBe(25);
   });
 
+  it('sin tres síes de miembros distintos no sale nada', async () => {
+    const db = await base(3);
+    const aviso = (await guardarAviso(db, TEXTO, 'Jordi'))!;
+    const { enviados, fetchImpl } = brevo();
+    for (const n of [1, 1, 1, 2]) await aprobarAviso(db, aviso, miembro(n));
+
+    expect(await enviarAviso(db, aviso, { fetchImpl })).toBe('sin_sies');
+    expect(enviados).toHaveLength(0);
+    expect((await siesDeAviso(db, aviso)).valid).toBe(2);
+    expect((await leerAviso(db, aviso.id))!.enviado).toBeNull();
+  });
+
+  it('si cambia el texto, los síes anteriores dejan de contar', async () => {
+    const db = await base(1);
+    const aviso = await aprobado(db);
+    const otro = (await guardarAviso(db, TEXTO, 'Jordi', aviso.id))!;
+    expect((await siesDeAviso(db, otro)).valid).toBe(0);
+    await aprobarAviso(db, otro, miembro(1));
+    expect((await siesDeAviso(db, otro)).valid).toBe(1);
+  });
+
   it('una vez empezado, el texto no se puede cambiar', async () => {
     const db = await base(1);
-    const aviso = (await guardarAviso(db, TEXTO, 'Jordi'))!;
+    const aviso = await aprobado(db);
     await enviarAviso(db, aviso, { fetchImpl: brevo().fetchImpl });
     expect(await guardarAviso(db, TEXTO, 'Jordi', aviso.id)).toBeNull();
   });
@@ -86,7 +118,7 @@ describe('avisos a suscriptores', () => {
   it('deja cuota libre y se puede continuar otro día', async () => {
     process.env['BREVO_DAILY_CAP'] = '10';
     const db = await base(12);
-    const aviso = (await guardarAviso(db, TEXTO, 'Jordi'))!;
+    const aviso = await aprobado(db);
     const { enviados, fetchImpl } = brevo();
 
     expect(await enviarAviso(db, aviso, { fetchImpl })).toBe('cuota');
@@ -97,7 +129,7 @@ describe('avisos a suscriptores', () => {
   it('continuar no añade a quien se suscribió después', async () => {
     process.env['BREVO_DAILY_CAP'] = '10';
     const db = await base(9);
-    const aviso = (await guardarAviso(db, TEXTO, 'Jordi'))!;
+    const aviso = await aprobado(db);
     const primera = brevo();
     await enviarAviso(db, aviso, { fetchImpl: primera.fetchImpl });
     await db.execute({
@@ -118,7 +150,7 @@ describe('avisos a suscriptores', () => {
   it('quien se da de baja a medias no se queda pendiente', async () => {
     process.env['BREVO_DAILY_CAP'] = '10';
     const db = await base(9);
-    const aviso = (await guardarAviso(db, TEXTO, 'Jordi'))!;
+    const aviso = await aprobado(db);
     await enviarAviso(db, aviso, { fetchImpl: brevo().fetchImpl });
     await db.execute({
       sql: `DELETE FROM subscribers WHERE public_id IN
@@ -135,7 +167,7 @@ describe('avisos a suscriptores', () => {
 
   it('si el proveedor rechaza, se para y luego se puede reintentar', async () => {
     const db = await base(45);
-    const aviso = (await guardarAviso(db, TEXTO, 'Jordi'))!;
+    const aviso = await aprobado(db);
     const mal = brevo(401);
     expect(await enviarAviso(db, aviso, { fetchImpl: mal.fetchImpl })).toBe('fallos');
     expect(mal.enviados).toHaveLength(20);

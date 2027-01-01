@@ -3,9 +3,9 @@
  * /ca/admin/avisos/ — «Enviar un avís» a los suscriptores.
  *
  * Tres pasos, sin JavaScript: escribir (se guarda como borrador), revisar (vista
- * previa y correo de prueba) y enviar con una casilla marcada. Los GET solo
- * pintan; todo lo que guarda o envía es un POST con origen y CSRF.
- * Solo una persona con nombre y rol de administrador.
+ * previa y correo de prueba) y enviar con una casilla marcada, cuando tiene los
+ * síes. Los GET solo pintan; todo lo que guarda o envía es un POST con origen y
+ * CSRF. Escribir y enviar, solo un administrador; dar el sí, cualquier miembro.
  */
 export const prerender = false;
 
@@ -15,6 +15,7 @@ import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-da
 import { originAllowed, verifyCsrf } from '../../../lib/server/admin-auth';
 import { findMemberById } from '../../../lib/server/members';
 import {
+  aprobarAviso,
   avisoInput,
   correoDeAviso,
   destinatarios,
@@ -26,6 +27,7 @@ import {
   leerAviso,
   listarAvisos,
   reintentarFallidos,
+  siesDeAviso,
   type AvisoInput,
 } from '../../../lib/server/avisos';
 
@@ -44,6 +46,7 @@ const ERRORES: Record<string, string> = {
   confirma: 'Marca la casella per confirmar que l’has revisat.',
   ningu: 'Encara no hi ha cap persona subscrita i confirmada.',
   no_existe: 'Aquest avís no existeix o ja s’ha enviat.',
+  sense_sies: 'Encara no té prou síes. No s’ha enviat a ningú.',
 };
 
 const datos = await cargarPanel(Astro.cookies);
@@ -89,13 +92,21 @@ if (Astro.request.method === 'POST') {
 
   if (!form || !(await verifyCsrf(db, datos.session.value, campo('csrf')))) {
     fallo('bad_request', 403);
-  } else if (!puede) {
+  } else if (!puede && !(datos.me && campo('accio') === 'aprovar')) {
     fallo('not_admin', 403);
   } else {
     const accion = campo('accio');
     if (accion === 'desar') idEditado = campo('id');
     else idVisto = campo('id');
-    if (accion === 'desar') {
+    if (accion === 'aprovar') {
+      const aviso = await leerAviso(db, campo('id'));
+      if (!aviso || aviso.enviado) fallo('no_existe');
+      else if (campo('versio') !== aviso.version) fallo('canviat');
+      else {
+        await aprobarAviso(db, aviso, datos.me!);
+        return volver(aviso.id, 'si');
+      }
+    } else if (accion === 'desar') {
       const parsed = avisoInput.safeParse(valores);
       if (!parsed.success) {
         fallo(parsed.error.issues[0]?.message ?? 'invalid');
@@ -121,6 +132,7 @@ if (Astro.request.method === 'POST') {
         else if (campo('confirmo') !== '1') fallo('confirma');
         else if (campo('versio') !== aviso.version) fallo('canviat');
         else if ((await destinatarios(db)).total === 0) fallo('ningu');
+        else if (!(await siesDeAviso(db, aviso)).canPublish) fallo('sense_sies');
         else return volver(aviso.id, await enviarAviso(db, aviso));
       } else if (accion === 'continuar' && aviso.enviado) {
         return volver(aviso.id, await enviarAviso(db, aviso));
@@ -140,7 +152,7 @@ const editable = enEdicion && !enEdicion.enviado ? enEdicion : null;
 
 /* Vista previa: el correo real, en una pestaña aparte. */
 const veure = Astro.url.searchParams.get('veure');
-if (abierto && puede && (veure === 'ca' || veure === 'es')) {
+if (abierto && datos.me && (veure === 'ca' || veure === 'es')) {
   return new Response(correoDeAviso(abierto, veure, '#').html, {
     headers: {
       'content-type': 'text/html; charset=utf-8',
@@ -154,7 +166,11 @@ if (editable && Astro.request.method === 'GET') valores = editable;
 
 const avisos = await listarAvisos(db);
 const recientes = await Promise.all(
-  avisos.map(async (a) => ({ aviso: a, envio: await estadoEnvio(db, a.id) })),
+  avisos.map(async (a) => ({
+    aviso: a,
+    envio: await estadoEnvio(db, a.id),
+    sies: await siesDeAviso(db, a),
+  })),
 );
 ---
 
@@ -162,6 +178,9 @@ const recientes = await Promise.all(
   <SeccionAvisos
     csrfToken={datos.csrfToken}
     puede={puede}
+    miembroId={datos.me?.id ?? null}
+    activos={datos.members.filter((m) => !m.revokedAt).length}
+    sies={abierto && !abierto.enviado ? await siesDeAviso(db, abierto) : null}
     error={error}
     resultado={Astro.url.searchParams.get('r')}
     abierto={abierto}

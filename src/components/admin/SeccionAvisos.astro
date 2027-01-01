@@ -4,10 +4,16 @@
  * La lógica está en `lib/server/avisos.ts`; aquí solo se pinta.
  */
 import type { Aviso, AvisoInput, EstadoEnvio } from '../../lib/server/avisos';
+import type { ApprovalState } from '../../lib/server/approvals';
 
 interface Props {
   readonly csrfToken: string;
   readonly puede: boolean;
+  /** `null` con la contraseña de emergencia: no puede dar el sí. */
+  readonly miembroId: string | null;
+  /** Miembros activos (solo se conoce si eres administrador). */
+  readonly activos: number;
+  readonly sies: ApprovalState | null;
   readonly error: string | null;
   readonly resultado: string | null;
   /** Aviso que se está revisando o siguiendo; `null` = escribir. */
@@ -16,12 +22,15 @@ interface Props {
   readonly idEditado: string;
   readonly valores: AvisoInput;
   readonly destinatarios: { readonly total: number; readonly ca: number; readonly es: number };
-  readonly recientes: ReadonlyArray<{ aviso: Aviso; envio: EstadoEnvio }>;
+  readonly recientes: ReadonlyArray<{ aviso: Aviso; envio: EstadoEnvio; sies: ApprovalState }>;
 }
 
 const {
   csrfToken,
   puede,
+  miembroId,
+  activos,
+  sies,
   error,
   resultado,
   abierto,
@@ -36,6 +45,8 @@ const ACCION = '/ca/admin/avisos/';
 
 const RESULTADOS: Record<string, { texto: string; ok: boolean }> = {
   desat: { texto: 'Desat. Encara no s’ha enviat a ningú: revisa’l aquí sota.', ok: true },
+  si: { texto: 'El teu sí està comptat.', ok: true },
+  sin_sies: { texto: 'Encara no té prou síes. No s’ha enviat a ningú.', ok: false },
   prova: { texto: 'T’hem enviat les dues versions al teu correu.', ok: true },
   prova_ko: { texto: 'No s’ha pogut enviar la prova. Mira la configuració del correu.', ok: false },
   completo: { texto: 'Enviament acabat.', ok: true },
@@ -53,6 +64,8 @@ const RESULTADOS: Record<string, { texto: string; ok: boolean }> = {
   },
 };
 const mensaje = resultado ? RESULTADOS[resultado] : undefined;
+
+const yaDiJoSi = Boolean(sies?.approvers.some((a) => a.memberId === miembroId));
 
 const gente = (n: number): string => (n === 1 ? '1 persona' : `${n} persones`);
 ---
@@ -75,15 +88,15 @@ const gente = (n: number): string => (n === 1 ? '1 persona' : `${n} persones`);
 {
   !puede && (
     <p class="adm-lead">
-      Només un administrador amb compte propi pot escriure i enviar avisos. Aquí sota pots veure què
-      s’ha enviat.
+      Només un administrador amb compte propi pot escriure i enviar avisos. Com a membre pots obrir
+      un esborrany d’aquí sota i donar-hi el teu sí.
     </p>
   )
 }
 
 {
   /* ── Revisar un borrador ─────────────────────────────────────────────── */
-  puede && abierto && !abierto.enviado && (
+  (puede || miembroId) && abierto && !abierto.enviado && sies && (
     <>
       {(['ca', 'es'] as const).map((lang) => (
         <div class="adm-card aviso__texto" lang={lang}>
@@ -96,40 +109,75 @@ const gente = (n: number): string => (n === 1 ? '1 persona' : `${n} persones`);
         </div>
       ))}
 
-      <div class="aviso__acciones">
-        <form method="post" action={ACCION}>
-          <input type="hidden" name="csrf" value={csrfToken} />
-          <input type="hidden" name="id" value={abierto.id} />
-          <button class="adm-btn adm-btn--ghost" type="submit" name="accio" value="prova">
-            Enviar-me una prova
-          </button>
-        </form>
-        <a href={`${ACCION}?editar=${abierto.id}`}>Canviar el text</a>
+      <div class="adm-card aviso__envio">
+        <h2 class="adm-card__title">
+          Síes: {sies.valid} de {sies.required}
+        </h2>
+        <p>
+          {sies.approvers.length > 0
+            ? `Han dit que sí: ${sies.approvers.map((a) => a.name).join(', ')}.`
+            : 'Encara no ha dit que sí ningú.'}
+          {sies.stale > 0 && ` El text ha canviat: ${sies.stale} sí(es) anteriors ja no compten.`}
+        </p>
+        {puede && !sies.canPublish && activos < sies.required && (
+          <p class="adm-msg adm-msg--error" role="status">
+            Només hi ha {activos} membre(s) actiu(s) i calen {sies.required} síes. Afegeix-ne a{' '}
+            <a href="/ca/admin/membres/">Membres del comitè</a>.
+          </p>
+        )}
+        {miembroId && !yaDiJoSi && (
+          <form method="post" action={ACCION}>
+            <input type="hidden" name="csrf" value={csrfToken} />
+            <input type="hidden" name="id" value={abierto.id} />
+            <input type="hidden" name="versio" value={abierto.version} />
+            <button class="adm-btn" type="submit" name="accio" value="aprovar">
+              Donar el meu sí
+            </button>
+          </form>
+        )}
+        {yaDiJoSi && <p>El teu sí ja està comptat.</p>}
       </div>
 
-      <form method="post" action={ACCION} class="adm-card aviso__envio">
-        <input type="hidden" name="csrf" value={csrfToken} />
-        <input type="hidden" name="id" value={abierto.id} />
-        <input type="hidden" name="versio" value={abierto.version} />
-        <h2 class="adm-card__title">Enviar a {gente(destinatarios.total)}</h2>
-        <p>
-          {destinatarios.ca} en català i {destinatarios.es} en castellà. Un cop enviat no es pot
-          desfer.
-        </p>
-        <label class="aviso__check">
-          <input type="checkbox" name="confirmo" value="1" required />
-          <span>He revisat el text i vull enviar-lo.</span>
-        </label>
-        <button
-          class="adm-btn"
-          type="submit"
-          name="accio"
-          value="enviar"
-          disabled={destinatarios.total === 0}
-        >
-          Enviar l’avís
-        </button>
-      </form>
+      {puede && (
+        <>
+          <div class="aviso__acciones">
+            <form method="post" action={ACCION}>
+              <input type="hidden" name="csrf" value={csrfToken} />
+              <input type="hidden" name="id" value={abierto.id} />
+              <button class="adm-btn adm-btn--ghost" type="submit" name="accio" value="prova">
+                Enviar-me una prova
+              </button>
+            </form>
+            <a href={`${ACCION}?editar=${abierto.id}`}>Canviar el text</a>
+          </div>
+
+          <form method="post" action={ACCION} class="adm-card aviso__envio">
+            <input type="hidden" name="csrf" value={csrfToken} />
+            <input type="hidden" name="id" value={abierto.id} />
+            <input type="hidden" name="versio" value={abierto.version} />
+            <h2 class="adm-card__title">Enviar a {gente(destinatarios.total)}</h2>
+            <p>
+              {destinatarios.ca} en català i {destinatarios.es} en castellà. Un cop enviat no es pot
+              desfer.
+              {!sies.canPublish &&
+                ` El botó s’activa amb ${sies.required} síes de membres diferents.`}
+            </p>
+            <label class="aviso__check">
+              <input type="checkbox" name="confirmo" value="1" required />
+              <span>He revisat el text i vull enviar-lo.</span>
+            </label>
+            <button
+              class="adm-btn"
+              type="submit"
+              name="accio"
+              value="enviar"
+              disabled={destinatarios.total === 0 || !sies.canPublish}
+            >
+              Enviar l’avís
+            </button>
+          </form>
+        </>
+      )}
 
       <p>
         <a href={ACCION}>Escriure un altre avís</a>
@@ -193,9 +241,10 @@ const gente = (n: number): string => (n === 1 ? '1 persona' : `${n} persones`);
   puede && !abierto && (
     <>
       <p class="adm-lead">
-        Qui es va subscriure esperava un correu quan hi hagi <strong>convocatòria</strong> o{' '}
-        <strong>comunicat nou</strong>. Primer es desa i el revises; no s’envia res fins que ho
-        confirmes. Ara mateix el rebrien {gente(destinatarios.total)}.
+        Perquè s’enviï calen els mateixos síes que per a un comunicat. Qui es va subscriure esperava
+        un correu quan hi hagi <strong>convocatòria</strong> o <strong>comunicat nou</strong>.
+        Primer es desa i el revises; no s’envia res fins que ho confirmes. Ara mateix el rebrien{' '}
+        {gente(destinatarios.total)}.
       </p>
       <form method="post" action={ACCION} class="adm-form aviso__form">
         <input type="hidden" name="csrf" value={csrfToken} />
@@ -280,12 +329,12 @@ const gente = (n: number): string => (n === 1 ? '1 persona' : `${n} persones`);
     <div class="aviso__recientes">
       <h2 class="adm-card__title">Avisos anteriors</h2>
       <ul>
-        {recientes.map(({ aviso, envio: e }) => (
+        {recientes.map(({ aviso, envio: e, sies: n }) => (
           <li>
             <a href={`${ACCION}?id=${aviso.id}`}>{aviso.asuntoCa}</a>
             <span>
               {!aviso.enviado
-                ? 'Esborrany, no enviat'
+                ? `Esborrany, no enviat · ${n.valid} de ${n.required} síes`
                 : e.pendientes > 0
                   ? `${e.enviados} enviats, ${e.pendientes} per enviar`
                   : `Enviat a ${gente(e.enviados)}`}

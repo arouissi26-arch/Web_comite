@@ -2,7 +2,9 @@
  * avisos.ts — avisos escritos a mano para los suscriptores confirmados.
  *
  * REGLAS
- *  · Los escribe y los envía una persona con nombre. Sin IA.
+ *  · Los escribe un administrador. Sin IA.
+ *  · No salen hasta que tienen los mismos síes que un comunicado (tres miembros
+ *    distintos). Si el texto cambia, los síes anteriores dejan de contar.
  *  · Se guarda como borrador, se revisa y solo entonces se envía. Una vez
  *    empezado el envío el texto NO cambia: quien lo reciba mañana tiene que
  *    leer lo mismo que quien lo recibió hoy.
@@ -16,6 +18,7 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { Db } from './db';
+import { approvalState } from './approvals';
 import { enqueueCampaign, processBatch } from './broadcast';
 import { dailyCap, reserveQuota, sendEmail, type SendDeps } from './email';
 import { plantillaCorreo } from './correo-plantilla';
@@ -194,7 +197,27 @@ export function faltaParaEnviar(): string | null {
   return null;
 }
 
-export type Parada = 'completo' | 'tiempo' | 'cuota' | 'fallos';
+export const siesDeAviso = (db: Db, aviso: Aviso) => approvalState(db, aviso.id, aviso.version);
+
+/** El sí de un miembro al texto ACTUAL. Repetirlo no lo cuenta dos veces. */
+export async function aprobarAviso(
+  db: Db,
+  aviso: Aviso,
+  miembro: { readonly id: string; readonly name: string },
+  nowMs = Date.now(),
+): Promise<void> {
+  await db.execute({
+    sql: `INSERT INTO comunicat_approvals (draft_id, member_id, member_name, approved_at, content_hash)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT (draft_id, member_id) DO UPDATE SET
+            member_name = excluded.member_name,
+            approved_at = excluded.approved_at,
+            content_hash = excluded.content_hash`,
+    args: [aviso.id, miembro.id, miembro.name, new Date(nowMs).toISOString(), aviso.version],
+  });
+}
+
+export type Parada = 'completo' | 'tiempo' | 'cuota' | 'fallos' | 'sin_sies';
 
 /**
  * Empieza o continúa un envío. Se puede llamar las veces que haga falta: a
@@ -209,6 +232,8 @@ export async function enviarAviso(
   if (!base) throw new Error('Falta SITE_URL.');
 
   if (!aviso.enviado) {
+    /* Aquí y no solo en la página: sin los síes no hay forma de encolar. */
+    if (!(await siesDeAviso(db, aviso)).canPublish) return 'sin_sies';
     await enqueueCampaign(db, aviso.id);
     await escribir(db, { ...aviso, enviado: new Date().toISOString() }, Date.now());
   }

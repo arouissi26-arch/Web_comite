@@ -61,6 +61,12 @@ export interface Correo {
   readonly baja?: { readonly texto: string; readonly url: string };
 }
 
+/*
+ * MODO OSCURO. Gmail en el móvil invierte el texto oscuro aunque el fondo sea
+ * de color: tinta sobre amarillo acababa en blanco sobre amarillo. Por eso la
+ * cabecera y el botón son tinta con amarillo, que se ven igual en los dos
+ * modos. No poner texto oscuro sobre un fondo de color.
+ */
 export function plantillaCorreo(c: Correo): string {
   const p = MAIL_PALETTE;
   const e = escapeHtml;
@@ -79,8 +85,8 @@ export function plantillaCorreo(c: Correo): string {
 
   const boton = c.boton
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">
-<tr><td bgcolor="${p.ink}" style="background-color:${p.ink}">
-<a href="${e(c.boton.url)}" style="display:inline-block;padding:16px 28px;font-family:${INTERFAZ};font-size:16px;font-weight:bold;color:${p.paper};text-decoration:none">${e(c.boton.texto)} &rarr;</a>
+<tr><td bgcolor="${p.ink}" style="background-color:${p.ink};border:2px solid ${p.mark}">
+<a href="${e(c.boton.url)}" style="display:inline-block;padding:16px 28px;font-family:${INTERFAZ};font-size:16px;font-weight:bold;color:${p.mark};text-decoration:none">${e(c.boton.texto)} &rarr;</a>
 </td></tr></table>${
         c.boton.copiable
           ? `<p style="margin:0 0 16px;font-family:${INTERFAZ};font-size:12px;line-height:1.5;color:${p.muted}">${COPIA[c.lang]}<br><a href="${e(c.boton.url)}" style="color:${p.muted};word-break:break-all">${e(c.boton.url)}</a></p>`
@@ -110,9 +116,9 @@ export function plantillaCorreo(c: Correo): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${p.sunk}" style="background-color:${p.sunk}">
 <tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;border:2px solid ${p.ink};background-color:${p.paper}">
-<tr><td bgcolor="${p.mark}" style="background-color:${p.mark};border-bottom:2px solid ${p.ink};padding:20px 28px">
-<div style="font-family:${TITULAR};font-size:44px;font-weight:900;line-height:1;letter-spacing:-1px;color:${p.ink}">CEFA</div>
-<div style="margin-top:4px;font-family:${INTERFAZ};font-size:13px;font-weight:bold;color:${p.ink}">Comissió d’Estudiants FEDAC Amílcar</div>
+<tr><td bgcolor="${p.ink}" style="background-color:${p.ink};border-bottom:6px solid ${p.mark};padding:20px 28px">
+<div style="font-family:${TITULAR};font-size:44px;font-weight:900;line-height:1;letter-spacing:-1px;color:${p.mark}">CEFA</div>
+<div style="margin-top:4px;font-family:${INTERFAZ};font-size:13px;font-weight:bold;color:${p.paper}">Comissió d’Estudiants FEDAC Amílcar</div>
 </td></tr>
 <tr><td bgcolor="${p.paper}" style="background-color:${p.paper};padding:32px 28px">
 <h1 style="margin:0 0 20px;font-family:${TITULAR};font-size:32px;font-weight:900;line-height:1.08;color:${p.ink};word-break:break-word">${e(c.titulo)}</h1>
