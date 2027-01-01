@@ -98,7 +98,10 @@ const { skin } = Astro.props;
        reparten en celdas. */
     grid-auto-flow: row dense;
     grid-auto-rows: min-content;
-    gap: var(--space-8);
+    /* Sin separación entre filas: el menú ocupa 99 y, con separación, dejaba
+       unos 3000 px en blanco debajo de cada página. */
+    column-gap: var(--space-8);
+    row-gap: 0;
     align-items: start;
   }
 
@@ -1003,10 +1006,20 @@ const { skin } = Astro.props;
       gap: var(--space-6);
     }
 
+    /* Una sola columna y el menú DESPUÉS del contenido: antes seguía en
+       «99 filas», el contenido caía en una segunda columna y se imprimían uno
+       encima del otro. */
     .adm--1 .adm-nav {
       position: static;
+      grid-column: 1;
+      grid-row: auto;
+      order: 2;
       border-inline-start: 0;
       border: var(--rule) solid var(--ink);
+    }
+
+    .adm--1 .adm-section {
+      grid-column: 1;
     }
   }
 

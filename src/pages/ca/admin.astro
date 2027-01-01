@@ -28,7 +28,8 @@ import {
   cuentaPropietario,
 } from '../../lib/server/admin-auth';
 import { approvalState } from '../../lib/server/approvals';
-import { listMembers, findMemberById } from '../../lib/server/members';
+import { findMemberById } from '../../lib/server/members';
+import { isChatEnabled } from '../../lib/server/ai/chat';
 import { SECCIONES_PANEL, cargarSuscriptores } from '../../components/admin/panel-datos';
 
 /*
@@ -250,13 +251,11 @@ const noMembersYet = await (async () => {
 })();
 
 let me: { readonly id: string; readonly name: string; readonly role: string } | null = null;
-let members: Awaited<ReturnType<typeof listMembers>> = [];
 if (session.ok && !dbFallo) {
   if (session.memberId) {
     const m = await findMemberById(db, session.memberId);
     if (m) me = { id: m.id, name: m.name, role: m.role };
   }
-  if (me?.role === 'admin') members = await listMembers(db);
 }
 
 /* Solo se consulta la base si hay sesión: sin ella, ni una query. */
@@ -291,24 +290,31 @@ if (session.ok && !dbFallo) {
 /*
  * ── MÉTRICAS PARA EL ÍNDICE ────────────────────────────────────────────────
  *
- * Solo las dos cifras que se enseñan en la portada. El resto de la analítica
+ * Solo las cifras que se enseñan en la portada. El resto de la analítica
  * (idiomas, gráfica de 14 días, últimas altas) vive en su página y se calcula
  * allí, en `cargarSuscriptores`. Antes estas consultas estaban duplicadas en
  * este archivo: dos sitios donde arreglar el mismo fallo.
  */
 let subsTotal = 0;
-let subsPendientes = 0;
 let subsMetricasError = false;
+let xatEncendido = false;
 if (session.ok && !dbFallo) {
+  xatEncendido = await isChatEnabled(db);
   try {
     const m = await cargarSuscriptores(db);
     subsTotal = m.total;
-    subsPendientes = m.pendientes;
     subsMetricasError = m.error !== null;
   } catch {
     subsMetricasError = true;
   }
 }
+
+/* El dato que acompaña a cada tarea, si lo tiene. */
+const cifras: Record<string, string | number> = {
+  drafts: pendingDrafts.length,
+  subscribers: subsTotal,
+  chat: xatEncendido ? 'Encès' : 'Apagat',
+};
 ---
 
 <PageLayout
@@ -882,48 +888,39 @@ if (session.ok && !dbFallo) {
             </p>
           </header>
 
-          {/* Cifras del día: lo que se viene a mirar al entrar. */}
-          <div class="adm-kpis adm-kpis--index">
-            <div class="adm-kpi">
-              <p class="adm-kpi__label">Esborranys pendents</p>
-              <p class="adm-kpi__n u-tabular">{pendingDrafts.length}</p>
-              <p class="adm-kpi__foot">
-                {pendingDrafts.length === 0
-                  ? 'cap esperant els tres síes'
-                  : 'esperant els tres síes'}
-              </p>
-            </div>
-            <div class="adm-kpi">
-              <p class="adm-kpi__label">Subscriptors</p>
-              <p class="adm-kpi__n u-tabular">{subsTotal}</p>
-              <p class="adm-kpi__foot">
-                {subsPendientes > 0 ? `${subsPendientes} pendents de confirmar` : 'confirmats'}
-              </p>
-            </div>
-            <div class="adm-kpi">
-              <p class="adm-kpi__label">Membres actius</p>
-              <p class="adm-kpi__n u-tabular">{members.filter((m) => !m.revokedAt).length}</p>
-              <p class="adm-kpi__foot">de {members.length} donats d’alta</p>
-            </div>
-            <div class="adm-kpi adm-kpi--mark">
-              <p class="adm-kpi__label">El xat</p>
-              <p class="adm-kpi__n u-tabular">?</p>
-              <p class="adm-kpi__foot">
-                <a href="/ca/admin/xat/">mirar-lo o apagar-lo</a>
-              </p>
-            </div>
-          </div>
+          {pendingDrafts.length > 0 && (
+            <a class="adm-pendent" href="/ca/admin/esborranys/">
+              <strong>
+                {pendingDrafts.length === 1
+                  ? '1 comunicat esperant aprovació'
+                  : `${pendingDrafts.length} comunicats esperant aprovació`}
+              </strong>
+              <span aria-hidden="true">Revisar →</span>
+            </a>
+          )}
 
-          {/* Las secciones, una por tarjeta. */}
-          <nav class="adm-index" aria-label="Seccions del panell">
-            {SECCIONES_PANEL.map((sec, i) => (
+          <h2 class="adm-grupo">Què vols fer?</h2>
+          <nav class="adm-index" aria-label="Tasques del dia">
+            {SECCIONES_PANEL.filter((sec) => sec.grupo === 'dia').map((sec) => (
               <a class="adm-index__card" href={sec.ruta}>
-                <span class="u-tabular adm-index__n">{String(i + 1).padStart(2, '0')}</span>
                 <span class="adm-index__label">{sec.label}</span>
+                {cifras[sec.id] !== undefined && (
+                  <span class="adm-index__n u-tabular">{cifras[sec.id]}</span>
+                )}
                 <span class="adm-index__resumen">{sec.resumen}</span>
                 <span class="adm-index__arrow" aria-hidden="true">
                   →
                 </span>
+              </a>
+            ))}
+          </nav>
+
+          <h2 class="adm-grupo">Ajustos</h2>
+          <nav class="adm-ajustes" aria-label="Ajustos">
+            {SECCIONES_PANEL.filter((sec) => sec.grupo === 'ajustos').map((sec) => (
+              <a class="adm-ajustes__fila" href={sec.ruta}>
+                <strong>{sec.label}</strong>
+                <span>{sec.resumen}</span>
               </a>
             ))}
           </nav>
@@ -934,11 +931,6 @@ if (session.ok && !dbFallo) {
               migració: es fa des de <a href="/ca/admin/migracions/">Migracions</a>.
             </p>
           ) : null}
-
-          <p class="adm-note adm-index__foot">
-            El disseny del panell és el mateix que el de la web. Es pot canviar de propostes a
-            qualsevol pàgina, amb el selector de dalt: la 1 és la que s’usa cada dia.
-          </p>
         </div>
       </>
     )
@@ -1570,88 +1562,114 @@ if (session.ok && !dbFallo) {
   }
 
   /* Las tarjetas de sección: un enlace grande, no una lista de enlaces. */
+  .adm-pendent {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block: var(--space-4);
+    padding: var(--space-4);
+    background-color: var(--mark);
+    border: var(--rule) solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .adm-grupo {
+    margin-block: var(--space-6) var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: var(--wght-black);
+    font-variation-settings: 'wdth' var(--wdth-title);
+    letter-spacing: var(--track-title);
+  }
+
   .adm-index {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-    gap: var(--space-4);
-    margin-block: var(--space-6);
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   }
 
   .adm-index__card {
     display: grid;
-    grid-template-areas:
-      'n label'
-      'n resumen'
-      'arrow arrow';
-    grid-template-columns: auto 1fr;
-    gap: var(--space-1) var(--space-3);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-content: start;
+    gap: var(--space-2) var(--space-3);
     padding: var(--space-4);
     border: var(--rule) solid var(--ink);
-    background: var(--paper);
     color: var(--ink);
     text-decoration: none;
-    min-block-size: 9rem;
-    transition:
-      background 120ms ease,
-      transform 120ms ease;
   }
 
   .adm-index__card:hover,
   .adm-index__card:focus-visible {
-    background: var(--mark);
-  }
-
-  .adm-index__card:hover .adm-index__arrow {
-    transform: translateX(0.25em);
-  }
-
-  .adm-index__n {
-    grid-area: n;
-    font-family: var(--font-display);
-    font-variation-settings: 'wdth' var(--wdth-poster);
-    font-weight: var(--wght-black);
-    font-size: clamp(1.75rem, 1.4rem + 1vw, 2.5rem);
-    line-height: 0.9;
-    letter-spacing: var(--track-poster);
+    background-color: var(--paper-sunk);
   }
 
   .adm-index__label {
-    grid-area: label;
-    font-weight: 700;
-    font-size: 1.125rem;
-    line-height: 1.2;
+    grid-column: 1;
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    font-weight: var(--wght-bold);
+    line-height: var(--lh-ui);
+  }
+
+  .adm-index__n {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    padding-inline: var(--space-2);
+    background-color: var(--mark);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: var(--wght-black);
   }
 
   .adm-index__resumen {
-    grid-area: resumen;
-    font-size: 0.9375rem;
-    line-height: 1.4;
+    grid-column: 1 / -1;
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
     color: var(--ink-soft);
   }
 
-  .adm-index__card:hover .adm-index__resumen {
-    color: var(--ink);
-  }
-
   .adm-index__arrow {
-    grid-area: arrow;
-    align-self: end;
+    grid-column: 2;
     justify-self: end;
-    font-size: 1.25rem;
-    transition: transform 120ms ease;
+    font-weight: var(--wght-bold);
   }
 
-  .adm-index__foot {
-    margin-block-start: var(--space-6);
-    padding-block-start: var(--space-4);
+  .adm-ajustes {
     border-block-start: var(--rule) solid var(--ink);
+    margin-block-end: var(--space-8);
   }
 
-  @media (max-width: 40rem) {
-    .adm-index__card {
-      min-block-size: auto;
-    }
+  .adm-ajustes__fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
+    min-block-size: var(--tap);
+    padding-block: var(--space-3);
+    border-block-end: var(--hairline) solid var(--ink-mute);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    text-decoration: none;
+  }
+
+  .adm-ajustes__fila strong {
+    flex: 0 0 14rem;
+  }
+
+  .adm-ajustes__fila span {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+
+  .adm-ajustes__fila:hover,
+  .adm-ajustes__fila:focus-visible {
+    background-color: var(--paper-sunk);
   }
 </style>
 

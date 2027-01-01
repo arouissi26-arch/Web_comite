@@ -479,68 +479,80 @@ export interface SeccionPanel {
   readonly ruta: string;
   /** Una línea que explica qué se hace ahí. Se usa en el índice. */
   readonly resumen: string;
+  /** `dia`: lo que se hace a menudo. `ajustos`: lo que se toca de vez en cuando. */
+  readonly grupo: 'dia' | 'ajustos';
 }
 
 export const SECCIONES_PANEL: readonly SeccionPanel[] = [
   {
-    id: 'drafts',
-    label: 'Esborranys pendents',
-    ruta: '/ca/admin/esborranys/',
-    resumen: 'Comunicats esperant els tres síes del comitè.',
+    id: 'compose',
+    label: 'Escriure un comunicat',
+    ruta: '/ca/admin/nou-comunicat/',
+    resumen: 'Es desa com a esborrany. No surt a la web fins que té tres síes.',
+    grupo: 'dia',
   },
   {
-    id: 'compose',
-    label: 'Redactar un comunicat',
-    ruta: '/ca/admin/nou-comunicat/',
-    resumen: 'Escriure un comunicat a mà: es desa com a esborrany i espera els tres síes.',
+    id: 'drafts',
+    label: 'Comunicats per aprovar',
+    ruta: '/ca/admin/esborranys/',
+    resumen: 'Dona el teu sí o publica els que ja en tenen tres.',
+    grupo: 'dia',
   },
   {
     id: 'subscribers',
     label: 'Subscriptors',
     ruta: '/ca/admin/subscriptors/',
-    resumen: 'Quantes persones volen rebre el que publiquem, amb gràfiques.',
+    resumen: 'Quantes persones volen rebre els avisos.',
+    grupo: 'dia',
   },
   {
     id: 'visits',
     label: 'Visites',
     ruta: '/ca/admin/visites/',
-    resumen: 'Quanta gent entra a la web, sense cookies, i si es compleix la privacitat.',
+    resumen: 'Quanta gent entra a la web, sense cookies.',
+    grupo: 'dia',
   },
   {
     id: 'chat',
-    label: 'Interruptor del xat',
+    label: 'Xat',
     ruta: '/ca/admin/xat/',
-    resumen: 'Apagar o encendre el xat informatiu a l’instant.',
-  },
-  {
-    id: 'requirements',
-    label: 'Requisits del centre',
-    ruta: '/ca/admin/requisits/',
-    resumen: 'El que s’aplica a cada comunicat sense haver-ho d’escriure.',
+    resumen: 'Encendre o apagar el xat informatiu.',
+    grupo: 'dia',
   },
   {
     id: 'members',
     label: 'Membres del comitè',
     ruta: '/ca/admin/membres/',
-    resumen: 'Qui pot entrar i aprovar. Cada alta deixa rastre de qui és.',
+    resumen: 'Qui pot entrar i aprovar.',
+    grupo: 'ajustos',
   },
   {
-    id: 'migracions',
-    label: 'Migracions',
-    ruta: '/ca/admin/migracions/',
-    resumen: 'Preparar la base de dades quan està buida o a mitges.',
+    id: 'requirements',
+    label: 'Requisits del centre',
+    ruta: '/ca/admin/requisits/',
+    resumen: 'El text que s’afegeix a cada comunicat.',
+    grupo: 'ajustos',
   },
   {
     id: 'config',
     label: 'Configuració',
     ruta: '/ca/admin/configuracio/',
-    resumen: 'Què li falta a la web per funcionar i què s’hi ha de posar.',
+    resumen: 'Què li falta a la web per funcionar.',
+    grupo: 'ajustos',
+  },
+  {
+    id: 'migracions',
+    label: 'Base de dades',
+    ruta: '/ca/admin/migracions/',
+    resumen: 'Preparar-la quan està buida o a mitges.',
+    grupo: 'ajustos',
   },
   {
     id: 'session',
-    label: 'Sessió',
+    label: 'Tancar sessió',
     ruta: '/ca/admin/sessio/',
-    resumen: 'Tancar la sessió en aquest navegador.',
+    resumen: 'Sortir en aquest navegador.',
+    grupo: 'ajustos',
   },
 ] as const;
 

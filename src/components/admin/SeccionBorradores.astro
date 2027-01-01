@@ -24,11 +24,11 @@ const { borradores, csrfToken } = Astro.props;
   ) : (
     <>
       <p class="adm-note">
-        Per publicar-ne un calen <strong>tres síes de membres diferents</strong>. Si el text canvia
-        després d’un sí, aquell sí deixa de comptar.
+        Per publicar-ne un calen <strong>tres síes de membres diferents</strong>. El botó «Publicar»
+        s’activa quan els té. Si el text canvia després d’un sí, aquell sí deixa de comptar.
       </p>
       <div class="adm-table-wrap">
-        <table class="adm-table">
+        <table class="adm-table adm-table--stack">
           <caption>Esborranys esperant aprovació</caption>
           <thead>
             <tr>
@@ -42,12 +42,14 @@ const { borradores, csrfToken } = Astro.props;
           <tbody>
             {borradores.map((d) => (
               <tr>
-                <td class="adm-num">{d.numero === null ? '—' : String(d.numero)}</td>
+                <td class="adm-num" data-label="Número">
+                  {d.numero === null ? '—' : String(d.numero)}
+                </td>
                 <td>
                   <strong>{d.titulo}</strong>
                   {d.approvers ? <p class="adm-help">Han dit sí: {String(d.approvers)}</p> : null}
                 </td>
-                <td>
+                <td data-label="Síes">
                   <div class="adm-approvals">
                     <span
                       class:list={[
@@ -66,7 +68,9 @@ const { borradores, csrfToken } = Astro.props;
                     )}
                   </div>
                 </td>
-                <td class="adm-num">{d.expiresAt.slice(0, 16).replace('T', ' ')}</td>
+                <td class="adm-num" data-label="Caduca">
+                  {d.expiresAt.slice(0, 16).replace('T', ' ')}
+                </td>
                 <td>
                   <div class="adm-form--inline">
                     <form method="post" action="/api/admin/approve" class="adm-form--inline">

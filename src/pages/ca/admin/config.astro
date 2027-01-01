@@ -214,8 +214,8 @@ const GRUPOS: ReadonlyArray<{ id: Grupo; titulo: string; nota: string }> = [
                           <td>
                             <code>{v.nombre}</code>
                           </td>
-                          <td>{v.siFalta}</td>
-                          <td>{v.donde}</td>
+                          <td data-label="Si falta">{v.siFalta}</td>
+                          <td data-label="De dónde sale">{v.donde}</td>
                         </tr>
                       );
                     })}
@@ -344,6 +344,46 @@ const GRUPOS: ReadonlyArray<{ id: Grupo; titulo: string; nota: string }> = [
   .cfg-row-bad .cfg-state {
     color: var(--alert);
   }
+  /* En el móvil, cada variable es una ficha: como tabla medía 838 px. */
+  @media (max-width: 40rem) {
+    .cfg-table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .cfg-table tr,
+    .cfg-table td,
+    .cfg-table td:nth-child(2) {
+      display: block;
+      width: auto;
+      white-space: normal;
+    }
+
+    .cfg-table tr {
+      padding-block: var(--space-3);
+      border-block-end: var(--rule) solid var(--ink);
+    }
+
+    .cfg-table td {
+      border-block-end: 0;
+      padding-block: var(--space-1);
+      overflow-wrap: anywhere;
+    }
+
+    .cfg-table td[data-label]::before {
+      content: attr(data-label) ': ';
+      font-weight: 700;
+    }
+
+    .cfg-table code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
   /* Diagnóstico del captcha: se ve como un aviso, no como una tabla más. */
   .cfg-turnstile {
     margin-block: var(--space-6);

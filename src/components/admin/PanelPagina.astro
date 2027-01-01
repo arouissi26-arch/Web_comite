@@ -101,7 +101,7 @@ const enlaceSeccion = (sec: SeccionPanel): string =>
     */
     }
     <p class="adm-backlink">
-      <a href="/ca/admin/">← Tornar a l’índex</a>
+      <a href="/ca/admin/">← Inici del panell</a>
     </p>
 
     <div class="adm-body">
@@ -284,6 +284,70 @@ const enlaceSeccion = (sec: SeccionPanel): string =>
   .adm-table .adm-btn {
     width: auto;
     white-space: nowrap;
+  }
+
+  /*
+   * EN EL MÓVIL, CADA FILA ES UNA FICHA.
+   * Con scroll lateral, los botones de la última columna quedaban fuera de la
+   * pantalla y nadie sabía que estaban.
+   */
+  @media (max-width: 40rem) {
+    .adm-table--stack thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .adm-table--stack tr,
+    .adm-table--stack td {
+      display: block;
+    }
+
+    .adm-table--stack tr {
+      padding-block: var(--space-3);
+      border-block-end: var(--rule) solid var(--ink);
+    }
+
+    .adm-table--stack td {
+      border-block-end: 0;
+      padding-block: var(--space-1);
+    }
+
+    .adm-table--stack td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-weight: var(--wght-bold);
+      color: var(--ink-mute);
+    }
+
+    .adm-table--stack .adm-mono {
+      min-inline-size: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* Un botón que no se puede pulsar tiene que NO PARECER pulsable. */
+  .adm.adm .adm-btn:disabled,
+  .adm.adm .adm-btn:disabled:hover {
+    background: var(--paper-sunk);
+    color: var(--ink-mute);
+    border: var(--hairline) dashed var(--ink-mute);
+    cursor: not-allowed;
+  }
+
+  /* Catorce días no caben en un móvil: columnas que encogen y un rótulo
+     de cada dos. El dato exacto sigue en cada barra y en el texto. */
+  @media (max-width: 40rem) {
+    .adm.adm .adm-chart__col {
+      min-inline-size: 0;
+    }
+
+    .adm.adm .adm-chart__col:nth-child(odd) .adm-chart__day {
+      visibility: hidden;
+    }
   }
 
   /* El bloque de alta respira respecto a la tabla de arriba. */

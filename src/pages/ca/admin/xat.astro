@@ -6,17 +6,19 @@ export const prerender = false;
 
 import PanelPagina from '../../../components/admin/PanelPagina.astro';
 import SeccionChat from '../../../components/admin/SeccionChat.astro';
+import { isChatEnabled } from '../../../lib/server/ai/chat';
 import { cargarPanel, guardiaDeAcceso } from '../../../components/admin/panel-datos';
 
 const datos = await cargarPanel(Astro.cookies);
 const denegado = guardiaDeAcceso(datos);
 if (denegado) return denegado;
 
+const encendido = datos.estadoDb.ok ? await isChatEnabled(datos.estadoDb.db) : false;
 const quien = datos.me
   ? `Has entrat com a ${datos.me.name}.`
   : 'Has entrat amb la contrasenya d’emergència.';
 ---
 
-<PanelPagina activa="chat" titulo="Interruptor del xat" quien={quien}>
-  <SeccionChat csrfToken={datos.csrfToken} />
+<PanelPagina activa="chat" titulo="Xat" quien={quien}>
+  <SeccionChat csrfToken={datos.csrfToken} encendido={encendido} />
 </PanelPagina>

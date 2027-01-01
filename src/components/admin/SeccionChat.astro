@@ -8,25 +8,41 @@
  */
 interface Props {
   readonly csrfToken: string;
+  readonly encendido: boolean;
 }
-const { csrfToken } = Astro.props;
+const { csrfToken, encendido } = Astro.props;
 ---
 
-<p class="adm-lead">
-  L’estat es llegeix de la base de dades a cada petició: no hi ha res desplegat que
-  <em>s’hagi</em> d’actualitzar. Si el xat falla, apagar-lo té efecte immediat.
+<p class="adm-estado">
+  Ara mateix el xat està <strong class="adm-estado__valor">{encendido ? 'encès' : 'apagat'}</strong
+  >.
 </p>
 
 <form method="post" action="/api/admin/toggle" class="adm-form--inline">
   <input type="hidden" name="csrf" value={csrfToken} />
   <input type="hidden" name="key" value="chat_enabled" />
-  <button type="submit" name="value" value="0" class="adm-btn adm-btn--solid">Apagar el xat</button>
-  <button type="submit" name="value" value="1" class="adm-btn adm-btn--ghost"
-    >Encendre el xat</button
-  >
+  <button type="submit" name="value" value={encendido ? '0' : '1'} class="adm-btn adm-btn--solid">
+    {encendido ? 'Apagar el xat' : 'Encendre el xat'}
+  </button>
 </form>
 
 <p class="adm-note">
-  Apagar-lo <strong>no esborra res</strong>: les preguntes sense resposta es queden on són i el xat
-  torna a funcionar quan el tornes a encendre.
+  El canvi té efecte a l’instant. Apagar-lo <strong>no esborra res</strong>.
 </p>
+
+<style>
+  .adm-estado ~ .adm-note {
+    margin-block-start: var(--space-4);
+  }
+
+  .adm-estado {
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    margin-block-end: var(--space-4);
+  }
+
+  .adm-estado__valor {
+    padding-inline: var(--space-2);
+    background-color: var(--mark);
+  }
+</style>

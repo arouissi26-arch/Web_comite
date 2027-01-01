@@ -126,7 +126,7 @@ const showBanner = urgent !== null && !hideUrgencyBanner;
     <slot />
   </main>
 
-  {routeKey !== 'subscribe' && <SubscribeStrip locale={locale} />}
+  {routeKey !== 'subscribe' && !path.includes('/admin/') && <SubscribeStrip locale={locale} />}
 
   <SiteFooter locale={locale} routeKey={routeKey} />
 

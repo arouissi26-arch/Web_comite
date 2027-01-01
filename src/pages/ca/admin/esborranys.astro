@@ -26,7 +26,7 @@ const quien = datos.me
   : 'Has entrat amb la contrasenya d’emergència.';
 ---
 
-<PanelPagina activa="drafts" titulo="Esborranys pendents" quien={quien}>
+<PanelPagina activa="drafts" titulo="Comunicats per aprovar" quien={quien}>
   {
     creat && (
       <p class="adm-msg adm-msg--ok" role="status">
@@ -35,7 +35,7 @@ const quien = datos.me
     )
   }
   <p class="adm-note">
-    <a href="/ca/admin/nou-comunicat/">Redactar un comunicat nou</a>
+    <a href="/ca/admin/nou-comunicat/">Escriure un comunicat nou</a>
   </p>
   <SeccionBorradores borradores={borradores} csrfToken={datos.csrfToken} />
 </PanelPagina>

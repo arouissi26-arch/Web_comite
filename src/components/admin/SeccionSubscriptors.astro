@@ -54,7 +54,7 @@ const diaCorto = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 
 {/* Idioma: dos barras. Se lee de un vistazo qué mitad de la web crece. */}
 <div class="adm-sub-grid">
   <div class="adm-card">
-    <h3 class="adm-card__title">En quin idioma s’apunt en</h3>
+    <h3 class="adm-card__title">En quin idioma s’apunten</h3>
     <p class="adm-card__lead">
       Compta les persones confirmades i les pendents, perquè totes dues volen rebre el correu.
     </p>
@@ -87,8 +87,10 @@ const diaCorto = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 
   </div>
 
   <div class="adm-card">
-    <h3 class="adm-card__title">Altas confirmadas · últimos 14 días</h3>
-    <p class="adm-card__lead">Cada barra es un día. Si un día no hay barra, no se apuntó nadie.</p>
+    <h3 class="adm-card__title">Altes confirmades · últims 14 dies</h3>
+    <p class="adm-card__lead">
+      Cada barra és un dia. Si un dia no n’hi ha, no es va apuntar ningú.
+    </p>
     {
       /*
       Con cero altas, una gráfica de catorce rayitas parece un
@@ -107,7 +109,7 @@ const diaCorto = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 
           <div
             class="adm-chart"
             role="img"
-            aria-label={`Altas por día en los últimos 14 días: ${confirmadasSerie.map((d) => `${diaCorto(d.dia)}: ${d.total}`).join(', ')}`}
+            aria-label={`Altes per dia en els últims 14 dies: ${confirmadasSerie.map((d) => `${diaCorto(d.dia)}: ${d.total}`).join(', ')}`}
           >
             {confirmadasSerie.map((d) => (
               <div class="adm-chart__col">
@@ -138,16 +140,16 @@ const diaCorto = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 
 {
   datos.recientes.length > 0 ? (
     <div class="adm-card">
-      <h3 class="adm-card__title">Últimas altas</h3>
+      <h3 class="adm-card__title">Últimes altes</h3>
       <div class="adm-table-wrap">
         <table class="adm-table">
-          <caption>Se muestran 8 como máximo. No se muestra ningún correo: no hace falta.</caption>
+          <caption>Es mostren 8 com a màxim. No es mostra cap correu: no cal.</caption>
           <thead>
             <tr>
-              <th scope="col">Estado</th>
+              <th scope="col">Estat</th>
               <th scope="col">Idioma</th>
-              <th scope="col">Se apuntó</th>
-              <th scope="col">Confirmó</th>
+              <th scope="col">Es va apuntar</th>
+              <th scope="col">Va confirmar</th>
             </tr>
           </thead>
           <tbody>
@@ -160,7 +162,7 @@ const diaCorto = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 
                       r.estado === 'confirmed' ? 'adm-pill--ok' : 'adm-pill--wait',
                     ]}
                   >
-                    {r.estado === 'confirmed' ? 'Confirmado' : 'Pendiente'}
+                    {r.estado === 'confirmed' ? 'Confirmat' : 'Pendent'}
                   </span>
                 </td>
                 <td>{r.lang === 'ca' ? 'Català' : 'Castellà'}</td>
@@ -178,7 +180,7 @@ const diaCorto = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 
 {
   datos.envios.length > 0 ? (
     <div class="adm-card">
-      <h3 class="adm-card__title">Envíos de correo</h3>
+      <h3 class="adm-card__title">Enviaments de correu</h3>
       <ul class="adm-bars">
         {datos.envios.map((e) => (
           <li class="adm-bar">
