@@ -61,30 +61,32 @@ lee y que no estaban documentadas. Casi siempre se dejan **vacías**:
 | `PUBLIC_SIMULATE_STATE` | Forzar el estado del cartel en una demo | Nunca en producción                                      |
 | `TURNSTILE_DEV_BYPASS`  | Saltarse el captcha en local            | Solo en desarrollo, nunca en Vercel                      |
 | `MIGRATIONS_ENABLED`    | El botón «crear las tablas» del panel   | `1` la primera vez, luego quitarla                       |
-| `PUBLIC_CEFA_EMAIL`     | Correo que se muestra en la web         | Vacía hasta que haya buzón                               |
+| `PUBLIC_CEFA_EMAIL`     | Correo que se muestra en la web         | Vacía: se muestra `info@cefa.cat`                        |
 
 ## 2. Las que hacen falta para cada función (según lo que vayas a usar)
 
 ### Correo (Brevo)
 
-| Variable               | Estado                            | Nota                                                |
-| ---------------------- | --------------------------------- | --------------------------------------------------- |
-| `BREVO_API_KEY`        | **Bloqueada hasta tener dominio** | Sin dominio verificado, Brevo no deja enviar        |
-| `BREVO_SENDER_EMAIL`   | **Bloqueada**                     | Debe ser del dominio verificado (`avisos@cefa.cat`) |
-| `BREVO_SENDER_NAME`    | Opcional (por defecto `CEFA`)     | Nombre que ve quien recibe el correo                |
-| `BREVO_DAILY_CAP`      | Opcional (por defecto `100`)      | Tope de envíos al día                               |
-| `BREVO_WEBHOOK_SECRET` | Cuando se conecte Brevo           | Verifica que el aviso de rebote viene de Brevo      |
+La comisión tiene el buzón **`info@cefa.cat`** y la web lo usa por defecto: para
+mostrarlo, para recibir el formulario de contacto y como remitente.
 
-> **Estado real: Brevo NO se puede configurar todavía.** Primero hay que comprar
-> `cefa.cat` y verificar el dominio. Hasta entonces, la web funciona y el correo
-> no se envía. Eso **no es un fallo**: es una pieza pendiente, y la web lo dice.
+| Variable               | Estado                        | Nota                                           |
+| ---------------------- | ----------------------------- | ---------------------------------------------- |
+| `BREVO_API_KEY`        | **Obligatoria para enviar**   | Brevo → Settings → API Keys                    |
+| `BREVO_SENDER_EMAIL`   | Opcional (`info@cefa.cat`)    | Solo para enviar desde otro buzón verificado   |
+| `BREVO_SENDER_NAME`    | Opcional (por defecto `CEFA`) | Nombre que ve quien recibe el correo           |
+| `BREVO_DAILY_CAP`      | Opcional (por defecto `100`)  | Tope de envíos al día                          |
+| `BREVO_WEBHOOK_SECRET` | Recomendada                   | Verifica que el aviso de rebote viene de Brevo |
+
+> **Tener el buzón no basta para enviar.** En Brevo hay que autenticar el dominio
+> `cefa.cat` (añadir en el DNS los registros que Brevo indica) y crear la API key.
 
 ### Formulario de contacto
 
-| Variable                   | Estado    | Nota                                                                                                                                                        |
-| -------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CEFA_CONTACT_INBOX_EMAIL` | Pendiente | Buzón que recibe los mensajes. **Aún no existe ninguno**: mientras no lo haya, el formulario avisa de que está pendiente en vez de inventarse una dirección |
-| `PUBLIC_CEFA_EMAIL`        | Pendiente | El correo que se **muestra** en la web. Sin él aparece «Pendent de configurar»                                                                              |
+| Variable                   | Estado                     | Nota                                   |
+| -------------------------- | -------------------------- | -------------------------------------- |
+| `CEFA_CONTACT_INBOX_EMAIL` | Opcional (`info@cefa.cat`) | Buzón que recibe los mensajes          |
+| `PUBLIC_CEFA_EMAIL`        | Opcional (`info@cefa.cat`) | El correo que se **muestra** en la web |
 
 > Se llamaban `CCV_CONTACT_INBOX_EMAIL` y `PUBLIC_CCV_EMAIL`. El código acepta
 > todavía los nombres viejos como respaldo, así que un despliegue anterior no se
@@ -132,21 +134,21 @@ siendo usable; solo no «piensa».
 
 ## 3. Las 33, de un vistazo
 
-✅ = obligatoria · ⬜ = opcional · ⛔ = bloqueada hasta tener dominio
+✅ = obligatoria · ⬜ = opcional
 
 |     | Variable                    | Cuándo                                       |
 | --- | --------------------------- | -------------------------------------------- |
 | ✅  | `SITE_URL`                  | Ahora                                        |
 | ✅  | `PUBLIC_SITE_URL`           | Ahora                                        |
-| ⬜  | `PUBLIC_CEFA_EMAIL`         | Cuando haya correo                           |
+| ⬜  | `PUBLIC_CEFA_EMAIL`         | Opcional (defecto `info@cefa.cat`)           |
 | ✅  | `TURSO_DATABASE_URL`        | Ahora                                        |
 | ✅  | `TURSO_AUTH_TOKEN`          | Ahora                                        |
-| ⛔  | `BREVO_API_KEY`             | Al comprar el dominio                        |
-| ⛔  | `BREVO_SENDER_EMAIL`        | Al comprar el dominio                        |
+| ✅  | `BREVO_API_KEY`             | Ahora                                        |
+| ⬜  | `BREVO_SENDER_EMAIL`        | Opcional (defecto `info@cefa.cat`)           |
 | ⬜  | `BREVO_SENDER_NAME`         | Opcional (defecto `CEFA`)                    |
 | ⬜  | `BREVO_DAILY_CAP`           | Opcional (defecto `100`)                     |
-| ⛔  | `BREVO_WEBHOOK_SECRET`      | Al conectar Brevo                            |
-| ⬜  | `CEFA_CONTACT_INBOX_EMAIL`  | Cuando haya buzón                            |
+| ⬜  | `BREVO_WEBHOOK_SECRET`      | Recomendada                                  |
+| ⬜  | `CEFA_CONTACT_INBOX_EMAIL`  | Opcional (defecto `info@cefa.cat`)           |
 | ✅  | `PUBLIC_TURNSTILE_SITE_KEY` | Ahora                                        |
 | ✅  | `TURNSTILE_SECRET_KEY`      | Ahora                                        |
 | ⬜  | `GROQ_API_KEY`              | Recomendada (revocar la comprometida)        |
@@ -170,7 +172,7 @@ siendo usable; solo no «piensa».
 | ✅  | `EMAIL_HMAC_SECRET`         | Ahora                                        |
 | ✅  | `RATE_LIMIT_PEPPER`         | Ahora                                        |
 
-**Resumen:** 10 ahora · 3 al comprar el dominio · el resto cuando toque.
+**Resumen:** 11 ahora · el resto cuando toque.
 Ninguna es inventada: las 33 se leen en algún sitio del código y hay una prueba
 automática que lo comprueba (si alguien añade una variable que nadie lee, o deja
 una sin documentar, el proyecto no deja publicar).
@@ -207,56 +209,14 @@ Y arriba del todo, el resumen: «Faltan 2 de las 9 imprescindibles».
 
 1. **Hoy**: las 9 de la sección 1, con `PUBLIC_SITE_URL` y `SITE_URL` a
    `https://cefa.cat`. El panel ya se puede usar creando la contraseña desde él.
-2. **Cuando compres `cefa.cat`**: apuntar el dominio en Vercel, y después Brevo
-   (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_WEBHOOK_SECRET`).
-3. **Cuando haya buzón de correo**: `CEFA_CONTACT_INBOX_EMAIL` y
-   `PUBLIC_CEFA_EMAIL`. Hasta entonces, «Pendent de configurar» es la verdad.
-4. **Al final**: Telegram, y GitHub si el panel va a publicar solo.
-
-> Mientras `cefa.cat` no esté comprado, la web seguirá funcionando en su dirección
-> de Vercel. Lo único que no funcionará son los enlaces del correo, porque el
-> correo tampoco está configurado todavía.
+2. **Correo**: autenticar `cefa.cat` en Brevo, pegar `BREVO_API_KEY` y, si se
+   quiere registrar rebotes, `BREVO_WEBHOOK_SECRET`.
+3. **Al final**: Telegram, y GitHub si el panel va a publicar solo.
 
 ---
 
-## 6. ¿Se puede usar Brevo con un correo personal de mientras? **No.**
+## 6. ¿Se puede enviar desde un correo personal (Gmail)? **No conviene.**
 
-Comprobado en la documentación oficial de Brevo, no de memoria.
-
-Desde febrero de 2024, Gmail y Yahoo exigen que quien manda correo **sea dueño
-del dominio** desde el que manda. Brevo lo aplica así:
-
-- **No se puede autenticar un dominio gratuito** (`@gmail.com`, `@hotmail.com`,
-  `@outlook.com`, `@icloud.com`…). Su propia ayuda dice: _«Domains from free
-  email services cannot be authenticated. If you don't have your own domain
-  yet, you will need to purchase one.»_
-- Si pones un Gmail como remitente, **Brevo lo sustituye por una dirección
-  suya**: `algo@5000001.brevosend.com` (o `…t-sender-sib.com` para correos de
-  cuenta). Los correos **sí salen**, pero llegan con un remitente que nadie
-  reconoce — y eso es justo lo que hace que acaben en spam.
-- Brevo hace esa sustitución **siempre**, aunque solo escribas a gente que no
-  usa Gmail.
-
-### Traducido a tu caso
-
-| Opción                                    | ¿Funciona?                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------------- |
-| `cefa.comite@gmail.com` como remitente    | **No bien.** Los correos salen con otro remitente y se van a spam con frecuencia |
-| Comprar `cefa.cat` y verificar el dominio | **Sí.** Es el camino correcto                                                    |
-| Esperar y no mandar correos todavía       | **Sí.** La web funciona; solo no envía correo                                    |
-
-**Lo único que cambia la situación es el dominio.** No hay truco de
-configuración que lo evite: la regla es de Gmail, no de Brevo.
-
-### Mientras tanto, ¿qué se puede hacer?
-
-Nada que ver con Brevo, pero sí útil: el formulario de contacto puede seguir
-**funcionando sin correo**. Basta con poner en `CEFA_CONTACT_INBOX_EMAIL` un
-buzón que exista de verdad (por ejemplo, uno de Gmail que ya uses para el
-centro) y en `BREVO_SENDER_EMAIL` **el dominio verificado cuando lo tengas**.
-El formulario **recibe** los mensajes a través de Brevo; la respuesta que se
-quiera dar, se da a mano.
-
-> **Resumen honesto:** Brevo no está «medio configurable». Está **bloqueado**
-> hasta comprar `cefa.cat`. Y la web ya lo dice sola: en la página de
-> configuración esas variables salen como «no es un fallo todavía».
+Gmail y Yahoo exigen que quien envía sea dueño del dominio, y Brevo no deja
+autenticar dominios gratuitos. Por eso se envía desde `info@cefa.cat`, con el
+dominio autenticado en Brevo.

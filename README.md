@@ -77,12 +77,12 @@ Reglas que el build no deja saltar:
 
 Todas opcionales; el sitio funciona sin ninguna y **no inventa** lo que falta.
 
-| Variable                | Qué hace                                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_CEFA_EMAIL`     | Correo de la comisión. Sin ella, se muestra «pendent de configurar» en lugar de una dirección inventada |
-| `PUBLIC_SHOW_MEMBERS`   | `true` publica la lista de miembros. Por defecto **no**: son menores                                    |
-| `ALLOW_EXAMPLES`        | `1` permite publicar datos `example: true` (sólo demos)                                                 |
-| `PUBLIC_SIMULATE_STATE` | ISO del «ahora» simulado. **Sólo dev/preview**: en producción se ignora                                 |
+| Variable                | Qué hace                                                                |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `PUBLIC_CEFA_EMAIL`     | Correo que se muestra. Por defecto, `info@cefa.cat`                     |
+| `PUBLIC_SHOW_MEMBERS`   | `true` publica la lista de miembros. Por defecto **no**: son menores    |
+| `ALLOW_EXAMPLES`        | `1` permite publicar datos `example: true` (sólo demos)                 |
+| `PUBLIC_SIMULATE_STATE` | ISO del «ahora» simulado. **Sólo dev/preview**: en producción se ignora |
 
 ## Contrato del backend (pendiente)
 

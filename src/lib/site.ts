@@ -6,9 +6,7 @@
  * despliegue, y cada uno tiene un valor por defecto SEGURO.
  *
  * VARIABLES DE ENTORNO (todas opcionales; el sitio funciona sin ellas)
- *   PUBLIC_CEFA_EMAIL       Correo genérico de la comisión. Si falta, la web
- *                           muestra el aviso de «pendent de configurar» en vez
- *                           de inventar una dirección que nadie leería.
+ *   PUBLIC_CEFA_EMAIL       Correo que se muestra. Por defecto, info@cefa.cat.
  *   PUBLIC_SHOW_MEMBERS     "true" publica la lista de miembros. Por defecto NO:
  *                           son menores y hace falta autorización.
  *   DEMO_CONTENT            "1" rellena una web VACÍA con los ejemplos marcados (solo para
@@ -17,6 +15,8 @@
  *   ALLOW_EXAMPLES          "1" permite publicar datos marcados example:true.
  *   PUBLIC_SIMULATE_STATE   Estado forzado del hero (sólo dev/preview).
  */
+
+import { CORREO_COMISION } from './correo';
 
 /** Lee un booleano de entorno con valor por defecto seguro. */
 function envFlag(value: string | undefined, fallback: boolean): boolean {
@@ -59,23 +59,17 @@ export const SITE = {
   repo: 'https://github.com/arouissi26-arch/Web_comite',
 } as const;
 
-/**
- * Correo genérico. NO se inventa: si no está configurado, los componentes
- * muestran un aviso explícito de pendiente. Un correo falso es peor que ninguno
- * porque alguien escribiría y nadie respondería.
- */
 /*
  * La variable pasó de `PUBLIC_CCV_EMAIL` a `PUBLIC_CEFA_EMAIL`. Se leen las
  * dos, la nueva primero: un despliegue que ya tuviera la vieja sigue igual.
  *
  * Se lee en el BUILD (`import.meta.env`), así que cambiarla en Vercel obliga
- * a un Redeploy. Un correo inventado sería peor que ninguno: si no hay,
- * la web muestra «pendent de configurar» en vez de una dirección que nadie
- * leería.
+ * a un Redeploy. Sin variable se usa el buzón real de la comisión.
  */
-export const CONTACT_EMAIL =
+export const CONTACT_EMAIL: string =
   (import.meta.env.PUBLIC_CEFA_EMAIL as string | undefined) ||
-  (import.meta.env.PUBLIC_CCV_EMAIL as string | undefined);
+  (import.meta.env.PUBLIC_CCV_EMAIL as string | undefined) ||
+  CORREO_COMISION;
 
 /**
  * Visibilidad de la lista de miembros. Por defecto OCULTA: son menores y sin

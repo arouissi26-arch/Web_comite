@@ -15,6 +15,7 @@
  * de cabeceras List-Unsubscribe) requiere credenciales. Aquí se implementa el
  * contrato documentado y se marca lo que no se puede verificar.
  */
+import { CORREO_COMISION } from '../correo';
 import type { Db } from './db';
 
 /*
@@ -141,8 +142,7 @@ function readApiKey(deps: SendDeps): string {
 }
 
 function sender(): EmailAddress {
-  const email = process.env['BREVO_SENDER_EMAIL']?.trim();
-  if (!email) throw new Error('Falta BREVO_SENDER_EMAIL.');
+  const email = process.env['BREVO_SENDER_EMAIL']?.trim() || CORREO_COMISION;
   return { email, name: process.env['BREVO_SENDER_NAME']?.trim() ?? 'CEFA' };
 }
 

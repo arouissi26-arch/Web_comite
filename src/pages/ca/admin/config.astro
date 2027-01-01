@@ -67,7 +67,7 @@ const GRUPOS: ReadonlyArray<{ id: Grupo; titulo: string; nota: string }> = [
   {
     id: 'correo',
     titulo: 'Correo',
-    nota: 'Necesita el dominio cefa.cat comprado y verificado en Brevo.',
+    nota: 'Necesita la cuenta de Brevo con el dominio cefa.cat verificado.',
   },
   {
     id: 'ia',
@@ -173,9 +173,8 @@ const GRUPOS: ReadonlyArray<{ id: Grupo; titulo: string; nota: string }> = [
 
             {avisos.length > 0 && (
               <p class="cfg-note">
-                {avisos.length} variable(s) del correo están sin poner.{' '}
-                <strong>Eso no es un fallo</strong>: no se pueden configurar hasta comprar{' '}
-                <code>cefa.cat</code> y verificarlo en Brevo.
+                {avisos.length} variable(s) del correo están sin poner. Para que salgan correos hay
+                que verificar <code>cefa.cat</code> en Brevo y pegar aquí su clave.
               </p>
             )}
           </section>

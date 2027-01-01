@@ -189,7 +189,7 @@ export const POST: APIRoute = async ({ request }) => {
       tag: 'confirm',
     });
   } catch (error) {
-    /* Falta BREVO_API_KEY o BREVO_SENDER_EMAIL: error de configuración. */
+    /* Falta BREVO_API_KEY: error de configuración. */
     console.error(
       '[subscribe] configuración de correo incompleta:',
       error instanceof Error ? error.message : error,

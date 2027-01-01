@@ -9,6 +9,7 @@
  * funcione sin falsificar el remitente.
  */
 import type { APIRoute } from 'astro';
+import { CORREO_COMISION } from '../../lib/correo';
 import { contactInput } from '../../lib/server/schemas';
 import { getDb } from '../../lib/server/db';
 import { TurnstileConfigError, verifyTurnstile } from '../../lib/server/turnstile';
@@ -106,11 +107,8 @@ export const POST: APIRoute = async ({ request }) => {
    */
   const inbox =
     process.env['CEFA_CONTACT_INBOX_EMAIL']?.trim() ||
-    process.env['CCV_CONTACT_INBOX_EMAIL']?.trim();
-  if (!inbox) {
-    console.error('[contact] falta CEFA_CONTACT_INBOX_EMAIL: no hay buzón de destino.');
-    return json({ ok: false, code: 'service_unavailable' }, 503);
-  }
+    process.env['CCV_CONTACT_INBOX_EMAIL']?.trim() ||
+    CORREO_COMISION;
 
   let mail: Awaited<ReturnType<typeof sendEmail>>;
   try {

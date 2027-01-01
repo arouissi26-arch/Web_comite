@@ -213,10 +213,11 @@ export const VARIABLES: readonly VariableEntorno[] = [
   {
     nombre: 'BREVO_SENDER_EMAIL',
     grupo: 'correo',
-    urgencia: 'dominio',
-    siFalta: 'No se envía nada: el código no elige un remitente por su cuenta.',
-    donde: 'Un buzón del dominio verificado, por ejemplo avisos@cefa.cat',
+    urgencia: 'opcional',
+    siFalta: 'Nada: por defecto se envía desde info@cefa.cat.',
+    donde: 'Otro buzón del dominio verificado en Brevo, si se quiere cambiar.',
     publica: false,
+    tieneDefecto: true,
   },
   {
     nombre: 'BREVO_SENDER_NAME',
@@ -248,17 +249,19 @@ export const VARIABLES: readonly VariableEntorno[] = [
     nombre: 'CEFA_CONTACT_INBOX_EMAIL',
     grupo: 'correo',
     urgencia: 'opcional',
-    siFalta: 'El formulario de contacto puede rellenarse, pero no llega a ningún buzón.',
-    donde: 'El buzón que debe recibir los mensajes. Aún no existe ninguno.',
+    siFalta: 'Nada: los mensajes del formulario llegan a info@cefa.cat.',
+    donde: 'Otro buzón, solo si los mensajes deben ir a una dirección distinta.',
     publica: false,
+    tieneDefecto: true,
   },
   {
     nombre: 'PUBLIC_CEFA_EMAIL',
     grupo: 'correo',
     urgencia: 'opcional',
-    siFalta: 'La web dice «Pendent de configurar» en vez de una dirección.',
-    donde: 'El correo que se muestra en la web. Se ve en el navegador: no es secreto.',
+    siFalta: 'Nada: la web muestra info@cefa.cat.',
+    donde: 'Otro correo para mostrar en la web. Se ve en el navegador: no es secreto.',
     publica: true,
+    tieneDefecto: true,
   },
 
   // ── IA del chat ───────────────────────────────────────────────────────────

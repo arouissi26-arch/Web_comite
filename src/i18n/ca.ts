@@ -128,7 +128,7 @@ export const ca = {
       "Quan organitzacions com el Sindicat d'Estudiants convoquen una vaga, la comissió s'encarrega d'informar i comunicar a tot l'alumnat sobre la vaga i els objectius i causes que té.",
     neutralityTitle: 'Què som i què no som',
     neutrality:
-      'No som un sindicat ni una organització política i no convoquem vagues. Informem de les que convoquen les organitzacions que poden fer-ho legalment i fa de mitjancer amb la direcció del centre perquè els procediments siguin clars.',
+      'No som un sindicat ni una organització política i no convoquem vagues. Informem de les que convoquen les organitzacions que poden fer-ho legalment i fem de mitjancers amb la direcció del centre perquè els procediments siguin clars.',
   },
 
   quick: {
