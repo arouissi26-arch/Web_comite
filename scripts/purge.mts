@@ -15,7 +15,7 @@ const token = process.env['TURSO_AUTH_TOKEN']?.trim();
 
 if (!url || !token) {
   console.log(
-    '[purge] Turso no configurado (TURSO_DATABASE_URL / TURSO_AUTH_TOKEN). Nada que hacer.',
+    '::warning::[purge] Turso no configurado (TURSO_DATABASE_URL / TURSO_AUTH_TOKEN). Nada que hacer.',
   );
   process.exit(0);
 }

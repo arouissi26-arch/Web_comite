@@ -20,7 +20,7 @@ const url = process.env['TURSO_DATABASE_URL']?.trim();
 const token = process.env['TURSO_AUTH_TOKEN']?.trim();
 
 if (!url || !token) {
-  console.log('[detector] Turso no configurado. Nada que hacer.');
+  console.log('::warning::[detector] Turso no configurado. Nada que hacer.');
   process.exit(0);
 }
 

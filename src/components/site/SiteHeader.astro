@@ -624,6 +624,24 @@ const pad = (n: number) => String(n).padStart(2, '0');
     }
   }
 
+  /*
+   * «SENSE CONVOCATÒRIA» es más largo que en castellano y sacaba el botón de
+   * menú fuera de la pantalla por debajo de 375 px. El sello pasa a dos líneas.
+   */
+  @container (max-width: 340px) {
+    .site-header__tools {
+      flex-shrink: 1;
+      min-inline-size: 0;
+    }
+
+    .site-header__tools :global(.stamp--compact) {
+      min-inline-size: 0;
+      white-space: normal;
+      letter-spacing: normal;
+      text-align: center;
+    }
+  }
+
   /* Botón de menú: 44 px mínimo, tres líneas dibujadas con CSS (sin iconos de
      librería, §11 del contrato). */
   .menu-toggle {

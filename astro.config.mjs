@@ -133,6 +133,13 @@ export default defineConfig({
        * comunicado impreso sigue a 276 mm con una sola URL.
        */
       cssCodeSplit: true,
+      /*
+       * LOS SCRIPTS DEL PANEL VAN COMO ARCHIVO, NO EN LÍNEA.
+       * La CSP solo lleva los hashes del HTML estático; el panel se genera en
+       * el servidor y sus scripts en línea quedaban bloqueados en producción.
+       */
+      assetsInlineLimit: (archivo) =>
+        /admin\.astro_astro_type_script/.test(archivo) ? false : undefined,
     },
     server: {
       // El preview de este entorno se sirve desde un host aleatorio

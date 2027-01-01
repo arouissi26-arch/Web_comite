@@ -986,8 +986,13 @@
     color: var(--ink);
   }
 
+  /* La columna no crece con el contenido: sin esto el panel medía 500 px en
+     un móvil de 360 y salía cortado. */
   .intro-pend .intro {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: safe center;
+    overflow-y: auto;
   }
 
   .intro-pend {
@@ -1022,6 +1027,8 @@
     position: relative;
     display: grid;
     gap: var(--space-4);
+    justify-self: center;
+    inline-size: 100%;
     max-inline-size: 40rem;
     padding: var(--space-6) var(--grid-gutter);
   }
@@ -1034,8 +1041,15 @@
 
   .intro__title {
     margin: 0;
-    font-size: var(--step-5);
+    font-size: var(--step-3);
     line-height: 1;
+    overflow-wrap: break-word;
+  }
+
+  @media (min-width: 768px) {
+    .intro__title {
+      font-size: var(--step-5);
+    }
   }
 
   .intro__lead {

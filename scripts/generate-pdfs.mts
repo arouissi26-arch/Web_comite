@@ -23,7 +23,13 @@ function displayName(file: string): string {
   return file.replace(/\.md$/, '').toUpperCase();
 }
 
-const files = existsSync(CONTENT) ? readdirSync(CONTENT).filter((f) => f.endsWith('.md')) : [];
+/* Los de ejemplo no se publican en producción: no tienen página ni PDF. */
+const files = existsSync(CONTENT)
+  ? readdirSync(CONTENT).filter(
+      (f) =>
+        f.endsWith('.md') && !/^example:\s*true\s*$/m.test(readFileSync(join(CONTENT, f), 'utf8')),
+    )
+  : [];
 
 if (files.length === 0) {
   console.log('[pdf] no hay comunicados. Nada que generar.');

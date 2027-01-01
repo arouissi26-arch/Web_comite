@@ -199,7 +199,14 @@ export async function sendEmail(
     });
 
     if (res.status === 429 || res.status === 402) return { ok: false, reason: 'quota_exhausted' };
-    if (!res.ok) return { ok: false, reason: 'rejected' };
+    if (!res.ok) {
+      /* Estado y código de Brevo: sin ellos «rejected» no se puede arreglar.
+         El texto no se registra: puede llevar direcciones. */
+      const cuerpo = (await res.json().catch(() => ({}))) as { code?: unknown };
+      const codigo = typeof cuerpo.code === 'string' ? cuerpo.code.slice(0, 40) : 'sin-codigo';
+      console.error(`[email] Brevo rechazó el envío: HTTP ${res.status} ${codigo}`);
+      return { ok: false, reason: 'rejected' };
+    }
 
     const parsed = (await res.json().catch(() => ({}))) as BrevoResponse;
     const messageId = parsed.messageId ?? parsed.messageIds?.[0] ?? '';
