@@ -130,6 +130,30 @@ const dict = useTranslations(locale);
     gap: var(--space-3);
   }
 
+  /* En móvil los dos botones van lado a lado y con el mismo ancho: apilados,
+     el aviso tapaba un tercio de la pantalla. */
+  @media (max-width: 47.99rem) {
+    .cookie-banner {
+      padding-block: var(--space-3);
+    }
+
+    .cookie-banner__inner {
+      gap: var(--space-3);
+    }
+
+    .cookie-banner__actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .cookie-banner__actions .btn {
+      justify-content: center;
+      padding-inline: var(--space-2);
+      font-size: var(--step--1);
+      text-align: center;
+    }
+  }
+
   @media (min-width: 48rem) {
     .cookie-banner__inner {
       grid-template-columns: 1fr auto;
