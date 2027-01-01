@@ -140,7 +140,7 @@ export async function safeFetchPublic(
            Con `follow`, un salto a una IP interna no pasaría por aquí. */
         redirect: 'manual',
         headers: {
-          accept: 'text/html,text/plain;q=0.9',
+          accept: 'text/html,application/rss+xml,text/plain;q=0.9',
           'user-agent': 'cefa-web/1.0 (+https://www.cefa.cat)',
         },
         signal: controller.signal,
@@ -164,7 +164,7 @@ export async function safeFetchPublic(
     const contentType = res.headers.get('content-type') ?? '';
     /* Solo texto: un binario no es una fuente citables y descargarlo gasta
        memoria y ancho de banda sin aportar nada. */
-    if (contentType && !/^text\/|application\/(xhtml\+)?xml|json/i.test(contentType)) {
+    if (contentType && !/^text\/|application\/((xhtml|rss|atom)\+)?xml|json/i.test(contentType)) {
       return { ok: false, reason: 'bad_response' };
     }
 

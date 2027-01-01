@@ -1,6 +1,10 @@
 /**
  * detector.ts — mira la web del sindicato y avisa de anuncios nuevos.
  *
+ * Lee el canal de noticias (RSS) de la web y se queda con las que hablan de
+ * vaga o huelga en el título o en el resumen: una convocatoria no siempre lo
+ * dice en el título. Algún aviso de más es el precio; lo lee una persona.
+ *
  * REGLAS
  *  · NO PUBLICA NADA y no usa IA. Guarda los enlaces nuevos y manda un correo a
  *    la comisión; la convocatoria la escribe y la aprueban personas.
@@ -18,13 +22,16 @@ import { reserveQuota, sendEmail, type SendDeps } from './email';
 import { safeFetchPublic } from './safe-fetch';
 import { siteUrl } from './site-url';
 
-export const FUENTE_POR_DEFECTO = 'https://sindicatdestudiants.net/';
+export const FUENTE_POR_DEFECTO = 'https://sindicatdestudiants.net/index.php?format=feed&type=rss';
 /** Entre dos revisiones: quien llame de más no consigue que se pida nada. */
 export const PAUSA_MS = 10 * 60 * 1000;
 const MAX_BYTES = 3 * 1024 * 1024;
-const MAX_NUEVOS = 20;
+/** Una noticia más vieja que esto no es una convocatoria nueva. */
+const ANTIGUA_MS = 45 * 24 * 60 * 60 * 1000;
+/** Revisiones fallidas seguidas antes de avisar de que el detector no va. */
+export const FALLOS_PARA_AVISAR = 3;
 
-/** Palabras que hacen que un enlace parezca una convocatoria. */
+/** Palabras que hacen que una noticia parezca una convocatoria. */
 export const CONVOCATORIA =
   /(?<![\p{L}])(vaga|vagues|huelga|huelgas|aturada|aturades|paro estudiantil)(?![\p{L}])/iu;
 
@@ -81,33 +88,48 @@ function texto(html: string): string {
     .trim();
 }
 
-/** Enlaces de la página, del mismo dominio, cuyo texto habla de convocatorias. */
-export function extraerAnuncios(html: string, base: string): Anuncio[] {
+const campo = (item: string, nombre: string): string =>
+  new RegExp(`<${nombre}[^>]*>([\\s\\S]*?)</${nombre}>`)
+    .exec(item)?.[1]
+    ?.replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '')
+    .trim() ?? '';
+
+/**
+ * Noticias del canal. `total` son todas las leídas: si es 0, la web ha cambiado
+ * o no es un RSS. `anuncios`, las recientes que parecen una convocatoria.
+ */
+export function extraerAnuncios(
+  rss: string,
+  base: string,
+  nowMs: number,
+): { total: number; anuncios: Anuncio[] } {
   const origen = new URL(base);
   const vistos = new Map<string, string>();
+  let total = 0;
 
-  for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
-    const href = m[1]!.match(/\bhref\s*=\s*("([^"]*)"|'([^']*)')/i);
-    const crudo = texto(href?.[2] ?? href?.[3] ?? '');
-    const titulo = (
-      texto(m[2]!) || texto(m[1]!.match(/\btitle\s*=\s*"([^"]*)"/i)?.[1] ?? '')
-    ).slice(0, 200);
-    if (!crudo || titulo.length < 15 || !CONVOCATORIA.test(titulo)) continue;
+  for (const m of rss.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)) {
+    const item = m[1]!;
+    const titulo = texto(campo(item, 'title')).slice(0, 200);
+    const enlace = texto(campo(item, 'link'));
+    if (!titulo || !enlace) continue;
+    total += 1;
+
+    const fecha = Date.parse(campo(item, 'pubDate'));
+    if (!Number.isNaN(fecha) && nowMs - fecha > ANTIGUA_MS) continue;
+    if (!CONVOCATORIA.test(`${titulo} ${texto(campo(item, 'description'))}`)) continue;
 
     let url: URL;
     try {
-      url = new URL(crudo, origen);
+      url = new URL(enlace, origen);
     } catch {
       continue;
     }
     if (url.protocol !== 'https:' || url.hostname !== origen.hostname) continue;
     url.hash = '';
-    const limpia = url.toString();
-    /* El mismo artículo sale enlazado varias veces: se queda el título más largo. */
-    if ((vistos.get(limpia)?.length ?? 0) < titulo.length) vistos.set(limpia, titulo);
+    vistos.set(url.toString(), titulo);
   }
 
-  return [...vistos].map(([url, titulo]) => ({ url, titulo }));
+  return { total, anuncios: [...vistos].map(([url, titulo]) => ({ url, titulo })) };
 }
 
 export interface EstadoDetector {
@@ -116,6 +138,8 @@ export interface EstadoDetector {
   /** Explicación corta en catalán, para el panel. */
   readonly detalle: string;
   readonly nuevos: number;
+  /** Revisiones fallidas seguidas. */
+  readonly fallos: number;
 }
 
 async function leerAjuste(db: Db, key: string): Promise<string | null> {
@@ -153,26 +177,29 @@ export async function ultimosAnuncios(
   }));
 }
 
-async function avisar(db: Db, nuevos: readonly Anuncio[], deps: SendDeps): Promise<boolean> {
+interface Aviso {
+  readonly asunto: string;
+  readonly titulo: string;
+  readonly parrafos: readonly string[];
+  readonly nota: string;
+}
+
+async function avisar(db: Db, aviso: Aviso, deps: SendDeps): Promise<boolean> {
   if (!(await reserveQuota(db))) return false;
   const site = siteUrl();
   const panel = site ? `${site}/ca/admin/vagues/` : null;
-  const frase = 'Hi ha anuncis nous a la web del sindicat que semblen una convocatòria.';
-  const lista = nuevos.map((a) => `${a.titulo}\n${a.url}`);
-  const nota = 'No s’ha publicat res. Obriu l’enllaç i comproveu-ho abans de fer res.';
-
   const res = await sendEmail(
     {
       to: { email: process.env['CEFA_CONTACT_INBOX_EMAIL']?.trim() || CORREO_COMISION },
-      subject: '[CEFA web] Possible convocatòria nova',
-      text: [frase, ...lista, panel ?? '', nota].filter(Boolean).join('\n\n'),
+      subject: `[CEFA web] ${aviso.titulo}`,
+      text: [...aviso.parrafos, panel ?? '', aviso.nota].filter(Boolean).join('\n\n'),
       html: plantillaCorreo({
         lang: 'ca',
-        titulo: 'Possible convocatòria nova',
-        resumen: nuevos[0]!.titulo,
-        parrafos: [frase, ...lista],
+        titulo: aviso.titulo,
+        resumen: aviso.asunto,
+        parrafos: [...aviso.parrafos],
         ...(panel ? { boton: { texto: 'Veure-ho al panell', url: panel } } : {}),
-        nota,
+        nota: aviso.nota,
       }),
       tag: 'detector',
     },
@@ -180,6 +207,26 @@ async function avisar(db: Db, nuevos: readonly Anuncio[], deps: SendDeps): Promi
   );
   return res.ok;
 }
+
+const avisoConvocatoria = (nuevos: readonly Anuncio[]): Aviso => ({
+  asunto: nuevos[0]!.titulo,
+  titulo: 'Possible convocatòria nova',
+  parrafos: [
+    'Hi ha notícies noves a la web del sindicat que parlen de vaga.',
+    ...nuevos.map((a) => `${a.titulo}\n${a.url}`),
+  ],
+  nota: 'No s’ha publicat res. Obriu l’enllaç i comproveu-ho abans de fer res.',
+});
+
+const avisoAveria = (detalle: string): Aviso => ({
+  asunto: detalle,
+  titulo: 'El detector no funciona',
+  parrafos: [
+    `Fa ${FALLOS_PARA_AVISAR} revisions seguides que el detector de vagues falla.`,
+    detalle,
+  ],
+  nota: 'Mentre falli, mireu la web del sindicat a mà.',
+});
 
 export interface RevisarDeps extends SendDeps {
   /** Para las pruebas: la descarga de la fuente. */
@@ -207,9 +254,9 @@ export async function revisar(db: Db, deps: RevisarDeps = {}): Promise<EstadoDet
       problemas.push(`No s’ha pogut llegir ${fuente} (${res.reason ?? 'error'}).`);
       continue;
     }
-    const anuncios = extraerAnuncios(res.text, fuente).slice(0, MAX_NUEVOS);
-    if (anuncios.length === 0) {
-      problemas.push(`A ${fuente} no s’hi ha trobat cap anunci: potser la web ha canviat.`);
+    const { total, anuncios } = extraerAnuncios(res.text, fuente, nowMs);
+    if (total === 0) {
+      problemas.push(`A ${fuente} no s’hi ha trobat cap notícia: potser la web ha canviat.`);
       continue;
     }
     const marca = `detector:base:${new URL(fuente).hostname}`;
@@ -228,7 +275,7 @@ export async function revisar(db: Db, deps: RevisarDeps = {}): Promise<EstadoDet
     }
   }
 
-  if (nuevos.length > 0 && !(await avisar(db, nuevos, deps))) {
+  if (nuevos.length > 0 && !(await avisar(db, avisoConvocatoria(nuevos), deps))) {
     /* Sin aviso no cuentan como vistos: mañana se vuelve a intentar. */
     for (const a of nuevos) {
       await db.execute({
@@ -247,11 +294,14 @@ export async function revisar(db: Db, deps: RevisarDeps = {}): Promise<EstadoDet
       : nuevos.length > 0
         ? 'S’ha avisat la comissió per correu.'
         : 'Res de nou.');
+  const fallos = problemas.length > 0 ? (previo?.fallos ?? 0) + 1 : 0;
+  if (fallos === FALLOS_PARA_AVISAR) await avisar(db, avisoAveria(detalle), deps);
   const estado: EstadoDetector = {
     cuando: new Date(nowMs).toISOString(),
     ok: problemas.length === 0,
     detalle,
     nuevos: nuevos.length,
+    fallos,
   };
   await escribirAjuste(db, 'detector:estado', JSON.stringify(estado), nowMs);
   return estado;

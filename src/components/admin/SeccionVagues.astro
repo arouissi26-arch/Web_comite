@@ -29,11 +29,11 @@ const fecha = (iso: string): string =>
   Un cop al dia la web mira{' '}
   {
     fuentes.map((f) => (
-      <a href={f} target="_blank" rel="noopener noreferrer">
+      <a href={new URL(f).origin} target="_blank" rel="noopener noreferrer">
         {new URL(f).hostname}
       </a>
     ))
-  }. Si hi surt un anunci nou que parla de vaga, envia un correu a la comissió. <strong
+  }. Si hi surt una notícia nova que parla de vaga, envia un correu a la comissió. <strong
     >No publica res</strong
   >.
 </p>

@@ -261,8 +261,10 @@ los enlaces de acceso y las confirmaciones.
 
 **Detector de convocatorias.** `lib/server/detector.ts`, llamado una vez al día
 por el cron de Vercel (`GET /api/cron/detector`, ver `vercel.json`) y desde
-`/ca/admin/vagues/`. Lee la web del sindicato, guarda los enlaces cuyo título
-habla de vaga o huelga (`sindicat_seen_urls`) y avisa por correo de los nuevos.
+`/ca/admin/vagues/`. Lee el canal RSS de la web del sindicato, guarda las noticias
+recientes que hablan de vaga o huelga en el título o el resumen
+(`sindicat_seen_urls`) y avisa por correo de las nuevas. Si falla tres veces
+seguidas, avisa también.
 Sin IA y sin publicar nada. Es la única excepción a «GET nunca muta»: no hay
 forma de que el cron haga POST, y repetir la llamada no hace nada durante diez
 minutos. El detector de GitHub Actions se retiró.

@@ -340,7 +340,7 @@ export const VARIABLES: readonly VariableEntorno[] = [
     grupo: 'detector',
     urgencia: 'opcional',
     siFalta: 'Se vigila sindicatdestudiants.net.',
-    donde: 'Varias fuentes separadas por comas.',
+    donde: 'Canales RSS separados por comas.',
     publica: false,
   },
   {

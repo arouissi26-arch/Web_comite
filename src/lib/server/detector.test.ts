@@ -6,13 +6,22 @@ import { createClient } from '@libsql/client';
 import { splitStatements, type Db } from './db';
 import { MIGRATIONS } from './migrations.generated';
 import { extraerAnuncios, PAUSA_MS, revisar, ultimosAnuncios } from './detector';
+import { safeFetchPublic } from './safe-fetch';
 import { fichaIncompleta, manualInput, renderVaga, resumenVaga } from './comunicat-manual';
 
-const BASE = 'https://sindicatdestudiants.net/';
+const BASE = 'https://sindicatdestudiants.net/index.php?format=feed&type=rss';
+const HOY = Date.parse('2027-01-10T08:00:00Z');
+
+/** Como el canal real (Joomla): resumen en CDATA con HTML. */
+const item = (titulo: string, resumen = 'Text.', fecha = 'Fri, 08 Jan 2027 10:00:00 +0000') =>
+  `<item><title>${titulo}</title>
+   <link>https://sindicatdestudiants.net/index.php/noticies/${encodeURIComponent(titulo)}</link>
+   <description><![CDATA[<div><p>${resumen}</p></div>]]></description>
+   <pubDate>${fecha}</pubDate></item>`;
+const canal = (...items: string[]) =>
+  `<?xml version="1.0"?><rss><channel><title>Inici</title>${items.join('')}</channel></rss>`;
 const pagina = (...titulos: string[]) =>
-  `<html><body>${titulos
-    .map((t) => `<a href="/noticia-${encodeURIComponent(t)}"><img src="x.jpg"> <h3>${t}</h3></a>`)
-    .join('')}<a href="/qui-som">Qui som i què fem a l'organització</a></body></html>`;
+  canal(...titulos.map((t) => item(t)), item('5 motius per afiliar-te al sindicat'));
 const UNO = 'Vaga estudiantil el 12 de març';
 const DOS = '¡Huelga general el 8 de marzo! Todas a las calles';
 
@@ -44,12 +53,33 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('detector de convocatorias', () => {
-  it('solo coge enlaces del mismo dominio que hablan de vaga o huelga', () => {
-    const html = `${pagina(UNO, DOS)}
-      <a href="https://otro.example/vaga">Vaga en una web de otros que no cuenta</a>
-      <a href="javascript:alert(1)">Huelga que no es un enlace de verdad</a>
-      <a href="/x">La divagación sobre vagabundos del lunes</a>`;
-    expect(extraerAnuncios(html, BASE).map((a) => a.titulo)).toEqual([UNO, DOS]);
+  it('coge las recientes que hablan de vaga en el título o en el resumen', () => {
+    const rss = canal(
+      item(UNO),
+      item('29N | La joventut als carrers', 'Convoquem vaga a tots els instituts.'),
+      item('Vaga de fa mig any', 'Text.', 'Wed, 01 Jul 2026 10:00:00 +0000'),
+      item('La divagació sobre vagabunds', 'Res.'),
+      `<item><title>Vaga en una web d’uns altres</title><link>https://otro.example/x</link></item>`,
+    );
+    const r = extraerAnuncios(rss, BASE, HOY);
+    expect(r.total).toBe(5);
+    expect(r.anuncios.map((a) => a.titulo)).toEqual([UNO, '29N | La joventut als carrers']);
+  });
+
+  it('sin huelgas a la vista no es un error', async () => {
+    const r = await revisar(await base(), { bajar: con(pagina()), nowMs: HOY });
+    expect(r?.ok).toBe(true);
+  });
+
+  it('a los tres fallos seguidos avisa de que no va, una sola vez', async () => {
+    const db = await base();
+    const mail = correo();
+    const bajar = async () => ({ ok: false, reason: 'bad_response' });
+    for (let i = 0; i < 5; i++) {
+      await revisar(db, { ...mail, bajar, nowMs: HOY + i * 86_400_000 });
+    }
+    expect(mail.enviados).toHaveLength(1);
+    expect(mail.enviados[0]!.textContent).toContain('bad_response');
   });
 
   it('la primera vez anota sin avisar; después avisa solo de lo nuevo, a info@', async () => {
@@ -153,5 +183,18 @@ describe('ficha de la vaga para el calendario', () => {
     expect(manualInput.safeParse({ ...b, strikeRef: '2027-02-28' }).success).toBe(true);
     expect(manualInput.safeParse({ ...b, strikeRef: '2027-02-30' }).success).toBe(false);
     expect(manualInput.safeParse({ ...b, strikeRef: '2027-13-01' }).success).toBe(false);
+  });
+});
+
+describe('descarga del canal', () => {
+  it('acepta el tipo application/rss+xml del canal real', async () => {
+    const r = await safeFetchPublic('https://93.184.216.34/feed', {
+      hosts: new Set(['93.184.216.34']),
+      fetchImpl: async () =>
+        new Response('<rss/>', {
+          headers: { 'content-type': 'application/rss+xml; charset=utf-8' },
+        }),
+    });
+    expect(r.ok).toBe(true);
   });
 });
